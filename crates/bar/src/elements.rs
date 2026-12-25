@@ -28,8 +28,8 @@ use make::{ElementParts, WidgetMaker};
 use ostrobar_core::{
     card::Rect,
     clock,
-    pairs::{self, Step},
-    steps::{CardPart, Direction, Layout},
+    pairs::{self, DiffStep},
+    steps::{Arrangement, CardPart, Direction},
     theme::Theme,
 };
 use ostrobar_protocol::{
@@ -539,14 +539,14 @@ impl Element {
         for step in steps {
             let i = self.children.len();
             match step {
-                Step::Remove => {
+                DiffStep::Remove => {
                     let Some(removed_child) = old_children.next() else { continue };
                     if removed_child.has_keyboard_focus() {
                         lost_focus_index = Some(i);
                     }
                     remove_from_container(&self.widget, &removed_child.widget);
                 }
-                Step::Insert => {
+                DiffStep::Insert => {
                     let child = Self::new(&new_nodes[i], &self.context);
                     place_in_container(&self.widget, new_kind, i, &child, None);
                     // It is now last, but some of the old ones come after it.
@@ -555,7 +555,7 @@ impl Element {
                     }
                     self.children.push(child);
                 }
-                Step::Keep => {
+                DiffStep::Keep => {
                     let Some(mut child) = old_children.next() else { continue };
                     let (old_widget, had_focus) = (child.widget.clone(), child.has_keyboard_focus());
                     if child.update(&new_nodes[i]) {
@@ -617,18 +617,18 @@ impl Element {
         let is_group = matches!(self.node.kind, Kind::Group { .. });
         let is_part = self.is_group_part();
         let layout = match &self.node.kind {
-            Kind::Column { .. } | Kind::Table { .. } => Layout::List,
-            Kind::Line { wrap: true, .. } => Layout::Flow,
+            Kind::Column { .. } | Kind::Table { .. } => Arrangement::List,
+            Kind::Line { wrap: true, .. } => Arrangement::Flow,
             // A grid with only one row is a line with equal parts.
-            Kind::Line { children, .. } if has_panes(children) => Layout::Panes,
+            Kind::Line { children, .. } if has_panes(children) => Arrangement::Panes,
             Kind::Grid { columns, children, .. }
                 if children.len() <= usize::from(*columns) && has_panes(children) =>
             {
-                Layout::Panes
+                Arrangement::Panes
             }
-            Kind::Line { .. } => Layout::Row,
-            Kind::Grid { columns, .. } => Layout::Grid(usize::from(*columns).max(1)),
-            _ => Layout::Plain,
+            Kind::Line { .. } => Arrangement::Row,
+            Kind::Grid { columns, .. } => Arrangement::Grid(usize::from(*columns).max(1)),
+            _ => Arrangement::Plain,
         };
         let bounds = self
             .widget

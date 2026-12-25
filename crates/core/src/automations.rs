@@ -51,7 +51,7 @@ pub struct Event {
 
 /// The current state that the automations are compared with.
 #[derive(Debug, Clone)]
-pub struct Conditions {
+pub struct CurrentState {
     /// The current time, in milliseconds since 1970.
     pub time: i64,
     pub time_zone: TimeZone,
@@ -88,7 +88,7 @@ impl ActiveAutomation {
 /// mistake in it is never active: see [`problems`].
 pub fn first_active(
     automations: &[Object],
-    conditions: &Conditions,
+    conditions: &CurrentState,
     is_accepted: impl Fn(&Object) -> bool,
 ) -> Option<ActiveAutomation> {
     automations
@@ -99,7 +99,7 @@ pub fn first_active(
 }
 
 /// Describes what is wrong in the automations. Each text starts with the automation's number, from 1.
-pub fn problems(automations: &[Object], conditions: &Conditions) -> Vec<String> {
+pub fn problems(automations: &[Object], conditions: &CurrentState) -> Vec<String> {
     let problem_text = |(i, automation)| {
         active_automation(i, automation, conditions).err().map(|problem| format!("{}: {problem}", i + 1))
     };
@@ -124,7 +124,7 @@ fn word_list(value: &Json) -> Vec<String> {
 pub fn active_automation(
     index: usize,
     automation: &Object,
-    conditions: &Conditions,
+    conditions: &CurrentState,
 ) -> Result<Option<ActiveAutomation>, String> {
     let today = date_at(conditions.time, &conditions.time_zone);
     let repeat = automation.get("repeat");
@@ -233,7 +233,7 @@ impl TimeOfDay {
     }
 
     /// Returns the time on a certain day, in milliseconds since 1970.
-    fn on_day(self, day: Date, conditions: &Conditions) -> Result<i64, String> {
+    fn on_day(self, day: Date, conditions: &CurrentState) -> Result<i64, String> {
         let (is_sunrise, offset) = match self {
             Self::Clock(minutes) => return Ok(time_on_day(day, minutes, &conditions.time_zone)),
             Self::Sunrise(offset) => (true, offset),
@@ -373,7 +373,7 @@ fn read_month_and_day(text: &Json) -> Option<(i8, i8)> {
 /// Finds the current event that the automation asks for. `true` accepts any event that doesn't last all day.
 /// A word accepts an event with the word in its title, or in a calendar with that name. If several events
 /// match, the one that ends last is returned.
-fn matching_event<'a>(automation: &Object, conditions: &'a Conditions) -> Option<&'a Event> {
+fn matching_event<'a>(automation: &Object, conditions: &'a CurrentState) -> Option<&'a Event> {
     let event_condition = automation.get("event").filter(|event| **event != Json::Bool(false))?;
     let words: Vec<_> = word_list(event_condition).iter().map(|word| word.to_lowercase()).collect();
     let is_match = |event: &&Event| {
@@ -389,7 +389,7 @@ fn matching_event<'a>(automation: &Object, conditions: &'a Conditions) -> Option
 /// any of them isn't.
 fn met_conditions(
     automation: &Object,
-    current: &Conditions,
+    current: &CurrentState,
     event: Option<&Event>,
 ) -> Result<Option<String>, String> {
     let mut met = Vec::new();
@@ -460,10 +460,10 @@ mod tests {
     use serde_json::json;
 
     /// A made-up moment in Stockholm in winter.
-    fn conditions_at(time: &str) -> Conditions {
+    fn conditions_at(time: &str) -> CurrentState {
         let zone = TimeZone::fixed(jiff::tz::offset(1));
         let zoned = time.parse::<jiff::civil::DateTime>().unwrap().to_zoned_datetime(zone.clone()).unwrap();
-        Conditions {
+        CurrentState {
             time: zoned.timestamp().as_millisecond(),
             time_zone: zone,
             location: Some((59.33, 18.07)),
@@ -473,7 +473,7 @@ mod tests {
         }
     }
 
-    fn is_active(automation: &Json, conditions: &Conditions) -> bool {
+    fn is_active(automation: &Json, conditions: &CurrentState) -> bool {
         active_automation(0, automation.as_object().unwrap(), conditions).unwrap().is_some()
     }
 

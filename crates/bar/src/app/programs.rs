@@ -10,7 +10,7 @@ impl App {
     /// Tells a pill that manages the bar what has been set up, of the things that the set-up program can do
     /// by itself, and the command that starts that program.
     pub(super) fn send_setup_status(self: &Rc<Self>, answer: impl FnOnce(Result<Json, String>) + 'static) {
-        let programs = self.setup.borrow().folders.programs.clone();
+        let programs = self.loaded_settings.borrow().folders.programs.clone();
         glib::spawn_future_local(async move {
             let output =
                 run_program(&[programs.join("ostrobar-setup").into(), "--status".into()], None).await;

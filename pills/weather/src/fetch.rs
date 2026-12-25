@@ -314,7 +314,7 @@ fn fetch_from_own_provider(
 ) -> Result<Vec<ForecastStep>, FetchProblem> {
     let read_answer = |answer: &Json| service::own::read_forecast(answer, now);
     provider.ask("forecast", json!({ "lat": lat, "lon": lon }), read_answer).map_err(|error| match error {
-        provider::ProviderError::Refused(_, true) => FetchProblem::OutsideArea,
+        provider::ProviderError::Refused { is_outside_area: true, .. } => FetchProblem::OutsideArea,
         _ => FetchProblem::NoAnswer,
     })
 }

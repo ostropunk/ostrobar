@@ -8,10 +8,10 @@ use crate::{
     model::{MailPicture, MailSummary, OpenedMail, Person, format_people},
 };
 use ostrobar_pill::{
-    Clock, Texts,
+    DateTimeFormat, Texts,
     parts::{
         TextField, bold_text, button, chip, column, column_aligned, glyph, line, line_aligned, main_button,
-        scrollable, small_text, text,
+        scrollable, small_wrapped_text, text,
     },
 };
 use ostrobar_protocol::{
@@ -117,7 +117,7 @@ pub struct CardState {
 
 pub struct ViewData<'a> {
     pub texts: &'a Texts,
-    pub clock: &'a Clock,
+    pub date_time_format: &'a DateTimeFormat,
     pub account_state: &'a AccountState,
     pub address: &'a str,
     pub unread_count: usize,
@@ -184,14 +184,14 @@ impl ViewData<'_> {
     pub fn peek(&self) -> View {
         let mut nodes = Vec::new();
         if *self.account_state != AccountState::Connected {
-            nodes.push(small_text(self.problem_text(), "textSoft"));
+            nodes.push(small_wrapped_text(self.problem_text(), "textSoft"));
         } else if self.newest_unread.is_empty() {
             nodes.push(text(self.t("no_unread_mail"), TextSize::Small, "textFaint"));
         }
         nodes.extend(self.newest_unread.iter().map(|mail| {
             let (sender, arrival_time, subject) = (
                 mail.from.name_or_address(),
-                self.clock.arrival_time(mail.sent_at),
+                self.date_time_format.received_time(mail.sent_at),
                 self.subject_text(&mail.subject),
             );
             let top_parts = vec![
@@ -254,7 +254,7 @@ impl ViewData<'_> {
             let focus = card.focus_id.clone().unwrap_or_else(|| "list".into());
             (column(2.0, vec![self.top_row(), both_sides.into()]), Some(focus))
         } else {
-            let mut nodes = vec![small_text(self.problem_text(), "textSoft").id("why").announce()];
+            let mut nodes = vec![small_wrapped_text(self.problem_text(), "textSoft").id("why").announce()];
             if matches!(self.account_state, AccountState::Locked | AccountState::Failed(_)) {
                 let label = self.t("unlock");
                 nodes.push(line(1.5, vec![button(label, "mailLocked", "unlock").id("unlock")]));
@@ -369,7 +369,7 @@ impl ViewData<'_> {
             mail.from.name_or_address().to_owned()
         };
         let (arrival_time, subject) =
-            (self.clock.arrival_time(mail.sent_at), self.subject_text(&mail.subject));
+            (self.date_time_format.received_time(mail.sent_at), self.subject_text(&mail.subject));
         let is_open = self
             .card
             .opened_mail
@@ -405,7 +405,11 @@ impl ViewData<'_> {
     fn mail_view(&self, mail: &OpenedMail, rows: u16) -> Node {
         let subject = self.subject_text(&mail.subject);
         let from_line = self.text_with("from", "sender", &mail.from.name_and_address());
-        let sent_time = format!("{} {}", self.clock.date(mail.sent_at), self.clock.time(mail.sent_at));
+        let sent_time = format!(
+            "{} {}",
+            self.date_time_format.date_with_year_at(mail.sent_at),
+            self.date_time_format.time(mail.sent_at)
+        );
         let mut lines = vec![from_line, self.text_with("to", "people", &format_people(&mail.to))];
         if !mail.cc.is_empty() {
             lines.push(self.text_with("cc", "people", &format_people(&mail.cc)));
@@ -485,7 +489,7 @@ impl ViewData<'_> {
             let explanation =
                 self.texts.t("pictures_from_the_web_are_hidden", &[("count", (hidden_count as f64).into())]);
             let children = vec![
-                small_text(explanation, "textSoft"),
+                small_wrapped_text(explanation, "textSoft"),
                 button(self.t("show"), "", "pictures").id("pictures"),
                 button(self.t("always_from_this_sender"), "", "always").id("always"),
             ];
@@ -568,7 +572,7 @@ impl ViewData<'_> {
             button(self.t("discard"), "trash", "discard").id("discard"),
         ];
         let mut nodes = vec![bold_text(question, TextSize::Body, "text")];
-        nodes.extend(about_lines.into_iter().map(|line_text| small_text(line_text, "textSoft")));
+        nodes.extend(about_lines.into_iter().map(|line_text| small_wrapped_text(line_text, "textSoft")));
         nodes.push(Kind::Line { gap: 1.5, align: Align::Center, wrap: true, children: answers }.into());
         column(1.5, nodes).id("back")
     }

@@ -4,7 +4,7 @@
 use ostrobar_bus::{self as bus, Objects, ServiceWatch, WatchedObjects};
 use ostrobar_pill::{
     Bar, Program, SentViews, Settings, Start, Texts, Waker, Work, load_texts, notice, number_setting,
-    parts::{bold_text, capitalize, column, glyph, line, small_text, text, view},
+    parts::{bold_text, capitalize, column, glyph, line, small_wrapped_text, text, view},
     run,
 };
 use ostrobar_protocol::{
@@ -338,7 +338,7 @@ impl Pill {
             .map(|health| self.texts.t("health", &[("value", self.percent_text(health).into())]));
         let details: Vec<_> = [power_text, health_text].into_iter().flatten().collect();
         if !details.is_empty() {
-            nodes.push(small_text(details.join(" · "), "textFaint"));
+            nodes.push(small_wrapped_text(details.join(" · "), "textFaint"));
         }
         let profile_chip = |(name, key, icon): &(&str, &str, &str)| {
             let is_active = self.profiles.active == *name;

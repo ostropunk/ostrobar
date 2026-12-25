@@ -8,10 +8,10 @@ use crate::{
 };
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
-    Clock, Event as SharedEvent, Settings, SunTimes, Texts, Units, now, number_setting,
+    CalendarEvent as SharedEvent, DateTimeFormat, Settings, SunTimes, Texts, Units, now, number_setting,
     parts::{
         TextField, bold_text, button, capitalize, chip, column, column_aligned, glyph, line, main_button,
-        scrollable, send_to_line, small_text, text,
+        scrollable, send_to_line, small_wrapped_text, text,
     },
     time_on_date,
 };
@@ -189,7 +189,7 @@ pub struct EventExtrasData<'a> {
 /// Everything that is shown for one entry.
 pub struct ViewData<'a> {
     pub texts: &'a Texts,
-    pub clock: Clock,
+    pub date_time_format: DateTimeFormat,
     pub units: Units,
     pub settings: &'a Settings,
     pub agenda: &'a Agenda,
@@ -252,9 +252,11 @@ impl ViewData<'_> {
 
     fn tab(&self) -> Node {
         let calendar_icon = || glyph("calendar", TextSize::Body, "text");
-        let date = text(self.clock.date_without_year(self.today), TextSize::Body, "text");
-        let mut full_parts =
-            vec![calendar_icon(), text(self.clock.date_with_year(self.today), TextSize::Body, "text")];
+        let date = text(self.date_time_format.date_without_year(self.today), TextSize::Body, "text");
+        let mut full_parts = vec![
+            calendar_icon(),
+            text(self.date_time_format.date_with_year(self.today), TextSize::Body, "text"),
+        ];
         full_parts
             .extend(self.next_event_text().map(|event_text| text(event_text, TextSize::Body, "textSoft")));
         let layouts = vec![
@@ -262,7 +264,8 @@ impl ViewData<'_> {
             self.page_icon().only(BarKind::Side),
             line(1.5, full_parts).only(BarKind::Folded),
         ];
-        line(0.0, layouts).spoken(capitalize(&self.clock.format_date(self.today, "dddd d MMMM yyyy")))
+        line(0.0, layouts)
+            .spoken(capitalize(&self.date_time_format.format_date(self.today, "dddd d MMMM yyyy")))
     }
 
     /// Draws a page of a calendar with today's number on it, for a bar at the side of the screen.
@@ -299,10 +302,10 @@ impl ViewData<'_> {
         let event = self.agenda.next_event_after(self.today, self.minutes_now)?;
         let day = match (event.first_day - self.today).get_days() {
             0 => String::new(),
-            1..7 => self.clock.format_date(event.first_day, "ddd"),
-            _ => self.clock.date_without_year(event.first_day),
+            1..7 => self.date_time_format.format_date(event.first_day, "ddd"),
+            _ => self.date_time_format.date_without_year(event.first_day),
         };
-        let time = event.times.map_or(String::new(), |(start, _)| self.clock.time_of_day(start));
+        let time = event.times.map_or(String::new(), |(start, _)| self.date_time_format.time_of_day(start));
         let mut title = self.title_text(event);
         if title.chars().count() > MAX_TITLE_CHARACTERS {
             title = title.chars().take(MAX_TITLE_CHARACTERS - 1).chain(['…']).collect();
@@ -313,7 +316,7 @@ impl ViewData<'_> {
     // ── the month ──
 
     fn month_view(&self, is_full: bool) -> Node {
-        let name = capitalize(&self.clock.format_date(self.month, "LLLL yyyy"));
+        let name = capitalize(&self.date_time_format.format_date(self.month, "LLLL yyyy"));
         let step_button = |icon: &str, action: &str, text_key: &str| {
             button(String::new(), icon, action).id(action).spoken(self.t(text_key))
         };
@@ -332,30 +335,30 @@ impl ViewData<'_> {
     }
 
     fn days_grid(&self, is_full: bool) -> Node {
-        let week_start = self.clock.week_start;
+        let week_start = self.date_time_format.week_start;
         let days = month::shown_days(self.month, week_start);
         let mut cells = Vec::new();
-        if self.clock.shows_week_numbers {
+        if self.date_time_format.shows_week_numbers {
             cells.push(centered_column(vec![text(self.t("wk"), TextSize::Tiny, "textFaint")]));
         }
         for day in &days[..7] {
             let color = if is_sunday(*day) { "red" } else { "textDim" };
-            let short_name: String = self.clock.format_date(*day, "ddd").chars().take(2).collect();
+            let short_name: String = self.date_time_format.format_date(*day, "ddd").chars().take(2).collect();
             cells.push(centered_column(vec![text(capitalize(&short_name), TextSize::Small, color)]));
         }
         cells.iter_mut().for_each(|cell| cell.spoken = Some(String::new()));
         for week in days.chunks(7) {
             let is_chosen_week = is_full && self.page == Page::Week && week.contains(&self.selected_day);
-            if self.clock.shows_week_numbers {
+            if self.date_time_format.shows_week_numbers {
                 cells.push(self.week_button(week[0], is_chosen_week));
             }
             cells.extend(week.iter().map(|day| self.day_button(*day, is_full, is_chosen_week)));
         }
-        let columns = if self.clock.shows_week_numbers { 8 } else { 7 };
+        let columns = if self.date_time_format.shows_week_numbers { 8 } else { 7 };
         let grid = Kind::Grid { columns, gap: 0.5, children: cells }.into();
         let focusable_day =
             if days.contains(&self.selected_day) { self.selected_day } else { self.month.first_of_month() };
-        let current = if is_full && self.page == Page::Week && self.clock.shows_week_numbers {
+        let current = if is_full && self.page == Page::Week && self.date_time_format.shows_week_numbers {
             week_id(month::first_day_of_week(focusable_day, week_start))
         } else {
             day_id(focusable_day)
@@ -365,7 +368,7 @@ impl ViewData<'_> {
     }
 
     fn week_button(&self, first_day: Date, is_chosen: bool) -> Node {
-        let number_text = month::week_number(first_day, self.clock.week_start).to_string();
+        let number_text = month::week_number(first_day, self.date_time_format.week_start).to_string();
         let spoken = self.texts.t("week_2", &[("week", number_text.as_str().into())]);
         let color = if is_chosen { "highlight" } else { "textFaint" };
         pressable_button(
@@ -450,7 +453,7 @@ impl ViewData<'_> {
 
     /// Returns a day's name for a screen reader: the whole date, and whether it is today.
     fn spoken_day(&self, day: Date) -> String {
-        let date = capitalize(&self.clock.format_date(day, "dddd d MMMM yyyy"));
+        let date = capitalize(&self.date_time_format.format_date(day, "dddd d MMMM yyyy"));
         if day == self.today { format!("{date}, {}", self.t("today")) } else { date }
     }
 
@@ -492,9 +495,10 @@ impl ViewData<'_> {
 
     fn agenda_view(&self) -> Node {
         let (name, list) = match self.page {
-            Page::Day => {
-                (capitalize(&self.clock.format_date(self.selected_day, "dddd d MMMM")), self.day_list())
-            }
+            Page::Day => (
+                capitalize(&self.date_time_format.format_date(self.selected_day, "dddd d MMMM")),
+                self.day_list(),
+            ),
             Page::Week => self.week_list(),
         };
         let mut heading = vec![
@@ -514,7 +518,7 @@ impl ViewData<'_> {
         }
         let mut list = list;
         if let Some(key) = self.message_key {
-            list.insert(0, small_text(self.t(key), "textSoft").announce());
+            list.insert(0, small_wrapped_text(self.t(key), "textSoft").announce());
         }
         // Another day or week gets another id, so that its list starts at the top.
         let rows = number_setting(self.settings, "rows", 6..=40) as u16;
@@ -539,22 +543,25 @@ impl ViewData<'_> {
     }
 
     fn week_list(&self) -> (String, Vec<Node>) {
-        let first_day = month::first_day_of_week(self.selected_day, self.clock.week_start);
+        let first_day = month::first_day_of_week(self.selected_day, self.date_time_format.week_start);
         let last_day = first_day.saturating_add(6.days());
         let mut name = format!(
             "{} – {}",
-            self.clock.format_date(first_day, "d MMM"),
-            self.clock.format_date(last_day, "d MMM")
+            self.date_time_format.format_date(first_day, "d MMM"),
+            self.date_time_format.format_date(last_day, "d MMM")
         );
-        if self.clock.shows_week_numbers {
-            let week_text = month::week_number(first_day, self.clock.week_start).to_string();
+        if self.date_time_format.shows_week_numbers {
+            let week_text = month::week_number(first_day, self.date_time_format.week_start).to_string();
             name = format!("{}  ·  {name}", self.texts.t("week_2", &[("week", week_text.into())]));
         }
         let mut list = Vec::new();
         for day in first_day.series(1.day()).take(7) {
             let color = if day == self.today { "highlight" } else { "textSoft" };
-            let date =
-                bold_text(capitalize(&self.clock.format_date(day, "dddd d MMM")), TextSize::Body, color);
+            let date = bold_text(
+                capitalize(&self.date_time_format.format_date(day, "dddd d MMM")),
+                TextSize::Body,
+                color,
+            );
             let id = format!("show:{day}");
             let heading = Kind::Press { action: id.clone(), aside: None, child: Box::new(date) };
             let heading = Node::from(heading).id(id).spoken(self.spoken_day(day)).grow();
@@ -584,7 +591,8 @@ impl ViewData<'_> {
         if let Some(location) = self.location
             && let SunTimes::RisesAndSets { rise, set } = SunTimes::on_date(day, location.lat, location.lon)
         {
-            let (sunrise_text, sunset_text) = (self.clock.time(rise), self.clock.time(set));
+            let (sunrise_text, sunset_text) =
+                (self.date_time_format.time(rise), self.date_time_format.time(set));
             parts.extend([glyph("sunrise", TextSize::Small, "textFaint"), faint_text(sunrise_text.clone())]);
             parts.extend([glyph("sunset", TextSize::Small, "textFaint"), faint_text(sunset_text.clone())]);
             spoken_parts.push(
@@ -628,7 +636,7 @@ impl ViewData<'_> {
     fn start_text(&self, event: &Event, day: Date) -> String {
         match event.times {
             None => self.t("all_day"),
-            Some((start, _)) if event.first_day == day => self.clock.time_of_day(start),
+            Some((start, _)) if event.first_day == day => self.date_time_format.time_of_day(start),
             Some(_) => "…".into(),
         }
     }
@@ -637,12 +645,12 @@ impl ViewData<'_> {
     /// open, such as "22:30–…".
     fn times_text(&self, event: &Event, day: Date) -> String {
         let Some((_, end)) = event.times else { return self.t("all_day") };
-        let end = if event.last_day == day { self.clock.time_of_day(end) } else { "…".into() };
+        let end = if event.last_day == day { self.date_time_format.time_of_day(end) } else { "…".into() };
         format!("{}–{end}", self.start_text(event, day))
     }
 
     fn event_view(&self, event: &Event) -> Node {
-        let format_day = |day| capitalize(&self.clock.format_date(day, "dddd d MMMM"));
+        let format_day = |day| capitalize(&self.date_time_format.format_date(day, "dddd d MMMM"));
         let time_text = match event.times {
             None if event.first_day == event.last_day => {
                 format!("{}, {}", format_day(event.first_day), self.t("all_day"))
@@ -652,7 +660,7 @@ impl ViewData<'_> {
                 format!("{}, {}", format_day(event.first_day), self.times_text(event, event.first_day))
             }
             Some((start, end)) => {
-                let format_time = |minutes| self.clock.time_of_day(minutes);
+                let format_time = |minutes| self.date_time_format.time_of_day(minutes);
                 format!(
                     "{} {} – {} {}",
                     format_day(event.first_day),
@@ -669,7 +677,7 @@ impl ViewData<'_> {
             bold: true,
             wrap: true,
         };
-        let mut details = vec![small_text(time_text, "textSoft")];
+        let mut details = vec![small_wrapped_text(time_text, "textSoft")];
         if !event.location.is_empty() {
             let place_note = match self.place_state {
                 Some(PlaceState::Searching) => format!("  ·  {}", self.t("finding_the_place")),
@@ -678,7 +686,7 @@ impl ViewData<'_> {
             };
             let place_parts = vec![
                 glyph("location", TextSize::Body, "textSoft"),
-                small_text(format!("{}{place_note}", event.location), "text").grow(),
+                small_wrapped_text(format!("{}{place_note}", event.location), "text").grow(),
             ];
             details.push(line(1.0, place_parts));
         }
@@ -689,9 +697,9 @@ impl ViewData<'_> {
         if event.is_repeating {
             calendar_text = format!("{calendar_text}  ·  {}", self.t("repeats"));
         }
-        details.push(small_text(calendar_text, "textFaint"));
+        details.push(small_wrapped_text(calendar_text, "textFaint"));
         if !event.description.is_empty() {
-            details.push(small_text(event.description.clone(), "textSoft"));
+            details.push(small_wrapped_text(event.description.clone(), "textSoft"));
         }
         let title = line(2.0, vec![self.color_bar(event), Node::from(title).grow()]);
         let rows = number_setting(self.settings, "rows", 6..=40) as u16;
@@ -712,7 +720,7 @@ impl ViewData<'_> {
                 1.0,
                 vec![
                     glyph(travel_look(travel_mode).1, TextSize::Body, "textSoft"),
-                    small_text(self.t(text_key), "textSoft").grow(),
+                    small_wrapped_text(self.t(text_key), "textSoft").grow(),
                 ],
             ));
         }
@@ -734,7 +742,10 @@ impl ViewData<'_> {
             let sent_text = self.texts.t("sent_to", &[("sent_to", extras.sent_to.join(", ").into())]);
             rows.push(line(
                 1.0,
-                vec![glyph("check", TextSize::Small, "textFaint"), small_text(sent_text, "textFaint").grow()],
+                vec![
+                    glyph("check", TextSize::Small, "textFaint"),
+                    small_wrapped_text(sent_text, "textFaint").grow(),
+                ],
             ));
         }
         rows
@@ -745,7 +756,7 @@ impl ViewData<'_> {
         let minutes = ((option.arrives_at - option.leaves_at) as f64 / 60_000.0).round().max(1.0);
         let (mode_key, icon) = travel_look(&option.mode);
         let values = [
-            ("time", self.clock.time(option.leaves_at).into()),
+            ("time", self.date_time_format.time(option.leaves_at).into()),
             ("minutes", self.texts.t("minutes", &[("count", minutes.into())]).into()),
             ("mode", self.t(mode_key).into()),
         ];
@@ -753,7 +764,10 @@ impl ViewData<'_> {
         if !option.label.is_empty() {
             description = format!("{description}, {}", option.label);
         }
-        line(1.0, vec![glyph(icon, TextSize::Body, "textSoft"), small_text(description, "text").grow()])
+        line(
+            1.0,
+            vec![glyph(icon, TextSize::Body, "textSoft"), small_wrapped_text(description, "text").grow()],
+        )
     }
 
     /// Shows the buttons Back, Edit and Delete. Delete first asks the user to confirm. If the event can't be
@@ -763,9 +777,9 @@ impl ViewData<'_> {
             .ongoing_change
             .map(|change| self.t(if change == ChangeKind::Saving { "saving" } else { "deleting" }));
         let message = progress.or_else(|| self.message_key.map(|key| self.t(key)));
-        let message_node = message.map(|message| small_text(message, "textSoft").announce());
+        let message_node = message.map(|message| small_wrapped_text(message, "textSoft").announce());
         let status = message_node.or_else(|| {
-            why_not_editable(event, self.calendars).map(|key| small_text(self.t(key), "textSoft"))
+            why_not_editable(event, self.calendars).map(|key| small_wrapped_text(self.t(key), "textSoft"))
         });
         if self.is_confirming_delete && self.ongoing_change.is_none() {
             let (question, cancel) = (self.t("delete_this_event"), self.t("cancel_2"));
@@ -789,7 +803,7 @@ impl ViewData<'_> {
     /// Shows the form for a new event on the chosen day, or for changing the open one. It has the title,
     /// whether the event lasts all day, its times, the calendar if the event is new, and the location.
     fn form_view(&self, form: &EditForm) -> Node {
-        let day = self.clock.format_date(self.selected_day, "ddd d MMM");
+        let day = self.date_time_format.format_date(self.selected_day, "ddd d MMM");
         let heading = if form.uid.is_some() { "edit_event" } else { "new_event" };
         let heading = self.texts.t(heading, &[("day", day.into())]);
         let text_field = |label_key: &str, field_name: &str, text: &str| {
@@ -815,7 +829,7 @@ impl ViewData<'_> {
             };
             times.extend([
                 time_field("starts", form.start, "start"),
-                small_text("–", "textSoft").spoken(""),
+                small_wrapped_text("–", "textSoft").spoken(""),
                 time_field("ends", form.end, "end"),
             ]);
         }
@@ -834,7 +848,7 @@ impl ViewData<'_> {
         let message = progress.or_else(|| self.message_key.map(|key| self.t(key)));
         let save_button = main_button(self.t("save"), "check", "save");
         // The text comes last, so that the buttons don't move when it is shown.
-        let message_node = small_text(message.unwrap_or_default(), "textSoft").grow().announce();
+        let message_node = small_wrapped_text(message.unwrap_or_default(), "textSoft").grow().announce();
         let cancel_button = button(self.t("cancel_2"), "", "cancel").id("cancel");
         rows.push(line(1.0, vec![cancel_button, save_button.id("save"), message_node]));
         column(2.0, rows)
@@ -891,7 +905,7 @@ impl ViewData<'_> {
             ReadError::KhalMissing => self.t("khal_isn_t_installed"),
             ReadError::KhalFailed => self.t("couldn_t_read_the_calendars_from"),
         };
-        line(1.0, vec![glyph("warning", TextSize::Body, "error"), small_text(message, "text").grow()])
+        line(1.0, vec![glyph("warning", TextSize::Body, "error"), small_wrapped_text(message, "text").grow()])
     }
 }
 
@@ -1042,7 +1056,7 @@ mod tests {
             [make_calendar("Holidays", true), make_calendar("Home", false), make_calendar("Work", false)];
         let view_data = ViewData {
             texts: &load_texts(&surroundings),
-            clock: Clock::new(&surroundings, &settings),
+            date_time_format: DateTimeFormat::new(&surroundings, &settings),
             units: Units::new(&surroundings, &settings),
             settings: &settings,
             agenda: &agenda,
@@ -1179,11 +1193,8 @@ mod tests {
             ("text/calendar", vec![receiver("clock.alarm", "Alarm")]),
             ("geo", vec![receiver("map.show", "Map")]),
         ];
-        let place = PlaceState::Found(ostrobar_pill::GeoAddress {
-            lat: 59.3,
-            lon: 18.1,
-            name: "Main street 1".into(),
-        });
+        let place =
+            PlaceState::Found(ostrobar_pill::GeoUri { lat: 59.3, lon: 18.1, name: "Main street 1".into() });
         let test_view = TestView {
             open_event_uid: Some("dentist"),
             place_state: Some(place),

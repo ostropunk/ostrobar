@@ -12,7 +12,7 @@ use fetch::{CachedForecast, ForecastCache, ForecastRequest, WantedForecast};
 use forecast::{Forecast, ForecastLength};
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
-    Bar, Clock, Hello, Program, SentViews, Settings, Start, Texts, Units, Waker, load_texts, now,
+    Bar, DateTimeFormat, Hello, Program, SentViews, Settings, Start, Texts, Units, Waker, load_texts, now,
     number_setting, provider::MissingProviders, run, text_setting, web,
 };
 use ostrobar_protocol::{
@@ -79,7 +79,10 @@ fn provider_settings(settings: &Settings) -> (WeatherProvider, &str, &str) {
 }
 
 impl Program for Pill {
-    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+    fn start(
+        bar: &Bar,
+        Start { instances, surroundings, state_folder: folder, waker }: Start,
+    ) -> io::Result<Self> {
         let pill = Self {
             texts: load_texts(&surroundings),
             surroundings,
@@ -374,7 +377,7 @@ impl Pill {
             let cached_forecast = request.and_then(|request| self.forecast_cache.get(&request));
             let view_data = view::ViewData {
                 texts: &self.texts,
-                clock: Clock::new(&self.surroundings, settings),
+                date_time_format: DateTimeFormat::new(&self.surroundings, settings),
                 units: Units::new(&self.surroundings, settings),
                 place,
                 provider,

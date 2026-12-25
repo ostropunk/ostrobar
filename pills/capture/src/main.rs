@@ -117,7 +117,10 @@ fn main() -> ExitCode {
 }
 
 impl Program for Pill {
-    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+    fn start(
+        bar: &Bar,
+        Start { instances, surroundings, state_folder: folder, waker }: Start,
+    ) -> io::Result<Self> {
         let mut pill = Self {
             texts: load_texts(&surroundings),
             instances,

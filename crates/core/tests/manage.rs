@@ -3,25 +3,25 @@
 #![allow(clippy::unwrap_used)]
 
 use ostrobar_core::{
-    about::{ActivePill, pill_page, setting_changes as pill_change},
+    about::{ActiveEntry, pill_page, setting_changes as pill_change},
     folders::Folders,
     manage::{SettingChange, check_change, requested_values},
-    setup::Setup,
+    setup::LoadedSettings,
 };
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
-fn setup() -> Setup {
+fn shipped_settings() -> LoadedSettings {
     let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let home_variable = |name: &str| (name == "HOME").then(|| "/nowhere".to_owned());
-    Setup::read(Folders::new(shipped, PathBuf::new(), home_variable).unwrap())
+    LoadedSettings::read(Folders::new(shipped, PathBuf::new(), home_variable).unwrap())
 }
 
 #[test]
 fn what_is_asked_for_is_given() {
     let requested_names =
         ["settings", "own", "theme", "themes", "language", "languages", "sizes"].map(Into::into);
-    let values = requested_values(&setup(), &[], &requested_names).unwrap();
+    let values = requested_values(&shipped_settings(), &[], &requested_names).unwrap();
     assert_eq!(
         (values["theme"]["name"].as_str(), values["language"].as_str()),
         (Some("everforest/dark"), Some("en"))
@@ -37,12 +37,12 @@ fn what_is_asked_for_is_given() {
     assert!(values["languages"].as_array().unwrap().contains(&json!({ "code": "sv", "name": "Svenska" })));
     let radius = values["sizes"].as_array().unwrap().iter().find(|size| size["key"] == "radius").unwrap();
     assert_eq!(*radius, json!({ "key": "radius", "least": 0.0, "most": 12.0, "value": 5.0, "own": false }));
-    assert!(requested_values(&setup(), &[], &["passwords".into()]).is_err());
+    assert!(requested_values(&shipped_settings(), &[], &["passwords".into()]).is_err());
 }
 
 #[test]
 fn only_what_the_bar_has_and_of_its_kind() {
-    let setup = setup();
+    let setup = shipped_settings();
     let check_value = |key: &str, member: Option<&str>, value| {
         let mut data = json!({ "key": key, "value": value });
         if let Some(member) = member {
@@ -76,7 +76,7 @@ fn only_what_the_bar_has_and_of_its_kind() {
 #[test]
 fn settings_the_defaults_only_tell_of() {
     let check_setting =
-        |key: &str, value| check_change(&setup(), &[], &json!({ "key": key, "value": value }));
+        |key: &str, value| check_change(&shipped_settings(), &[], &json!({ "key": key, "value": value }));
     assert!(
         check_setting("automations", json!([{ "dnd": true }])).is_ok()
             && check_setting("automationsOn", json!(null)).is_ok()
@@ -98,8 +98,9 @@ fn whose_wallpaper_it_is() {
         std::fs::write(config.join("config.json"), text.to_string()).unwrap();
         let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let environment = |name: &str| (name == "HOME").then(|| home.to_str().unwrap().to_owned());
-        let setup = Setup::read(Folders::new(shipped, PathBuf::new(), environment).unwrap());
-        requested_values(&setup, &[], &["wallpaper".into()]).unwrap()["wallpaper"].clone()
+        let loaded_settings =
+            LoadedSettings::read(Folders::new(shipped, PathBuf::new(), environment).unwrap());
+        requested_values(&loaded_settings, &[], &["wallpaper".into()]).unwrap()["wallpaper"].clone()
     };
     let (theme_wallpaper, own_wallpaper) =
         (wallpaper_with(json!({})), wallpaper_with(json!({ "default": "a", "nord": "b", "nord/dark": " " })));
@@ -146,8 +147,8 @@ fn home_with_pill() -> (PathBuf, Folders) {
     (home, folders)
 }
 
-fn pill_on_bar(own: serde_json::Value) -> ActivePill {
-    ActivePill {
+fn pill_on_bar(own: serde_json::Value) -> ActiveEntry {
+    ActiveEntry {
         pill: "sky".into(),
         instance: "sky".into(),
         entry_settings: own.as_object().cloned().unwrap(),
@@ -168,17 +169,20 @@ fn where_the_user_is_isnt_given_or_changed() {
     let home_path = home.display().to_string();
     let folders =
         Folders::new(shipped, PathBuf::new(), |name| (name == "HOME").then(|| home_path.clone())).unwrap();
-    let user_setup = Setup::read(folders);
+    let user_setup = LoadedSettings::read(folders);
     let values = requested_values(&user_setup, &[], &["settings", "own", "places"].map(Into::into)).unwrap();
     std::fs::remove_dir_all(home).unwrap();
     assert_eq!(values["places"], json!({ "bar": "config", "home": "keyring", "atHome": false }));
     let values_text = values.to_string();
     assert!(!values_text.contains("Here") && !values_text.contains("12.25"), "{values_text}");
     // The place in the default config isn't the user's.
-    let default_values = requested_values(&setup(), &[], &["places".into()]).unwrap();
+    let default_values = requested_values(&shipped_settings(), &[], &["places".into()]).unwrap();
     assert_eq!(default_values["places"], json!({ "bar": "", "home": "", "atHome": false }));
     for key in ["location", "home"] {
-        assert!(check_change(&setup(), &[], &json!({ "key": key, "value": null })).is_err(), "{key}");
+        assert!(
+            check_change(&shipped_settings(), &[], &json!({ "key": key, "value": null })).is_err(),
+            "{key}"
+        );
     }
 }
 
@@ -252,7 +256,7 @@ fn a_pills_settings_with_their_help() {
 
 #[test]
 fn only_folders_are_pills() {
-    let pills = setup().folders.pill_names();
+    let pills = shipped_settings().folders.pill_names();
     assert!(pills.contains(&"clock".into()));
     assert!(!pills.iter().any(|name| name.contains('.')), "{pills:?}");
 }

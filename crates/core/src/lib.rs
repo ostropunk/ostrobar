@@ -1,7 +1,7 @@
 //! What the bar works out before anything is drawn: the user's config, the theme and the language. Nothing
 //! here depends on the GUI toolkit, and nothing here writes to a file.
 //!
-//! [`setup::Setup`] reads everything, and uses the other modules to do it.
+//! [`setup::LoadedSettings`] reads everything, and uses the other modules to do it.
 
 pub mod about;
 pub mod automations;

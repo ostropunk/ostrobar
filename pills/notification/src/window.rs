@@ -81,9 +81,11 @@ fn paste_and_send(compositor: &dyn Compositor, app: &str, process_ids: &[u32], t
     // keeps it out of the clipboard's history.
     clipboard::copy(&["--sensitive"], text.as_bytes())?;
     wait_ms(COPYING_TIME_MS);
-    let mut result = compositor.send(Command::PressKey(&window.id, "CTRL", "V"));
+    let mut result = compositor.send(Command::PressKey { window: &window.id, modifiers: "CTRL", key: "V" });
     wait_ms(PASTING_TIME_MS);
-    result = result.and_then(|()| compositor.send(Command::PressKey(&window.id, "", "Return")));
+    result = result.and_then(|()| {
+        compositor.send(Command::PressKey { window: &window.id, modifiers: "", key: "Return" })
+    });
     wait_ms(SENDING_TIME_MS);
     let was_shown = old_state
         .screens

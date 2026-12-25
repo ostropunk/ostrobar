@@ -65,7 +65,7 @@ pub fn days_ahead(ms: i64, now: i64) -> i64 {
 /// How an entry writes times and dates. It follows the entry's own `"dateTime"`, then the config's, and then
 /// the language's.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Clock {
+pub struct DateTimeFormat {
     pub is_twelve_hour: bool,
     /// The first day of the week, where 0 is Sunday.
     pub week_start: u8,
@@ -78,7 +78,7 @@ pub struct Clock {
 /// would seem to mean this week's.
 const WEEKDAY_RANGE_MS: i64 = 6 * 24 * 3_600_000;
 
-impl Clock {
+impl DateTimeFormat {
     pub fn new(surroundings: &Surroundings, settings: &Settings) -> Self {
         let formats = formats::pill_choice_first(settings, "dateTime", &surroundings.date_time);
         Self {
@@ -112,7 +112,7 @@ impl Clock {
 
     /// When something arrived, for a list. If it was today, it is the time. In the past week, it is the
     /// weekday and the time. Before that, it is the date, with the year if it isn't this year.
-    pub fn arrival_time(&self, ms: i64) -> String {
+    pub fn received_time(&self, ms: i64) -> String {
         let (now, date) = (now(), date_of(ms));
         let today = date_of(now);
         match () {
@@ -121,16 +121,16 @@ impl Clock {
                 format!("{} {}", self.format_date(date, "ddd"), self.time(ms))
             }
             () if date.year() == today.year() => self.format_date(date, "d MMM"),
-            () => self.date(ms),
+            () => self.date_with_year_at(ms),
         }
     }
 
-    pub fn date(&self, ms: i64) -> String {
+    pub fn date_with_year_at(&self, ms: i64) -> String {
         self.dates.format(day_of(ms))
     }
 
     /// The date without the year.
-    pub fn short_date(&self, ms: i64) -> String {
+    pub fn date_without_year_at(&self, ms: i64) -> String {
         self.dates.format_short(day_of(ms))
     }
 

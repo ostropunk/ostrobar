@@ -27,7 +27,7 @@ pub struct BoxLengths {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Step {
+pub enum GiveWayStep {
     /// Hides an optional pill. The numbers are the index of the box, and of the pill in that box.
     HidePill(usize, usize),
     ShortenPills(Vec<(usize, usize)>),
@@ -69,15 +69,17 @@ pub fn read_steps(
     boxes: &[BoxLengths],
     user_steps: &[String],
     has_second_row: bool,
-) -> (Vec<Step>, Vec<String>) {
+) -> (Vec<GiveWayStep>, Vec<String>) {
     let all_pills = || {
         boxes
             .iter()
             .enumerate()
             .flat_map(|(b, bar_box)| bar_box.pills.iter().enumerate().map(move |(p, pill)| (b, p, pill)))
     };
-    let mut steps: Vec<_> =
-        all_pills().filter(|(.., pill)| pill.is_optional).map(|(b, p, _)| Step::HidePill(b, p)).collect();
+    let mut steps: Vec<_> = all_pills()
+        .filter(|(.., pill)| pill.is_optional)
+        .map(|(b, p, _)| GiveWayStep::HidePill(b, p))
+        .collect();
     let mut unreadable = Vec::new();
     for step in user_steps {
         let words: Vec<_> = step.split_whitespace().collect();
@@ -86,7 +88,7 @@ pub fn read_steps(
                 let is_named =
                     |(b, _, pill): &(usize, usize, &PillLengths)| boxes[*b].name == name || pill.name == name;
                 let pills: Vec<_> = all_pills().filter(is_named).map(|(b, p, _)| (b, p)).collect();
-                steps.extend((!pills.is_empty()).then_some(Step::ShortenPills(pills)));
+                steps.extend((!pills.is_empty()).then_some(GiveWayStep::ShortenPills(pills)));
             }
             ["hide", name] => {
                 let is_named = |bar_box: &BoxLengths| {
@@ -100,7 +102,8 @@ pub fn read_steps(
                     .map(|(b, _)| b)
                     .collect();
                 steps.extend(
-                    (has_second_row && !box_indexes.is_empty()).then_some(Step::MoveBoxes(box_indexes)),
+                    (has_second_row && !box_indexes.is_empty())
+                        .then_some(GiveWayStep::MoveBoxes(box_indexes)),
                 );
             }
             _ => unreadable.push(step.clone()),
@@ -126,10 +129,12 @@ pub fn read_steps(
             more_boxes.push(first);
             more_boxes.extend(center_boxes.pop_back());
         }
-        let user_boxes: Vec<_> =
-            steps.iter().flat_map(|s| if let Step::MoveBoxes(m) = s { m.clone() } else { vec![] }).collect();
+        let user_boxes: Vec<_> = steps
+            .iter()
+            .flat_map(|s| if let GiveWayStep::MoveBoxes(m) = s { m.clone() } else { vec![] })
+            .collect();
         more_boxes.retain(|b| !user_boxes.contains(b) && !boxes[*b].stays_on_bar);
-        steps.extend(more_boxes.into_iter().map(Step::MoveBoxLast));
+        steps.extend(more_boxes.into_iter().map(GiveWayStep::MoveBoxLast));
     }
     (steps, unreadable)
 }
@@ -138,7 +143,7 @@ pub fn read_steps(
 /// length of ⋯, and `steps_before` is how many steps were taken until now.
 pub fn fit_boxes(
     boxes: &[BoxLengths],
-    steps: &[Step],
+    steps: &[GiveWayStep],
     room: BarSpace,
     tab_gap: i32,
     more_length: i32,
@@ -161,7 +166,7 @@ pub fn fit_boxes(
 }
 
 /// Returns how the pills and boxes are shown after the first `n` steps.
-fn fit_after(boxes: &[BoxLengths], steps: &[Step], step_count: usize) -> Fit {
+fn fit_after(boxes: &[BoxLengths], steps: &[GiveWayStep], step_count: usize) -> Fit {
     let mut fit = Fit {
         steps_taken: step_count,
         forms: boxes.iter().map(|b| vec![PillForm::Full; b.pills.len()]).collect(),
@@ -170,10 +175,12 @@ fn fit_after(boxes: &[BoxLengths], steps: &[Step], step_count: usize) -> Fit {
     };
     for step in &steps[..step_count] {
         match step {
-            Step::HidePill(..) => {}
-            Step::ShortenPills(pills) => pills.iter().for_each(|(b, p)| fit.forms[*b][*p] = PillForm::Short),
-            Step::MoveBoxes(box_indexes) => box_indexes.iter().for_each(|b| fit.is_moved[*b] = true),
-            Step::MoveBoxLast(b) => fit.is_moved[*b] = true,
+            GiveWayStep::HidePill(..) => {}
+            GiveWayStep::ShortenPills(pills) => {
+                pills.iter().for_each(|(b, p)| fit.forms[*b][*p] = PillForm::Short)
+            }
+            GiveWayStep::MoveBoxes(box_indexes) => box_indexes.iter().for_each(|b| fit.is_moved[*b] = true),
+            GiveWayStep::MoveBoxLast(b) => fit.is_moved[*b] = true,
         }
         // ⋯ is placed in the row that the first visible box was moved from. For a box from the centre, that
         // is the end.
@@ -184,7 +191,7 @@ fn fit_after(boxes: &[BoxLengths], steps: &[Step], step_count: usize) -> Fit {
     }
     for step in &steps[..step_count] {
         // An optional pill stays visible if its box is moved, because there is room for it in the second row.
-        if let Step::HidePill(b, p) = step
+        if let GiveWayStep::HidePill(b, p) = step
             && !fit.is_moved[*b]
         {
             fit.forms[*b][*p] = PillForm::Hidden;

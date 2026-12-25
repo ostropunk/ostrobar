@@ -3,7 +3,7 @@
 //! there stays as it is in the compositor's own config, which is why the defaults aren't passed on.
 
 use ostrobar_compositor::Compositor;
-use ostrobar_core::{setup::Setup, theme::Rgb};
+use ostrobar_core::{setup::LoadedSettings, theme::Rgb};
 use serde_json::{Value as Json, json};
 use std::{
     cell::OnceCell,
@@ -58,9 +58,9 @@ impl Lens {
     }
 
     /// Sets how the lens should look. `is_forgotten` means that the compositor has forgotten what it was told.
-    pub fn send_from_config(&self, setup: &Setup, is_forgotten: bool) {
-        let color = |name: &str| setup.theme.colors_as_hex().get(name).cloned();
-        let new_settings = read_settings(setup.config.user_settings().get("lens"), color);
+    pub fn send_from_config(&self, loaded_settings: &LoadedSettings, is_forgotten: bool) {
+        let color = |name: &str| loaded_settings.theme.colors_as_hex().get(name).cloned();
+        let new_settings = read_settings(loaded_settings.config.user_settings().get("lens"), color);
         self.0.get().map(|sender| sender.send((new_settings, is_forgotten)));
     }
 }

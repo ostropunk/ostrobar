@@ -6,10 +6,10 @@ use crate::{
     tiles::{Credit, Layer, THEMED_CREDITS},
 };
 use ostrobar_pill::{
-    Clock, Texts,
+    DateTimeFormat, Texts,
     parts::{
         TextField, bold_text, button, chip, column, glyph, icon_chip, line, scrollable, send_to_line,
-        small_text,
+        small_wrapped_text,
     },
 };
 use ostrobar_protocol::{
@@ -87,7 +87,7 @@ impl SearchState {
 /// Everything that the views depend on.
 pub struct ViewData<'a> {
     pub texts: &'a Texts,
-    pub clock: &'a Clock,
+    pub date_time_format: &'a DateTimeFormat,
     pub search: &'a SearchState,
     pub chosen_place: Option<&'a FoundPlace>,
     /// Where routes start, if the user has chosen another place than where they are.
@@ -184,7 +184,7 @@ impl ViewData<'_> {
 
     fn step_text(&self, step: &RouteStep) -> String {
         let time_text = |starts_at: &Option<i64>| {
-            starts_at.map(|time| format!("  {}", self.clock.time(time))).unwrap_or_default()
+            starts_at.map(|time| format!("  {}", self.date_time_format.time(time))).unwrap_or_default()
         };
         match step {
             RouteStep::Turn(text, metres) if *metres > 0.0 => {
@@ -219,7 +219,8 @@ impl ViewData<'_> {
             ("from", from.as_str().into()),
             ("to", to.as_str().into()),
         ];
-        let time = starts_at.map(|time| format!(", {}", self.clock.time(time))).unwrap_or_default();
+        let time =
+            starts_at.map(|time| format!(", {}", self.date_time_format.time(time))).unwrap_or_default();
         self.texts.t(key, &values).trim_start().to_owned() + &time
     }
 
@@ -284,7 +285,7 @@ impl ViewData<'_> {
             bold_text(name, TextSize::Small, "textSoft"),
             search_field,
             self.map_surface(picture, true),
-            small_text(summary, color),
+            small_wrapped_text(summary, color),
             self.credits_line(),
         ];
         self.view(column(1.5, children), CardWidth::S, Some(self.search_id()))
@@ -367,16 +368,16 @@ impl ViewData<'_> {
         let search_field = self.search_field(false);
         let mut rows = vec![search_field];
         if !self.location_note.is_empty() {
-            rows.push(small_text(self.location_note, "textFaint").id("note").announce());
+            rows.push(small_wrapped_text(self.location_note, "textFaint").id("note").announce());
         }
         if self.search.is_long_enough() {
             match &self.search.results {
                 Some(Ok(found)) if !found.is_empty() => rows.push(self.result_list(found)),
                 Some(Ok(_)) => {
-                    rows.push(small_text(self.t("nothing_found"), "textFaint").id("none").announce());
+                    rows.push(small_wrapped_text(self.t("nothing_found"), "textFaint").id("none").announce());
                 }
-                Some(Err(e)) => rows.push(small_text(e, "error").id("none").announce()),
-                None => rows.push(small_text(self.t("searching"), "textFaint").id("none")),
+                Some(Err(e)) => rows.push(small_wrapped_text(e, "error").id("none").announce()),
+                None => rows.push(small_wrapped_text(self.t("searching"), "textFaint").id("none")),
             }
             if matches!(&self.search.results, Some(Ok(found)) if !found.is_empty()) {
                 return rows;
@@ -387,17 +388,18 @@ impl ViewData<'_> {
         }
         match self.route {
             _ if self.is_finding_route => {
-                rows.push(small_text(self.t("finding_a_route"), "textFaint").id("route").announce());
+                rows.push(small_wrapped_text(self.t("finding_a_route"), "textFaint").id("route").announce());
             }
-            Some(Err(e)) => rows.push(small_text(e, "error").id("route").announce()),
+            Some(Err(e)) => rows.push(small_wrapped_text(e, "error").id("route").announce()),
             Some(Ok(route)) => {
                 let length = self.route_summary(route);
                 let spoken_text = length.replace("  ·  ", ", ");
                 rows.push(
                     bold_text(length, TextSize::Medium, "accent").id("route").spoken(spoken_text).announce(),
                 );
-                let step_row =
-                    |step| small_text(self.step_text(step), "textSoft").spoken(self.spoken_step(step));
+                let step_row = |step| {
+                    small_wrapped_text(self.step_text(step), "textSoft").spoken(self.spoken_step(step))
+                };
                 let steps = route.steps.iter().map(step_row).collect();
                 let visible_rows = self.map_rows().saturating_sub(ROWS_BESIDE_STEPS).max(MIN_ROWS);
                 rows.push(scrollable(visible_rows, column(1.0, steps)).id("steps"));
@@ -451,19 +453,20 @@ impl ViewData<'_> {
         }
         let mut rows = vec![line(1.0, top_parts)];
         if !place.detail.is_empty() {
-            rows.push(small_text(&place.detail, "textSoft"));
+            rows.push(small_wrapped_text(&place.detail, "textSoft"));
         }
         if !self.is_home {
             let (lat, lon) = place.point;
-            rows.push(small_text(format!("{lat:.5}, {lon:.5}"), "textFaint"));
+            rows.push(small_wrapped_text(format!("{lat:.5}, {lon:.5}"), "textFaint"));
         }
 
         let start_name = match self.route_start.unwrap_or(self.user_place).name.as_str() {
             "" => self.t("your_place"),
             name => name.into(),
         };
-        let mut start_parts =
-            vec![small_text(self.text_with("route_here_from", "place", &start_name), "textDim").grow()];
+        let mut start_parts = vec![
+            small_wrapped_text(self.text_with("route_here_from", "place", &start_name), "textDim").grow(),
+        ];
         if self.route_start.is_some() {
             let spoken_text = self.t("start_from_your_place_again");
             start_parts.push(chip("✕", false, "unstart").spoken(spoken_text));

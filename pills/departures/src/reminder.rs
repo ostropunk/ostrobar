@@ -1,7 +1,7 @@
 //! Reminders to leave for a departure. A reminder is either a notification from this pill, or an event that
 //! is sent to other pills, such as an alarm clock or a calendar.
 
-use ostrobar_pill::Event;
+use ostrobar_pill::CalendarEvent;
 use ostrobar_protocol::message::{Parcel, ParcelState};
 use serde::{Deserialize, Serialize};
 
@@ -125,13 +125,13 @@ impl ReminderSubject {
     /// its start.
     pub fn to_parcel(&self, time_text: &str, walk_ms: i64, now: i64) -> Parcel {
         let key_checksum: u32 = crate::board::checksum(&self.key);
-        let event = Event {
+        let event = CalendarEvent {
             uid: format!("ostrobar-departure-{key_checksum:08x}"),
             title: format!("🚆 {} {time_text}", self.label),
             start: self.departs_at - walk_ms,
             end: self.departs_at,
             alarm_minutes: Some(0),
-            ..Event::default()
+            ..CalendarEvent::default()
         };
         Parcel {
             kind: "text/calendar".into(),
@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn the_event_is_the_walk() {
         let parcel = subject().to_parcel("13:20", 5 * MINUTE_MS, NOW_MS);
-        let event = Event::from_ical(&parcel.data).unwrap_or_default();
+        let event = CalendarEvent::from_ical(&parcel.data).unwrap_or_default();
         assert_eq!(event.title, "🚆 19 towards There 13:20");
         assert_eq!(
             (event.start, event.end, event.alarm_minutes),

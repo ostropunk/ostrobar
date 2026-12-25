@@ -1,7 +1,9 @@
 //! Tests what is made shorter, moved or hidden on a bar that is too short.
 
 use ostrobar_core::{
-    give_way::{BoxLengths, Fit, PillForm, PillLengths, Step, fit_boxes, read_steps, second_row_places},
+    give_way::{
+        BoxLengths, Fit, GiveWayStep, PillForm, PillLengths, fit_boxes, read_steps, second_row_places,
+    },
     place::BarSpace,
 };
 
@@ -47,12 +49,12 @@ fn the_steps_are_the_optional_ones_the_users_and_the_rest() {
     let (steps, unreadable) = read_steps(&bar(), &user_steps, true);
     assert_eq!(unreadable, ["fly away", "shrink"]);
     let expected = [
-        Step::HidePill(1, 0),
-        Step::ShortenPills(vec![(3, 0)]),
-        Step::MoveBoxes(vec![4]),
-        Step::MoveBoxLast(2),
-        Step::MoveBoxLast(1),
-        Step::MoveBoxLast(3),
+        GiveWayStep::HidePill(1, 0),
+        GiveWayStep::ShortenPills(vec![(3, 0)]),
+        GiveWayStep::MoveBoxes(vec![4]),
+        GiveWayStep::MoveBoxLast(2),
+        GiveWayStep::MoveBoxLast(1),
+        GiveWayStep::MoveBoxLast(3),
     ];
     assert_eq!(steps, expected, "the outermost stay");
     let (steps, _) = read_steps(&bar(), &user_steps, false);

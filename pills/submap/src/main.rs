@@ -50,7 +50,7 @@ impl Program for Submap {
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
         if let Some(state) = self.watch.as_ref().and_then(StateWatch::take_latest) {
-            self.mode = state.mode;
+            self.mode = state.key_mode;
         }
         for instance in &self.instances {
             let place = Place::for_instance(instance.clone());

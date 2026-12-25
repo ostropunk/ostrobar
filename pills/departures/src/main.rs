@@ -13,7 +13,7 @@ mod view;
 use board::{DepartureBoard, Destination, Goal, Journey, Stop, TripTime};
 use choices::{SavedChoices, SavedStop};
 use ostrobar_pill::{
-    Bar, Clock, GeoAddress, Program, SentViews, Settings, Start, Texts, Work, file, first_settings, gpx,
+    Bar, DateTimeFormat, GeoUri, Program, SentViews, Settings, Start, Texts, Work, file, first_settings, gpx,
     load_texts, notice, now, number_setting, provider::MissingProviders, run, text_setting, web,
 };
 use ostrobar_protocol::{
@@ -113,7 +113,10 @@ fn provider_of(settings: &Settings) -> DepartureProvider {
 }
 
 impl Program for Pill {
-    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+    fn start(
+        bar: &Bar,
+        Start { instances, surroundings, state_folder: folder, waker }: Start,
+    ) -> io::Result<Self> {
         let file = folder.join("departures.json");
         let mut pill = Self {
             texts: load_texts(&surroundings),
@@ -466,7 +469,7 @@ impl Pill {
     /// Plans a trip to a place that another pill has sent. If no stop has been chosen, the trip waits for
     /// one.
     fn plan_received_trip(&mut self, bar: &Bar, request: u64, parcel: &Parcel) -> io::Result<()> {
-        let Some(address) = GeoAddress::parse(&parcel.data).filter(|_| self.provider.plans_trips()) else {
+        let Some(address) = GeoUri::parse(&parcel.data).filter(|_| self.provider.plans_trips()) else {
             return bar.send(&FromPill::Receipt { request, info: None, why: String::new() });
         };
         let names = [address.name, parcel.label.clone()].into_iter().find(|name| !name.is_empty());
@@ -485,7 +488,7 @@ impl Pill {
     /// isn't answered while the board is at another stop than the home stop, because that isn't where the
     /// user starts.
     fn answer_question(&mut self, bar: &Bar, request: u64, question: &str, data: &Json) -> io::Result<()> {
-        let address = data["to"].as_str().and_then(GeoAddress::parse);
+        let address = data["to"].as_str().and_then(GeoUri::parse);
         let arrives_at = data["arrive"].as_i64().filter(|time| *time > now());
         let allows_transit =
             data["modes"].as_array().is_some_and(|modes| modes.iter().any(|mode| mode == "transit"));
@@ -563,7 +566,7 @@ impl Pill {
         let (Some(subject), Some(receiver)) = (self.reminder_subject.clone(), receiver) else {
             return Ok(());
         };
-        let time = Clock::new(&self.surroundings, self.settings()).time(subject.departs_at);
+        let time = DateTimeFormat::new(&self.surroundings, self.settings()).time(subject.departs_at);
         let parcel = subject.to_parcel(&time, self.walk_ms(), now());
         let to = receiver.id.clone();
         self.send_request(bar, PendingRequest::ReminderSent(subject, receiver), |request| FromPill::Send {
@@ -587,7 +590,7 @@ impl Pill {
             to: &leg.to,
             start: Some(leg.departs_at),
             end: Some(leg.arrives_at),
-            shape: &leg.shape,
+            points: &leg.shape,
         });
         let data = gpx::to_xml(&label, &legs.collect::<Vec<_>>());
         let parcel = Parcel { kind: gpx::MIME_TYPE.into(), data, label, key: None };
@@ -617,7 +620,7 @@ impl Pill {
         });
         // If the departure left while the computer was asleep, a reminder is of no use.
         for reminder in due_reminders.into_iter().filter(|reminder| reminder.depart > now - GRACE_MS) {
-            let time = Clock::new(&self.surroundings, self.settings()).time(reminder.depart);
+            let time = DateTimeFormat::new(&self.surroundings, self.settings()).time(reminder.depart);
             let values = [("label", reminder.label.as_str().into()), ("time", time.into())];
             let mut text = self.texts.t("leaves", &values);
             let minutes_left = board::ms_to_minutes(reminder.depart - now);
@@ -814,7 +817,7 @@ impl Pill {
     fn view_data<'a>(&'a self, settings: &'a Settings, now: i64) -> view::ViewData<'a> {
         view::ViewData {
             texts: &self.texts,
-            clock: Clock::new(&self.surroundings, settings),
+            date_time_format: DateTimeFormat::new(&self.surroundings, settings),
             settings,
             provider: self.provider,
             choices: &self.choices,

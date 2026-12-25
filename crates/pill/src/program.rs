@@ -11,7 +11,7 @@ pub struct Start {
     pub instances: BTreeMap<String, Settings>,
     pub surroundings: Surroundings,
     /// The pill's own folder, where it can save things.
-    pub folder: PathBuf,
+    pub state_folder: PathBuf,
     /// Lets the pill's threads wake it. [`Program::update`] is then called.
     pub waker: Waker,
 }
@@ -53,8 +53,12 @@ fn run_until_end<P: Program>(bar: &mut Bar) -> io::Result<()> {
         match bar.next_until(pill.as_ref().and_then(P::next_wake))? {
             NextEvent::Message(message) => match (*message, &mut pill) {
                 (ToPill::Hello { instances, surroundings, state_dir, .. }, _) => {
-                    let start =
-                        Start { instances, surroundings, folder: state_dir.into(), waker: bar.waker()? };
+                    let start = Start {
+                        instances,
+                        surroundings,
+                        state_folder: state_dir.into(),
+                        waker: bar.waker()?,
+                    };
                     pill = Some(P::start(bar, start)?);
                 }
                 (message, Some(pill)) => {

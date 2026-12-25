@@ -5,7 +5,7 @@ use crate::time::date_of;
 use jiff::{Span, Timestamp, civil::Date, tz::TimeZone};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Event {
+pub struct CalendarEvent {
     pub uid: String,
     pub title: String,
     /// Milliseconds since 1970. An event that lasts all day starts at midnight.
@@ -30,7 +30,7 @@ struct IcalLine<'a> {
     value: &'a str,
 }
 
-impl Event {
+impl CalendarEvent {
     pub fn from_ical(text: &str) -> Option<Self> {
         let read_end = (0..=MAX_READ_BYTES.min(text.len())).rev().find(|i| text.is_char_boundary(*i))?;
         let unfolded = text[..read_end].replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "");
@@ -261,9 +261,9 @@ fn read_duration(text: &str) -> Option<i64> {
 mod tests {
     use super::*;
 
-    fn read_event(lines: &str) -> Option<Event> {
+    fn read_event(lines: &str) -> Option<CalendarEvent> {
         let event_lines = lines.replace('|', "\r\n");
-        Event::from_ical(&format!(
+        CalendarEvent::from_ical(&format!(
             "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n{event_lines}\r\nEND:VEVENT\r\nEND:VCALENDAR"
         ))
     }
@@ -277,7 +277,7 @@ mod tests {
         let start = 1_796_369_400_000;
         assert_eq!(
             event,
-            Some(Event {
+            Some(CalendarEvent {
                 uid: "a-1@x".into(),
                 title: "🚆 17, with \\ and \nmore".into(),
                 start,
@@ -291,7 +291,7 @@ mod tests {
 
     #[test]
     fn what_is_written_is_read_again() {
-        let event = Event {
+        let event = CalendarEvent {
             uid: "ostrobar-1".into(),
             title:
                 "🚆 19, towards \\Åkeshov;\nand on and on and on and on and on and on and on and on and on"
@@ -304,7 +304,7 @@ mod tests {
         };
         let ical_text = event.to_ical(event.start);
         assert!(ical_text.lines().all(|line| line.len() <= 75));
-        assert_eq!(Event::from_ical(&ical_text), Some(event));
+        assert_eq!(CalendarEvent::from_ical(&ical_text), Some(event));
     }
 
     #[test]
@@ -312,7 +312,7 @@ mod tests {
         let write_and_read_back = |lines: &str| {
             let event = read_event(&format!("UID:a|{lines}")).expect("an event");
             let ical_text = event.to_ical(0);
-            assert_eq!(Event::from_ical(&ical_text), Some(event));
+            assert_eq!(CalendarEvent::from_ical(&ical_text), Some(event));
             ical_text
         };
         let two_days_text = write_and_read_back("DTSTART;VALUE=DATE:20261204|DTEND;VALUE=DATE:20261206");
@@ -381,7 +381,7 @@ mod tests {
         assert!(
             ["", "hello", "BEGIN:VEVENT\nUID:a\nDTSTART:20261204", "BEGIN:VEVENT"]
                 .iter()
-                .all(|t| Event::from_ical(t).is_none())
+                .all(|t| CalendarEvent::from_ical(t).is_none())
         );
         assert_eq!(read_event("UID:a|DTSTART:２0261204|DTSTART:2026é204"), None);
     }
@@ -419,8 +419,8 @@ mod tests {
             "\n",
         ];
         ostrobar_fuzz::fuzz("event", &[example_text], &words, |input| {
-            if let Some(event) = Event::from_ical(&String::from_utf8_lossy(input)) {
-                assert!(Event::from_ical(&event.to_ical(0)).is_some(), "what is written can be read");
+            if let Some(event) = CalendarEvent::from_ical(&String::from_utf8_lossy(input)) {
+                assert!(CalendarEvent::from_ical(&event.to_ical(0)).is_some(), "what is written can be read");
             }
         });
     }

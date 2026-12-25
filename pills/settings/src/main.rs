@@ -23,7 +23,8 @@ use editor::Editor;
 use installs::SetupState;
 use ostrobar_pill::parts::scrollable;
 use ostrobar_pill::{
-    Bar, Clock, Hello, Program, Start, Texts, Waker, clipboard, is_installed, load_texts, notice, run,
+    Bar, DateTimeFormat, Hello, Program, Start, Texts, Waker, clipboard, is_installed, load_texts, notice,
+    run,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, TextSize},
@@ -190,7 +191,7 @@ struct SettingsPill {
     /// The request about the user's places that is waiting for an answer, and the key of the text to show if
     /// it fails.
     place_request: Option<(u64, &'static str)>,
-    clock: Clock,
+    date_time_format: DateTimeFormat,
     automation_draft: automations::Draft,
     /// The theme editor, while its page is shown.
     editor: Option<Editor>,
@@ -250,7 +251,7 @@ fn main() -> ExitCode {
 }
 
 impl Program for SettingsPill {
-    fn start(bar: &Bar, Start { surroundings, folder, waker, .. }: Start) -> io::Result<Self> {
+    fn start(bar: &Bar, Start { surroundings, state_folder: folder, waker, .. }: Start) -> io::Result<Self> {
         let mut pill = Self {
             texts: load_texts(&surroundings),
             bar_state: BarState::default(),
@@ -263,7 +264,7 @@ impl Program for SettingsPill {
             dates: Dates::default(),
             privacy: Privacy::default(),
             place_request: None,
-            clock: Clock::new(&surroundings, &Map::new()),
+            date_time_format: DateTimeFormat::new(&surroundings, &Map::new()),
             automation_draft: automations::Draft::default(),
             editor: None,
             save_request: None,
@@ -408,7 +409,7 @@ impl Program for SettingsPill {
 impl SettingsPill {
     fn update_surroundings(&mut self, surroundings: &Surroundings) {
         self.texts = load_texts(surroundings);
-        self.clock = Clock::new(surroundings, &Map::new());
+        self.date_time_format = DateTimeFormat::new(surroundings, &Map::new());
         self.dates.set_surroundings(surroundings);
     }
 
@@ -1085,7 +1086,9 @@ impl SettingsPill {
             Page::Apps => apps::page(&self.apps, bar_state, texts, self.copied_line_id.as_deref()),
             Page::Access => self.setup_state.access_page(bar_state, texts),
             Page::Captures => self.setup_state.captures_page(bar_state, texts),
-            Page::Automations => automations::page(bar_state, texts, &self.clock, &self.automation_draft),
+            Page::Automations => {
+                automations::page(bar_state, texts, &self.date_time_format, &self.automation_draft)
+            }
         };
         // Each page has an id of its own, so that it is built anew and isn't treated as a change of the page
         // before.

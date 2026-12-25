@@ -225,7 +225,8 @@ fn a_question_goes_to_all_who_answer_it() {
 #[test]
 fn from_outside_its_shown_and_never_acted_on() {
     let (mut broker, now) = (broker(), Instant::now());
-    let OutsideResult::Shown(messages) = broker.handle_outside_parcel(&parcel("geo", Some("k")), now) else {
+    let OutsideResult::SendNow(messages) = broker.handle_outside_parcel(&parcel("geo", Some("k")), now)
+    else {
         panic!()
     };
     assert!(

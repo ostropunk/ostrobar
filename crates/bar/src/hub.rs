@@ -818,7 +818,7 @@ impl OutputReader {
                 });
                 self.send_event(PillEvent::MessageSent(Box::new(message)));
             }
-            FromPill::Wrong { ref says, .. }
+            FromPill::Wrong { problems: ref says, .. }
                 if says.len() > MAX_PROBLEMS
                     || says.iter().any(|problem| problem.chars().count() > MAX_PROBLEM_CHARACTERS) =>
             {

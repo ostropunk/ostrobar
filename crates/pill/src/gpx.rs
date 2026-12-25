@@ -19,7 +19,7 @@ pub struct Leg<'a> {
     pub start: Option<i64>,
     pub end: Option<i64>,
     /// The points along the way, each with its latitude first.
-    pub shape: &'a [(f64, f64)],
+    pub points: &'a [(f64, f64)],
 }
 
 pub fn to_xml(name: &str, legs: &[Leg]) -> String {
@@ -32,7 +32,7 @@ pub fn to_xml(name: &str, legs: &[Leg]) -> String {
 }
 
 fn track_xml(leg: &Leg) -> String {
-    let last = leg.shape.len().saturating_sub(1);
+    let last = leg.points.len().saturating_sub(1);
     let point_xml = |(i, (lat, lon)): (usize, &(f64, f64))| {
         let details = match i {
             0 => point_details(leg.start, leg.from),
@@ -41,7 +41,7 @@ fn track_xml(leg: &Leg) -> String {
         };
         format!("<trkpt lat=\"{lat}\" lon=\"{lon}\">{details}</trkpt>")
     };
-    let points: String = leg.shape.iter().enumerate().map(point_xml).collect();
+    let points: String = leg.points.iter().enumerate().map(point_xml).collect();
     format!(
         "<trk><name>{}</name><type>{}</type><trkseg>{points}</trkseg></trk>",
         escape_xml(leg.line),
@@ -80,7 +80,7 @@ pub struct ReadLeg {
     /// Milliseconds since 1970.
     pub start: Option<i64>,
     pub end: Option<i64>,
-    pub shape: Vec<(f64, f64)>,
+    pub points: Vec<(f64, f64)>,
 }
 
 /// Reads a trip's name and its legs, from both tracks and routes. Returns `None` if there are no positions in
@@ -113,7 +113,7 @@ fn read_leg(content: &str, points_element: &str, point_element: &str) -> Option<
         to,
         start,
         end,
-        shape,
+        points: shape,
     })
 }
 
@@ -179,7 +179,7 @@ mod tests {
             to: "A & <B>",
             start: Some(start_ms),
             end: None,
-            shape: &shape,
+            points: &shape,
         };
         let ride = Leg { line: "14", kind: "METRO", from: "A & <B>", to: "C", ..walk };
         let (name, legs) = read_trip(&to_xml("To C", &[walk, ride])).expect("a trip");
@@ -189,7 +189,7 @@ mod tests {
             ("walk", "A & <B>", Some(start_ms))
         );
         assert_eq!(legs[0].end, None);
-        assert_eq!((legs[1].line.as_str(), &legs[1].shape[..]), ("14", &shape[..]));
+        assert_eq!((legs[1].line.as_str(), &legs[1].points[..]), ("14", &shape[..]));
     }
 
     #[test]
@@ -197,7 +197,7 @@ mod tests {
         let route = "<gpx><rte><name><![CDATA[A <b>]]></name><rtept lon='18.1' lat='59.3'/><rtept lat=\"95\" lon=\"1\"/></rte></gpx>";
         let (name, legs) = read_trip(route).expect("a route");
         assert_eq!(
-            (name.as_str(), legs[0].line.as_str(), &legs[0].shape[..]),
+            (name.as_str(), legs[0].line.as_str(), &legs[0].points[..]),
             ("", "A <b>", &[(59.3, 18.1)][..])
         );
         assert!(
@@ -214,7 +214,7 @@ mod tests {
             to: "C",
             start: Some(1_796_369_400_000),
             end: Some(1_796_369_460_000),
-            shape: &[(59.3, 18.1), (59.31, 18.11), (59.32, 18.12)],
+            points: &[(59.3, 18.1), (59.31, 18.11), (59.32, 18.12)],
         };
         let gpx_text = to_xml("Trip to <C>", &[leg]);
         assert!(gpx_text.contains(

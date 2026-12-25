@@ -3,7 +3,7 @@
 
 use crate::draft::Draft;
 use ostrobar_pill::{
-    Clock, Event, GeoAddress, TerminalWindow,
+    CalendarEvent, DateTimeFormat, GeoUri, TerminalWindow,
     compositor::{self, Command},
     launch, launch_in_terminal,
     web::percent_encode,
@@ -17,11 +17,11 @@ const WINDOW_CLASS: &str = "ostrobar-mail";
 const MAX_TEXT_CHARS: usize = 100_000;
 
 /// Creates a new mail from what another pill sent. Returns `None` if there is nothing in it to use.
-pub fn draft_from_parcel(parcel: &Parcel, clock: &Clock) -> Option<Draft> {
+pub fn draft_from_parcel(parcel: &Parcel, date_time_format: &DateTimeFormat) -> Option<Draft> {
     let label = parcel.label.clone();
     let (title, body) = match parcel.kind.as_str() {
         "geo" => {
-            let place = GeoAddress::parse(&parcel.data)?;
+            let place = GeoUri::parse(&parcel.data)?;
             let map_position = format!("{:.5}/{:.5}", place.lat, place.lon);
             let (lat, lon) = (place.lat, place.lon);
             let link =
@@ -33,16 +33,29 @@ pub fn draft_from_parcel(parcel: &Parcel, clock: &Clock) -> Option<Draft> {
             )
         }
         "text/calendar" => {
-            let event = Event::from_ical(&parcel.data)?;
-            let (start_day, end_day) = (clock.date(event.start), clock.date(event.end));
+            let event = CalendarEvent::from_ical(&parcel.data)?;
+            let (start_day, end_day) = (
+                date_time_format.date_with_year_at(event.start),
+                date_time_format.date_with_year_at(event.end),
+            );
             let event_time = match () {
                 () if event.is_all_day => start_day,
-                () if event.end <= event.start => format!("{start_day} {}", clock.time(event.start)),
+                () if event.end <= event.start => {
+                    format!("{start_day} {}", date_time_format.time(event.start))
+                }
                 () if start_day == end_day => {
-                    format!("{start_day} {}–{}", clock.time(event.start), clock.time(event.end))
+                    format!(
+                        "{start_day} {}–{}",
+                        date_time_format.time(event.start),
+                        date_time_format.time(event.end)
+                    )
                 }
                 () => {
-                    format!("{start_day} {} – {end_day} {}", clock.time(event.start), clock.time(event.end))
+                    format!(
+                        "{start_day} {} – {end_day} {}",
+                        date_time_format.time(event.start),
+                        date_time_format.time(event.end)
+                    )
                 }
             };
             let title = if event.title.is_empty() { label } else { event.title.clone() };
@@ -112,13 +125,14 @@ mod tests {
 
     #[test]
     fn what_others_send() {
-        let clock = Clock::new(&Default::default(), &Default::default());
-        let place = draft_from_parcel(&parcel("geo", "geo:59.5,18.25?q=Caf%C3%A9"), &clock).expect("a draft");
+        let date_time_format = DateTimeFormat::new(&Default::default(), &Default::default());
+        let place = draft_from_parcel(&parcel("geo", "geo:59.5,18.25?q=Caf%C3%A9"), &date_time_format)
+            .expect("a draft");
         assert_eq!(place.subject, "Café");
         assert!(place.body.starts_with("Café\nhttps://www.openstreetmap.org/?mlat=59.50000&mlon=18.25000"));
-        let text = draft_from_parcel(&parcel("text/plain", "Hi"), &clock).expect("a draft");
+        let text = draft_from_parcel(&parcel("text/plain", "Hi"), &date_time_format).expect("a draft");
         assert_eq!((text.subject.as_str(), text.body.as_str()), ("A label", "Hi"));
-        assert!(draft_from_parcel(&parcel("text/plain", " "), &clock).is_none());
+        assert!(draft_from_parcel(&parcel("text/plain", " "), &date_time_format).is_none());
     }
 
     #[test]

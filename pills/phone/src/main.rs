@@ -8,10 +8,10 @@ mod sms;
 mod view;
 
 use connect::{Phone, PhoneRequest, read_phone, send_request};
-use ostrobar_pill::setup::set_up;
+use ostrobar_pill::setup::run_setup_if_asked;
 use ostrobar_pill::{
-    Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Texts, Work, first_settings, launch,
-    load_texts, notice, now, run, text_setting,
+    Bar, DateTimeFormat, Program, SentViews, Settings, Start, TemporaryFolder, Texts, Work, first_settings,
+    launch, load_texts, notice, now, run, text_setting,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, ParcelState, Place, Surroundings, ToPill},
@@ -63,7 +63,7 @@ struct Pill {
     texts: Texts,
     instances: BTreeMap<String, Settings>,
     work: Work<WorkResult>,
-    runtime_folder: RuntimeFolder,
+    runtime_folder: TemporaryFolder,
     phone: Phone,
     is_reading_phone: bool,
     /// The bar has been told that other pills can send things to the phone.
@@ -91,7 +91,7 @@ struct Pill {
 }
 
 fn main() -> ExitCode {
-    set_up(&setup::SET_UP).unwrap_or_else(run::<Pill>)
+    run_setup_if_asked(&setup::SET_UP).unwrap_or_else(run::<Pill>)
 }
 
 impl Program for Pill {
@@ -101,7 +101,7 @@ impl Program for Pill {
             surroundings,
             instances,
             work: Work::new(waker),
-            runtime_folder: RuntimeFolder::new("phone"),
+            runtime_folder: TemporaryFolder::new("phone"),
             phone: Phone::default(),
             is_reading_phone: false,
             is_offered: false,
@@ -520,7 +520,7 @@ impl Pill {
 
     fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
         for (instance, settings) in &self.instances {
-            let clock = Clock::new(&self.surroundings, settings);
+            let date_time_format = DateTimeFormat::new(&self.surroundings, settings);
             let page = match &self.open_conversation {
                 Some(conversation) => CardPage::Conversation {
                     names: &conversation.names,
@@ -537,7 +537,13 @@ impl Pill {
                 },
             };
             let (phone, is_searching) = (&self.phone, self.search_ends_at.is_some());
-            let view_data = ViewData { texts: &self.texts, clock: &clock, phone, is_searching, page };
+            let view_data = ViewData {
+                texts: &self.texts,
+                date_time_format: &date_time_format,
+                phone,
+                is_searching,
+                page,
+            };
             let views = [(Part::Tab, view_data.tab()), (Part::Peek, view_data.card())];
             self.sent_views.show(bar, &Place::for_instance(instance.clone()), views)?;
         }

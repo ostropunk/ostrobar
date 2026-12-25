@@ -23,25 +23,25 @@ pub struct SimpleViews {
 /// Reads a line from the pill. `pill` is the name of its folder, and is used if the pill doesn't say what it
 /// is called.
 pub fn read_views(line: &str, pill: &str) -> Result<SimpleViews, String> {
-    let parse_result = match serde_json::from_str(line) {
+    let top_fields = match serde_json::from_str(line) {
         Ok(Json::Object(fields)) => fields,
         Ok(Json::Null) => Map::new(),
         Ok(_) => return Err("not a JSON object".into()),
         Err(e) => return Err(format!("not JSON: {e}")),
     };
-    let card = parse_result.get("card").and_then(Json::as_object);
+    let card = top_fields.get("card").and_then(Json::as_object);
     let title = card.map(|fields| text_or_empty(fields, "title")).unwrap_or_default();
-    let name = [text_or_empty(&parse_result, "name"), title.clone(), pill.into()]
+    let name = [text_or_empty(&top_fields, "name"), title.clone(), pill.into()]
         .into_iter()
         .find(|candidate| !candidate.is_empty());
     let name = name.unwrap_or_default();
 
-    let (icon, tab_text) = (text_or_empty(&parse_result, "icon"), text_or_empty(&parse_result, "text"));
-    let is_shown = !is_truthy(&parse_result, "hidden") && !(icon.is_empty() && tab_text.is_empty());
+    let (icon, tab_text) = (text_or_empty(&top_fields, "icon"), text_or_empty(&top_fields, "text"));
+    let is_shown = !is_truthy(&top_fields, "hidden") && !(icon.is_empty() && tab_text.is_empty());
     let mut children = Vec::new();
     if !icon.is_empty() {
         children.push(
-            Kind::Glyph { icon, size: TextSize::Body, color: read_color(&parse_result), breathes: false }
+            Kind::Glyph { icon, size: TextSize::Body, color: read_color(&top_fields), breathes: false }
                 .into(),
         );
     }

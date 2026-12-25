@@ -8,17 +8,17 @@ use ostrobar_protocol::{
 use std::{collections::BTreeMap, io};
 
 /// A tab: its id, its view, its peek and its full card.
-pub type Tab = (String, View, Option<View>, Option<View>);
+pub type TabWithCards = (String, View, Option<View>, Option<View>);
 
 /// The tabs that were last sent for each entry, so that only changes are sent.
 #[derive(Debug, Default)]
-pub struct SentTabs(BTreeMap<String, Vec<Tab>>);
+pub struct SentTabs(BTreeMap<String, Vec<TabWithCards>>);
 
 impl SentTabs {
     /// Shows an entry's tabs, in this order.
-    pub fn show(&mut self, bar: &Bar, instance: &str, tabs: Vec<Tab>) -> io::Result<()> {
+    pub fn show(&mut self, bar: &Bar, instance: &str, tabs: Vec<TabWithCards>) -> io::Result<()> {
         let old_tabs = self.0.insert(instance.into(), tabs.clone());
-        let tab_ids = |tabs: &[Tab]| tabs.iter().map(|tab| tab.0.clone()).collect::<Vec<_>>();
+        let tab_ids = |tabs: &[TabWithCards]| tabs.iter().map(|tab| tab.0.clone()).collect::<Vec<_>>();
         if old_tabs.as_deref().map(tab_ids).as_ref() != Some(&tab_ids(&tabs)) {
             bar.send(&FromPill::Tabs { place: Place::for_instance(instance), tabs: tab_ids(&tabs) })?;
         }
@@ -50,7 +50,7 @@ impl SentTabs {
     }
 
     /// Forgets everything, so that all of it is sent again.
-    pub fn clear(&mut self) {
+    pub fn forget_all(&mut self) {
         self.0.clear();
     }
 }

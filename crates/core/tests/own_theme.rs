@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use ostrobar_core::{folders::Folders, own_theme, setup::Setup, text, theme::Rgb};
+use ostrobar_core::{folders::Folders, own_theme, setup::LoadedSettings, text, theme::Rgb};
 use ostrobar_protocol::look::COLORS;
 use serde_json::{Value as Json, json};
 use std::path::{Path, PathBuf};
@@ -19,21 +19,28 @@ fn all_colors_as(color: &str) -> Json {
 
 #[test]
 fn it_is_worn_before_there_is_a_file() {
-    let mut setup = Setup::read(folders(Path::new("/nowhere")));
-    let (name, theme_before) = (setup.theme.name.clone(), setup.theme.clone());
+    let mut loaded_settings = LoadedSettings::read(folders(Path::new("/nowhere")));
+    let (name, theme_before) = (loaded_settings.theme.name.clone(), loaded_settings.theme.clone());
     let preview = own_theme::read_preview(&json!({ "light": true, "colors": { "bg": "#FFF0E0" } })).unwrap();
-    setup.set_theme_preview(Some(preview));
-    assert_eq!((setup.theme.color_named("bg"), setup.theme.is_light), (Rgb(255, 240, 224), true));
+    loaded_settings.set_theme_preview(Some(preview));
     assert_eq!(
-        (setup.theme.color_named("text"), &setup.theme.name),
+        (loaded_settings.theme.color_named("bg"), loaded_settings.theme.is_light),
+        (Rgb(255, 240, 224), true)
+    );
+    assert_eq!(
+        (loaded_settings.theme.color_named("text"), &loaded_settings.theme.name),
         (theme_before.color_named("text"), &name),
         "the rest is the theme's"
     );
-    setup.reload();
-    assert_eq!(setup.theme.color_named("bg"), Rgb(255, 240, 224), "also when the files are read again");
-    assert_eq!(setup.theme_for_apps(None)["colors"]["bg"], "#fff0e0");
-    setup.set_theme_preview(None);
-    assert_eq!(setup.theme, theme_before);
+    loaded_settings.reload();
+    assert_eq!(
+        loaded_settings.theme.color_named("bg"),
+        Rgb(255, 240, 224),
+        "also when the files are read again"
+    );
+    assert_eq!(loaded_settings.theme_for_apps(None)["colors"]["bg"], "#fff0e0");
+    loaded_settings.set_theme_preview(None);
+    assert_eq!(loaded_settings.theme, theme_before);
 
     for invalid_preview in
         [json!({}), json!({ "colors": { "bg": "red" } }), json!({ "colors": { "sky": "#000000" } })]
@@ -62,9 +69,12 @@ fn it_is_kept_as_one_of_the_users() {
 
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, file_text).unwrap();
-    let mut setup = Setup::read(folders.clone());
-    setup.choose_theme_for_now("moss-stone/dark").unwrap();
-    assert_eq!((setup.theme.color_named("accent"), setup.theme.is_light), (Rgb(0x2d, 0x35, 0x3b), false));
+    let mut loaded_settings = LoadedSettings::read(folders.clone());
+    loaded_settings.choose_theme_for_now("moss-stone/dark").unwrap();
+    assert_eq!(
+        (loaded_settings.theme.color_named("accent"), loaded_settings.theme.is_light),
+        (Rgb(0x2d, 0x35, 0x3b), false)
+    );
     std::fs::remove_dir_all(&home).unwrap();
 
     let save_problem = |spec: Json| own_theme::build_theme_file(&folders, &spec).unwrap_err();

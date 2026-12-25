@@ -106,7 +106,8 @@ impl MusicClient {
         let state = compositor.state()?;
         match find_special_workspace(&state, &settings.workspace) {
             Some(workspace) => compositor.send(Command::ShowWorkspace(workspace)),
-            None => compositor.send(Command::StartOnSpecial(&settings.workspace, &settings.command)),
+            None => compositor
+                .send(Command::StartOnSpecial { workspace: &settings.workspace, program: &settings.command }),
         }
     }
 }

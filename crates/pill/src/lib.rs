@@ -55,7 +55,7 @@ pub mod web;
 mod work;
 
 pub use child_program::ChildProgram;
-pub use event::Event;
+pub use event::CalendarEvent;
 pub use keep_order::keep_order;
 pub use latest_command::LatestCommandRunner;
 pub use launch::{TerminalWindow, launch, launch_in_terminal, launch_with_input};
@@ -64,17 +64,17 @@ pub use ostrobar_compositor as compositor;
 pub use ostrobar_core::programs::{is_installed, output_of, run_succeeds};
 pub use ostrobar_core::sun::SunTimes;
 pub use ostrobar_core::{files, home, keep_running, keyring, texts};
-pub use ostrobar_protocol::geo::GeoAddress;
+pub use ostrobar_protocol::geo::GeoUri;
 pub use program::{Program, Start, run};
 pub use provider::Provider;
-pub use runtime_folder::RuntimeFolder;
+pub use runtime_folder::TemporaryFolder;
 pub use sent_tabs::SentTabs;
 pub use sent_views::SentViews;
-pub use settings::{Settings, first_settings, is_setting_on, list_setting, number_setting, text_setting};
-pub use shared_values::SharedValues;
+pub use settings::{Settings, first_settings, is_not_turned_off, list_setting, number_setting, text_setting};
+pub use shared_values::TemporaryValues;
 pub use time::{
-    Clock, date_of, days_ahead, minutes_of_day, next_time_of_day, now, read_time, time_for_file_name,
-    time_on_date,
+    DateTimeFormat, date_of, days_ahead, minutes_of_day, next_time_of_day, now, read_time,
+    time_for_file_name, time_on_date,
 };
 pub use units::Units;
 pub use work::Work;
@@ -270,7 +270,7 @@ impl Bar {
 
     /// Reports what is wrong with an entry's settings. The bar shows it under ⚠.
     pub fn report_problems(&self, instance: &str, problems: Vec<String>) -> io::Result<()> {
-        self.send(&FromPill::Wrong { instance: instance.into(), says: problems })
+        self.send(&FromPill::Wrong { instance: instance.into(), problems })
     }
 
     pub fn close_card(&self, place: &Place) -> io::Result<()> {

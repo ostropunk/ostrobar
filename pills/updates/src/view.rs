@@ -2,8 +2,8 @@
 
 use crate::check::{CheckResult, Package};
 use ostrobar_pill::{
-    Clock, Texts,
-    parts::{button, column, glyph, line, main_button, scrollable, small_text, text},
+    DateTimeFormat, Texts,
+    parts::{button, column, glyph, line, main_button, scrollable, small_wrapped_text, text},
 };
 use ostrobar_protocol::{
     look::{CardWidth, TextSize},
@@ -18,7 +18,7 @@ const MAX_PACKAGE_ROWS: usize = 500;
 
 pub struct ViewData<'a> {
     pub texts: &'a Texts,
-    pub clock: &'a Clock,
+    pub date_time_format: &'a DateTimeFormat,
     pub check_result: &'a CheckResult,
     pub is_checking: bool,
 }
@@ -82,18 +82,18 @@ impl ViewData<'_> {
 
     fn silent_status_line(&self) -> Node {
         if self.is_checking {
-            return small_text(self.t("card.checking"), "textFaint");
+            return small_wrapped_text(self.t("card.checking"), "textFaint");
         }
         if let Some(error_text) = self.error_text() {
-            return small_text(error_text.clone(), "warning").spoken(error_text.replace(" · ", ", "));
+            return small_wrapped_text(error_text.clone(), "warning").spoken(error_text.replace(" · ", ", "));
         }
-        let time = self.clock.time(self.check_result.checked_at);
+        let time = self.date_time_format.time(self.check_result.checked_at);
         let mut status_parts = vec![self.texts.t("card.checked", &[("time", time.as_str().into())])];
         status_parts.extend(self.check_result.helper.clone());
         let spoken_count = self
             .texts
             .t("notification.count", &[("count", (self.check_result.update_count() as f64).into())]);
-        small_text(status_parts.join(" · "), "textFaint")
+        small_wrapped_text(status_parts.join(" · "), "textFaint")
             .spoken(format!("{spoken_count}, {}", status_parts.join(", ")))
     }
 

@@ -9,8 +9,9 @@ mod view;
 
 use alarms::{Alarm, Alarms};
 use ostrobar_pill::{
-    Bar, Clock, Event, Program, SentViews, Settings, Start, Texts, Waker, file, first_settings,
-    is_setting_on, load_texts, now, number_setting, read_time, run, texts::padded_minutes_and_seconds,
+    Bar, CalendarEvent, DateTimeFormat, Program, SentViews, Settings, Start, Texts, Waker, file,
+    first_settings, is_not_turned_off, load_texts, now, number_setting, read_time, run,
+    texts::padded_minutes_and_seconds,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill},
@@ -80,7 +81,10 @@ fn main() -> ExitCode {
 }
 
 impl Program for Pill {
-    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+    fn start(
+        bar: &Bar,
+        Start { instances, surroundings, state_folder: folder, waker }: Start,
+    ) -> io::Result<Self> {
         let saved_timer: Timer = file::read(&folder.join("timer.json"));
         let saved_alarms: Alarms = file::read(&folder.join("alarms.json"));
         let rang_file = folder.join("rang");
@@ -272,14 +276,14 @@ impl Pill {
     }
 
     /// Returns how the first entry writes times. It is used for texts that aren't shown on the bar.
-    fn clock(&self) -> Clock {
-        Clock::new(&self.surroundings, first_settings(&self.instances))
+    fn date_time_format(&self) -> DateTimeFormat {
+        DateTimeFormat::new(&self.surroundings, first_settings(&self.instances))
     }
 
     /// Makes an alarm of an event from another pill. It rings at the event's reminder, or at its start if it
     /// has none.
     fn add_event_alarm(&mut self, id: &str, parcel: &Parcel) -> Result<String, String> {
-        let event = Event::from_ical(&parcel.data).ok_or_else(|| self.t("this_isn_t_an_event"))?;
+        let event = CalendarEvent::from_ical(&parcel.data).ok_or_else(|| self.t("this_isn_t_an_event"))?;
         let text_with_title = |key: &str| self.texts.t(key, &[("title", event.title.as_str().into())]);
         if event.is_all_day {
             return Err(text_with_title("a_whole_day_has_no_time"));
@@ -291,7 +295,7 @@ impl Pill {
         }
         let label = if event.title.is_empty() { self.t("alarm") } else { event.title.clone() };
         self.alarms.add_for_event(id, &label, rings_at, now());
-        Ok(self.texts.t("alarm_2", &[("time", self.clock().time(rings_at).into())]))
+        Ok(self.texts.t("alarm_2", &[("time", self.date_time_format().time(rings_at).into())]))
     }
 
     /// Removes an alarm. If it is ringing, it is silenced first.
@@ -352,9 +356,11 @@ impl Pill {
     /// Has a screen reader say the time that a button gave the timer or the new alarm. The digits themselves
     /// can't announce it, because they change every second and can have the keyboard focus.
     fn announce_new_time(&self, bar: &Bar, place: Place, action: &str) -> io::Result<()> {
-        let new_alarm_time = || self.clock().time_of_day(self.new_alarm.minutes);
+        let new_alarm_time = || self.date_time_format().time_of_day(self.new_alarm.minutes);
         let text = match action.split_once(':').map_or(action, |(name, _)| name) {
-            "add" | "clear" | "reset" => view::spoken_timer(&self.texts, &self.clock(), &self.timer, now()),
+            "add" | "clear" | "reset" => {
+                view::spoken_timer(&self.texts, &self.date_time_format(), &self.timer, now())
+            }
             "new" => new_alarm_time(),
             "addAlarm" => self.texts.t("alarm_2", &[("time", new_alarm_time().into())]),
             _ => return Ok(()),
@@ -377,7 +383,7 @@ impl Pill {
                 self.alarms.add(minutes, false, now());
                 return Ok(Ok(self
                     .texts
-                    .t("alarm_2", &[("time", self.clock().time_of_day(minutes).into())])));
+                    .t("alarm_2", &[("time", self.date_time_format().time_of_day(minutes).into())])));
             }
             ("alarm", ["remove", time @ ..]) => {
                 let minutes = read_time(&time.join(" "));
@@ -515,7 +521,7 @@ impl Pill {
     /// Sends the alarm to the pills that can take a notification, such as one for a phone, unless the user
     /// has turned that off.
     fn send_to_other_pills(&mut self, bar: &Bar, alarm: &Alarm, texts: &NoticeTexts) -> io::Result<()> {
-        if !self.instances.values().all(|settings| is_setting_on(settings, "ringElsewhere")) {
+        if !self.instances.values().all(|settings| is_not_turned_off(settings, "ringElsewhere")) {
             return Ok(());
         }
         let label_part = if alarm.label.is_empty() { String::new() } else { format!(" · {}", alarm.label) };
@@ -542,7 +548,7 @@ impl Pill {
     }
 
     fn alarm_notice_texts(&self, alarm: &Alarm) -> NoticeTexts {
-        let time = self.clock().time_of_day(alarm.minutes);
+        let time = self.date_time_format().time_of_day(alarm.minutes);
         NoticeTexts {
             title: self.texts.t("alarm_2", &[("time", time.as_str().into())]),
             text: if alarm.label.is_empty() { time } else { alarm.label.clone() },
@@ -567,7 +573,7 @@ impl Pill {
 
     /// Describes an alarm, such as "07:40 · Dentist".
     fn describe_alarm(&self, alarm: &Alarm) -> String {
-        let time = self.clock().time_of_day(alarm.minutes);
+        let time = self.date_time_format().time_of_day(alarm.minutes);
         if alarm.label.is_empty() { time } else { format!("{time} · {}", alarm.label) }
     }
 
@@ -647,12 +653,12 @@ impl Pill {
                 && ringing_ends_at.is_some_and(|ends_at| (ends_at - now).div_euclid(BLINK_MS) % 2 == 0),
         };
         for (instance, settings) in &self.instances {
-            let clock = Clock::new(&self.surroundings, settings);
-            let mut views = vec![(Part::Tab, view_data.tab(&clock))];
+            let date_time_format = DateTimeFormat::new(&self.surroundings, settings);
+            let mut views = vec![(Part::Tab, view_data.tab(&date_time_format))];
             let is_open = self.open_places.iter().any(|place| place.instance == *instance);
             let place = Place::for_instance(instance.clone());
             if is_open || !self.sent_views.has(&place, Part::Full) {
-                views.push((Part::Full, view_data.full_card(&clock)));
+                views.push((Part::Full, view_data.full_card(&date_time_format)));
             }
             self.sent_views.show(bar, &place, views)?;
         }

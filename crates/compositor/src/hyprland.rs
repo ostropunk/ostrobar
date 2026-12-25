@@ -77,7 +77,7 @@ impl Compositor for Hyprland {
 
     fn send(&self, command: Command) -> io::Result<()> {
         // A rule is a part of Hyprland's config and not an action, so it is sent in another way.
-        let request_name = if matches!(command, Command::SetCaptured(..)) { "eval" } else { "dispatch" };
+        let request_name = if matches!(command, Command::SetLayerCaptured(..)) { "eval" } else { "dispatch" };
         self.run_request(&format!("{request_name} {}", command_in_lua(command)))
     }
 
@@ -202,7 +202,7 @@ fn parse_state(screens: &Json, workspaces: &Json, windows: &Json, active: &Json,
         workspaces: workspaces.collect(),
         windows: windows.collect(),
         active_window_id: active,
-        mode,
+        key_mode: mode,
     }
 }
 
@@ -310,17 +310,17 @@ fn command_in_lua(command: Command) -> String {
         Command::FocusWindow(id) => {
             format!("hl.dsp.focus({{ window = {} }})", quoted(&format!("address:0x{id}")))
         }
-        Command::StartOnSpecial(name, program) => {
-            let workspace_text = quoted(&format!("{SPECIAL_PREFIX}{name}"));
+        Command::StartOnSpecial { workspace, program } => {
+            let workspace_text = quoted(&format!("{SPECIAL_PREFIX}{workspace}"));
             format!("hl.dsp.exec_cmd({}, {{ workspace = {workspace_text} }})", quoted(program))
         }
-        Command::PressKey(id, modifiers, key) => {
+        Command::PressKey { window, modifiers, key } => {
             let (modifiers, key, window) =
-                (quoted(modifiers), quoted(key), quoted(&format!("address:0x{id}")));
+                (quoted(modifiers), quoted(key), quoted(&format!("address:0x{window}")));
             format!("hl.dsp.send_shortcut({{ mods = {modifiers}, key = {key}, window = {window} }})")
         }
         // The rule has a name, so sending it again changes the existing rule and doesn't add another.
-        Command::SetCaptured(layer, is_captured) => {
+        Command::SetLayerCaptured(layer, is_captured) => {
             let (name, layer) = (quoted(&format!("captured-{layer}")), quoted(&format!("^{layer}$")));
             format!(
                 "hl.layer_rule({{ name = {name}, match = {{ namespace = {layer} }}, no_screen_share = {} }})",
@@ -363,7 +363,7 @@ mod tests {
         assert_eq!(state.windows[0].toplevel_identifier, "1800000d");
         assert_eq!(state.windows.len(), 1, "one that isn't mapped isn't there");
         assert_eq!(state.active_window().map(|window| window.app_id.as_str()), Some("kitty"));
-        assert_eq!(state.mode, "");
+        assert_eq!(state.key_mode, "");
         assert!(parse_state(&json!([]), &json!([]), &json!([]), &json!({}), "").active_window_id.is_none());
     }
 
@@ -414,7 +414,10 @@ mod tests {
         );
         let music_command = command_in_lua(Command::ShowWorkspace(&workspace("special:music", None, true)));
         assert_eq!(music_command, r#"hl.dsp.workspace.toggle_special("music")"#);
-        let start_command = command_in_lua(Command::StartOnSpecial("music", r#"kitty --title "My music""#));
+        let start_command = command_in_lua(Command::StartOnSpecial {
+            workspace: "music",
+            program: r#"kitty --title "My music""#,
+        });
         assert_eq!(
             start_command,
             r#"hl.dsp.exec_cmd("kitty --title \"My music\"", { workspace = "special:music" })"#

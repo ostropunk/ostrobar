@@ -1,7 +1,7 @@
 //! Handles what other pills send to the phone.
 
 use crate::connect::{PhoneRequest, files_request};
-use ostrobar_pill::{Event, GeoAddress, RuntimeFolder, gpx, now};
+use ostrobar_pill::{CalendarEvent, GeoUri, TemporaryFolder, gpx, now};
 use ostrobar_protocol::message::{Parcel, Receiver};
 use std::{fs, path::PathBuf};
 
@@ -25,14 +25,14 @@ pub fn receiver(label: String) -> Receiver {
 /// Returns what to ask the phone to do with something from another pill, or None if it can't be sent. What
 /// the phone will open is checked first: a place and an event are read and written anew, so that nothing else
 /// comes along, and a link must be a web address.
-pub fn phone_request(parcel: &Parcel, runtime_folder: &RuntimeFolder) -> Option<PhoneRequest> {
+pub fn phone_request(parcel: &Parcel, runtime_folder: &TemporaryFolder) -> Option<PhoneRequest> {
     match parcel.kind.as_str() {
         "notification" => {
             Some(PhoneRequest::Notification(parcel.data.chars().take(MAX_NOTIFICATION_CHARS).collect()))
         }
         "text/plain" => Some(PhoneRequest::Text(parcel.data.clone())),
         // The phone opens it in its map app.
-        "geo" => GeoAddress::parse(&parcel.data).map(|place| PhoneRequest::Link(place.to_uri_for_apps())),
+        "geo" => GeoUri::parse(&parcel.data).map(|place| PhoneRequest::Link(place.to_uri_for_apps())),
         gpx::MIME_TYPE => directions(&parcel.data).map(PhoneRequest::Link),
         "text/uri-list" => first_web_link(&parcel.data).map(|link| PhoneRequest::Link(link.into())),
         "picture" => {
@@ -55,7 +55,7 @@ pub fn phone_request(parcel: &Parcel, runtime_folder: &RuntimeFolder) -> Option<
 /// Returns the name and the content of the file that an event is sent as. The event is written anew, so that
 /// only its title, time, place and reminder are sent.
 fn calendar_file(data: &str) -> Option<(String, String)> {
-    let event = Event::from_ical(data)?;
+    let event = CalendarEvent::from_ical(data)?;
     let name: String = event.title.chars().filter(|c| c.is_alphanumeric() || *c == ' ').take(40).collect();
     let name = if name.trim().is_empty() { "event" } else { name.trim() };
     Some((format!("{name}.ics"), event.to_ical(now())))
@@ -67,7 +67,7 @@ fn calendar_file(data: &str) -> Option<(String, String)> {
 /// <https://developers.google.com/maps/documentation/urls/get-started>.
 fn directions(trip: &str) -> Option<String> {
     let (_, legs) = gpx::read_trip(trip)?;
-    let (from, to) = (legs.first()?.shape.first()?, legs.last()?.shape.last()?);
+    let (from, to) = (legs.first()?.points.first()?, legs.last()?.points.last()?);
     let is_every_leg = |kind: &str| legs.iter().all(|leg| leg.kind == kind);
     let travel_modes = [("walk", "walking"), ("bike", "bicycling"), ("car", "driving")];
     let mode =
@@ -100,7 +100,7 @@ mod tests {
             to: "",
             start: None,
             end: None,
-            shape: &[(59.3, 18.1), (59.31, 18.11), (59.32, -0.5)],
+            points: &[(59.3, 18.1), (59.31, 18.11), (59.32, -0.5)],
         };
         let link_for = |kinds: &[&'static str]| {
             directions(&gpx::to_xml("", &kinds.iter().map(|kind| leg(kind)).collect::<Vec<_>>()))
@@ -128,7 +128,7 @@ mod tests {
 
     #[test]
     fn only_what_a_phone_may_open() {
-        let runtime_folder = RuntimeFolder::new("phone-test");
+        let runtime_folder = TemporaryFolder::new("phone-test");
         let request_for = |kind: &str, data: &str| {
             let parcel = Parcel { kind: kind.into(), data: data.into(), label: String::new(), key: None };
             phone_request(&parcel, &runtime_folder)

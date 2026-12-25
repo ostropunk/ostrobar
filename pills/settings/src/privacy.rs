@@ -3,7 +3,7 @@
 
 use crate::{
     BarState,
-    parts::{button, column, drop_down, heading, help_text, line, row, small_text},
+    parts::{button, column, drop_down, heading, help_text, line, row, small_wrapped_text},
 };
 use ostrobar_pill::Texts;
 use ostrobar_protocol::node::Node;
@@ -92,7 +92,7 @@ impl Privacy {
         }
 
         if let Some(result_text_key) = self.result_text_key.filter(|text_key| *text_key == KEYRING_LOCKED) {
-            place_nodes.push(small_text(t(result_text_key), "text").id("said").announce());
+            place_nodes.push(small_wrapped_text(t(result_text_key), "text").id("said").announce());
         }
 
         let mut stored_things = vec![t("your_places_and_where_things_were_sent")];
@@ -101,7 +101,9 @@ impl Privacy {
         stored_things.dedup();
         let mut stored_nodes = vec![heading(t("what_the_bar_keeps_about_you"))];
         stored_nodes.extend(
-            stored_things.into_iter().map(|text| small_text(format!("•  {text}"), "textSoft").spoken(text)),
+            stored_things
+                .into_iter()
+                .map(|text| small_wrapped_text(format!("•  {text}"), "textSoft").spoken(text)),
         );
         stored_nodes.push(help_text(t("your_settings_alarms_accounts_and_passwords")));
         stored_nodes.push(if self.is_confirming {
@@ -121,7 +123,7 @@ impl Privacy {
         } else if let Some(result_text_key) =
             self.result_text_key.filter(|text_key| *text_key != KEYRING_LOCKED)
         {
-            stored_nodes.push(small_text(t(result_text_key), "text").id("said").announce());
+            stored_nodes.push(small_wrapped_text(t(result_text_key), "text").id("said").announce());
         }
 
         let privacy_page_button = button(t("read_the_privacy_page"), "", "privacy").id("privacy");

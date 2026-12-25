@@ -10,7 +10,7 @@ use crate::{
     model::{LIST_HEADERS, MailSummary, OpenedMail, OriginalMail, Person, attachment_contents},
 };
 use gio::glib;
-use ostrobar_pill::{RuntimeFolder, Waker};
+use ostrobar_pill::{TemporaryFolder, Waker};
 use std::{
     cell::Cell,
     collections::VecDeque,
@@ -267,8 +267,8 @@ impl MailThread {
     pub fn start(
         account: Account,
         contacts: SharedContacts,
-        picture_folder: RuntimeFolder,
-        draft_files: RuntimeFolder,
+        picture_folder: TemporaryFolder,
+        draft_files: TemporaryFolder,
         waker: Waker,
     ) -> Self {
         let ((job_sender, job_receiver), (sender, event_receiver)) = (channel(), channel());
@@ -312,9 +312,9 @@ struct MailWorker {
     cached_mails: VecDeque<((String, u32), Vec<u8>)>,
     contacts: SharedContacts,
     /// The files with the open mail's pictures.
-    picture_folder: RuntimeFolder,
+    picture_folder: TemporaryFolder,
     /// The attachments of the drafts that the user goes on writing.
-    draft_files: RuntimeFolder,
+    draft_files: TemporaryFolder,
     opened_count: u64,
     event_sender: EventSender,
 }

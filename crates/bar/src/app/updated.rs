@@ -64,7 +64,7 @@ impl App {
         if !news.is_empty() || std::env::var_os(UPDATED_VARIABLE).is_some() {
             self.notify_of_update(&news);
         }
-        let program = self.setup.borrow().folders.programs.join("ostrobar");
+        let program = self.loaded_settings.borrow().folders.programs.join("ostrobar");
         let Some(first_version) = program_version(&program) else { return };
         let on_change: Rc<dyn Fn()> = Rc::new({
             let (this, program) = (Rc::downgrade(self), program.clone());
@@ -105,7 +105,7 @@ impl App {
     /// Restarts the updated bar if the setting `"reload"` is "restart". With any other value, that is left to
     /// the user.
     fn restart_if_allowed(&self) {
-        if self.setup.borrow().config.text_setting("reload") != "restart" {
+        if self.loaded_settings.borrow().config.text_setting("reload") != "restart" {
             return;
         }
         log::info!("the bar was updated: it starts again");
@@ -115,7 +115,7 @@ impl App {
     /// Quits, so that the bar's program can start again in its place. Answers that are on their way are still
     /// sent.
     pub(super) fn quit_and_restart(&self, is_update: bool) {
-        let program = self.setup.borrow().folders.programs.join("ostrobar");
+        let program = self.loaded_settings.borrow().folders.programs.join("ostrobar");
         let known_locations = is_update.then(|| self.known_locations_as_json());
         if NEXT_BAR.set(NextBar { program, is_update, known_locations }).is_ok() {
             self.app.quit();
@@ -125,7 +125,7 @@ impl App {
     /// Returns what has been added to the changelog since the last start. At the very first start there is
     /// nothing to compare with, so nothing is new.
     fn record_news(&self) -> io::Result<Vec<String>> {
-        let folders = &self.setup.borrow().folders;
+        let folders = &self.loaded_settings.borrow().folders;
         let [changelog_file, last_file] = folders.changelogs();
         let Some(changelog_text) = read_file(&changelog_file)? else { return Ok(Vec::new()) };
         let last_text = read_file(&last_file)?;
@@ -145,18 +145,18 @@ impl App {
     /// Tells the user that the bar was updated, as soon as something can show notifications. That may be one
     /// of the bar's own pills, which hasn't started yet.
     fn notify_of_update(&self, news: &[String]) {
-        let setup = self.setup.borrow();
+        let loaded_settings = self.loaded_settings.borrow();
         let mut command = notification_command("system-software-update");
         if !news.is_empty() {
-            command.args(["-A", &format!("{NEWS_ACTION}={}", setup.language.t("what_s_new", &[]))]);
+            command.args(["-A", &format!("{NEWS_ACTION}={}", loaded_settings.language.t("what_s_new", &[]))]);
         }
         command.args([
             "--",
-            &escape_text(&setup.language.t("ostrobar_was_updated", &[])),
+            &escape_text(&loaded_settings.language.t("ostrobar_was_updated", &[])),
             &escape_text(&headlines_text(news)),
         ]);
         command.stdin(Stdio::null()).stdout(Stdio::piped());
-        let pending_command = Cell::new(Some((command, setup.folders.whats_new_file())));
+        let pending_command = Cell::new(Some((command, loaded_settings.folders.whats_new_file())));
         let _ = gio::bus_watch_name(
             gio::BusType::Session,
             "org.freedesktop.Notifications",

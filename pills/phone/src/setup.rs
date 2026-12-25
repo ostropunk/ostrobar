@@ -4,7 +4,7 @@
 use crate::connect::{self, device_ids, with_object};
 use ostrobar_pill::{
     is_installed, run_succeeds,
-    setup::{SetupSteps, Terminal},
+    setup::{SetupSession, SetupSteps},
     text_setting,
 };
 use std::{env, thread, time::Duration};
@@ -60,8 +60,8 @@ impl Device {
         self.kind.contains("phone")
     }
 
-    fn label(&self, terminal: &Terminal) -> String {
-        let t = |key: &str| terminal.t(key, &[]);
+    fn label(&self, session: &SetupSession) -> String {
+        let t = |key: &str| session.t(key, &[]);
         let kind = if self.kind.is_empty() { t("device") } else { self.kind.clone() };
         let reachable_text = t(if self.is_reachable { "reachable" } else { "not_reachable_now" });
         format!("{} ({kind}, {reachable_text})  {}", self.name, self.id)
@@ -79,50 +79,50 @@ fn read_devices(only_paired: bool) -> Result<Vec<Device>, String> {
     Ok(device_ids(only_paired)?.into_iter().map(Device::new).collect())
 }
 
-fn status(terminal: &Terminal) -> Option<String> {
+fn status(session: &SetupSession) -> Option<String> {
     let paired_devices = read_devices(true).ok()?;
     let phone = paired_devices.iter().find(|device| device.is_phone()).or_else(|| paired_devices.first())?;
-    let mut status_text = terminal.t("paired_2", &[("name", phone.name.as_str().into())]);
+    let mut status_text = session.t("paired_2", &[("name", phone.name.as_str().into())]);
     if paired_devices.len() > 1 {
         status_text = format!(
             "{status_text} {}",
-            terminal.t("and_more", &[("paired", (paired_devices.len() - 1).into())])
+            session.t("and_more", &[("paired", (paired_devices.len() - 1).into())])
         );
     }
     Some(status_text)
 }
 
-fn choose(terminal: &mut Terminal) -> Result<(), String> {
-    terminal.print_text("phone_the_phone_kde_connect_pairs");
+fn choose(session: &mut SetupSession) -> Result<(), String> {
+    session.print_text("phone_the_phone_kde_connect_pairs");
     if !is_installed("kdeconnect-cli") {
-        return Err(terminal.t("kde_connect_isn_t_installed_pacman", &[]));
+        return Err(session.t("kde_connect_isn_t_installed_pacman", &[]));
     }
     // D-Bus starts KDE Connect when it is needed, but not on a text console.
     let mut paired_devices = read_devices(true).map_err(|_| {
         if ["WAYLAND_DISPLAY", "DISPLAY"].iter().all(|variable| env::var_os(variable).is_none()) {
-            return terminal.t("kde_connect_starts_with_your_desktop", &[])
+            return session.t("kde_connect_starts_with_your_desktop", &[])
                 + "\n  ostrobar setup --pill phone";
         }
         let start_command = "hl.exec_cmd(\"kdeconnectd\")";
-        let instruction = terminal.t("and_run_this_again", &[("kdeconnectd", start_command.into())]);
-        format!("{}\n  {instruction}", terminal.t("kde_connect_s_daemon_doesn_t", &[]))
+        let instruction = session.t("and_run_this_again", &[("kdeconnectd", start_command.into())]);
+        format!("{}\n  {instruction}", session.t("kde_connect_s_daemon_doesn_t", &[]))
     })?;
     if paired_devices.is_empty() {
-        let Some(device) = pair_device(terminal) else { return Ok(()) };
+        let Some(device) = pair_device(session) else { return Ok(()) };
         paired_devices.push(device);
     }
-    let setting = text_setting(&terminal.settings, "device").to_owned();
+    let setting = text_setting(&session.settings, "device").to_owned();
     if !setting.is_empty() && !paired_devices.iter().any(|device| device.id == setting) {
         let values = [("setting", setting.as_str().into())];
-        println!("\n{}", terminal.t("config_json_names_the_device_which", &values));
+        println!("\n{}", session.t("config_json_names_the_device_which", &values));
     }
     let first_phone = paired_devices.iter().position(Device::is_phone);
     let chosen_index = if paired_devices.len() == 1 && first_phone.is_some() {
-        println!("\n{}", terminal.t("the_phone", &[("label", paired_devices[0].label(terminal).into())]));
+        println!("\n{}", session.t("the_phone", &[("label", paired_devices[0].label(session).into())]));
         0
     } else {
         let current_index = paired_devices.iter().position(|device| device.id == setting);
-        let Some(new_index) = ask_which_device(terminal, &paired_devices, current_index) else {
+        let Some(new_index) = ask_which_device(session, &paired_devices, current_index) else {
             return Ok(());
         };
         new_index
@@ -130,44 +130,44 @@ fn choose(terminal: &mut Terminal) -> Result<(), String> {
     // If the choice is the phone that the pill would take anyway, the setting is left empty.
     let new_setting = if Some(chosen_index) == first_phone { "" } else { &paired_devices[chosen_index].id };
     if new_setting != setting {
-        terminal.change_setting("device", Some(new_setting).filter(|id| !id.is_empty()).map(Into::into));
+        session.change_setting("device", Some(new_setting).filter(|id| !id.is_empty()).map(Into::into));
     }
-    report_missing_plugins(terminal, &paired_devices[chosen_index]);
+    report_missing_plugins(session, &paired_devices[chosen_index]);
     Ok(())
 }
 
 /// Asks which device to use. If the user just presses Enter, the current one is kept.
 fn ask_which_device(
-    terminal: &Terminal,
+    session: &SetupSession,
     paired_devices: &[Device],
     current_index: Option<usize>,
 ) -> Option<usize> {
     println!();
-    terminal.print_text("the_paired_devices");
+    session.print_text("the_paired_devices");
     let mark = |index: usize| if Some(index) == current_index { "→ " } else { "" };
     let labels: Vec<_> = paired_devices
         .iter()
         .enumerate()
-        .map(|(index, device)| format!("{}{}", mark(index), device.label(terminal)))
+        .map(|(index, device)| format!("{}{}", mark(index), device.label(session)))
         .collect();
     let question = if current_index.is_some() {
         "which_one_should_the_pill_use"
     } else {
         "which_one_should_the_pill_use_2"
     };
-    terminal.ask_choice(&terminal.t(question, &[]), &labels).or(current_index)
+    session.ask_choice(&session.t(question, &[]), &labels).or(current_index)
 }
 
 /// Tells what is needed for pairing, and pairs a device that is nearby. Returns None if no device was paired.
-fn pair_device(terminal: &Terminal) -> Option<Device> {
+fn pair_device(session: &SetupSession) -> Option<Device> {
     println!();
-    terminal.print_text("no_phone_is_paired_yet_what");
+    session.print_text("no_phone_is_paired_yet_what");
     for requirement_key in ["the_kde_connect_app_on_the", "on_the_same_network_as_this"] {
-        println!("  - {}", terminal.t(requirement_key, &[]));
+        println!("  - {}", session.t(requirement_key, &[]));
     }
     for (firewall, commands) in FIREWALLS {
         if run_succeeds(&["systemctl", "is-active", "--quiet", firewall]) {
-            let explanation = terminal.t("runs_here_let_kde_connect_through", &[("fw", firewall.into())]);
+            let explanation = session.t("runs_here_let_kde_connect_through", &[("fw", firewall.into())]);
             println!("  - {explanation}\n      {commands}");
         }
     }
@@ -175,7 +175,7 @@ fn pair_device(terminal: &Terminal) -> Option<Device> {
         eprintln!("{e}");
     }
     println!();
-    terminal.print_text("looking_for_devices");
+    session.print_text("looking_for_devices");
     thread::sleep(SECOND * SEARCH_SECONDS);
     let mut nearby_devices: Vec<_> = read_devices(false)
         .ok()?
@@ -183,14 +183,14 @@ fn pair_device(terminal: &Terminal) -> Option<Device> {
         .filter(|device| device.is_reachable && !device.is_paired)
         .collect();
     if nearby_devices.is_empty() {
-        terminal.print_text("none_to_pair_with_open_the");
+        session.print_text("none_to_pair_with_open_the");
         return None;
     }
-    let labels: Vec<_> = nearby_devices.iter().map(|device| device.label(terminal)).collect();
+    let labels: Vec<_> = nearby_devices.iter().map(|device| device.label(session)).collect();
     let mut device = nearby_devices
-        .swap_remove(terminal.ask_choice(&terminal.t("pair_with_which_a_number_enter", &[]), &labels)?);
-    if terminal.is_dry_run {
-        terminal.print_text("dry_run_no_pairing_asked_for");
+        .swap_remove(session.ask_choice(&session.t("pair_with_which_a_number_enter", &[]), &labels)?);
+    if session.is_dry_run {
+        session.print_text("dry_run_no_pairing_asked_for");
         return None;
     }
     if let Err(e) = with_object(&device.id, "", |object| object.call("requestPairing", None)) {
@@ -201,27 +201,27 @@ fn pair_device(terminal: &Terminal) -> Option<Device> {
         .ok()
         .and_then(|key| key.get::<String>());
     match key.filter(|key| !key.is_empty()) {
-        Some(key) => println!("{}", terminal.t("accept_it_on_the_phone_it", &[("key", key.into())])),
-        None => terminal.print_text("accept_it_on_the_phone_waiting"),
+        Some(key) => println!("{}", session.t("accept_it_on_the_phone_it", &[("key", key.into())])),
+        None => session.print_text("accept_it_on_the_phone_waiting"),
     }
     for _ in 0..ACCEPT_TIME_LIMIT_SECONDS {
         thread::sleep(SECOND);
         if is_property_true(&device.id, "isPaired") {
-            terminal.print_text("paired");
+            session.print_text("paired");
             device.is_paired = true;
             return Some(device);
         }
     }
     _ = with_object(&device.id, "", |object| object.call("cancelPairing", None));
-    terminal.print_text("not_accepted_in_time_run_this");
+    session.print_text("not_accepted_in_time_run_this");
     None
 }
 
-fn report_missing_plugins(terminal: &Terminal, phone: &Device) {
+fn report_missing_plugins(session: &SetupSession, phone: &Device) {
     let name_value = || [("name", phone.name.as_str().into())];
     println!();
     if !phone.is_reachable {
-        println!("{}", terminal.t("isn_t_reachable_now_so_what", &name_value()));
+        println!("{}", session.t("isn_t_reachable_now_so_what", &name_value()));
         return;
     }
     let answer = with_object(&phone.id, "", |object| object.call("loadedPlugins", None)).ok();
@@ -232,10 +232,10 @@ fn report_missing_plugins(terminal: &Terminal, phone: &Device) {
         .filter(|(plugin, _)| !loaded_plugins.iter().any(|loaded_plugin| loaded_plugin == plugin))
         .collect();
     if missing.is_empty() {
-        println!("{}", terminal.t("lets_everything_the_pill_uses_through", &name_value()));
+        println!("{}", session.t("lets_everything_the_pill_uses_through", &name_value()));
         return;
     }
-    println!("{}", terminal.t("on_these_are_off_kde_connect", &name_value()));
-    missing.iter().for_each(|(_, purpose_key)| println!("  - {}", terminal.t(purpose_key, &[])));
-    terminal.print_text("the_rest_of_the_pill_works");
+    println!("{}", session.t("on_these_are_off_kde_connect", &name_value()));
+    missing.iter().for_each(|(_, purpose_key)| println!("  - {}", session.t(purpose_key, &[])));
+    session.print_text("the_rest_of_the_pill_works");
 }

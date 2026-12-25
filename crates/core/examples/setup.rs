@@ -2,7 +2,7 @@
 //!
 //!     cargo run -p ostrobar-core --example setup -- DP-1 HDMI-A-1
 
-use ostrobar_core::{folders::Folders, layout::PillBox, setup::Setup};
+use ostrobar_core::{folders::Folders, layout::PillBox, setup::LoadedSettings};
 use std::path::{Path, PathBuf};
 
 fn main() {
@@ -11,18 +11,30 @@ fn main() {
         eprintln!("no home folder");
         return;
     };
-    let setup = Setup::read(folders);
+    let loaded_settings = LoadedSettings::read(folders);
     let screens: Vec<_> = std::env::args().skip(1).collect();
-    println!("config    {} ({:?})", setup.config.user_path().display(), setup.config.source());
-    println!("language  {} ({})", setup.language.code, setup.language.locale);
-    println!("theme     {}{}", setup.theme.name, if setup.theme.is_light { ", light" } else { "" });
-    println!("font      {}, {} px", setup.theme.font, setup.theme.tab_text_size());
-    for problem in &setup.problems {
+    println!(
+        "config    {} ({:?})",
+        loaded_settings.config.user_path().display(),
+        loaded_settings.config.source()
+    );
+    println!("language  {} ({})", loaded_settings.language.code, loaded_settings.language.locale);
+    println!(
+        "theme     {}{}",
+        loaded_settings.theme.name,
+        if loaded_settings.theme.is_light { ", light" } else { "" }
+    );
+    println!("font      {}, {} px", loaded_settings.theme.font, loaded_settings.theme.tab_text_size());
+    for problem in &loaded_settings.problems {
         let line = problem.line.map(|l| format!(":{l}")).unwrap_or_default();
-        println!("problem   {} ({}{line})", setup.language.describe_problem(problem), problem.file.display());
+        println!(
+            "problem   {} ({}{line})",
+            loaded_settings.language.describe_problem(problem),
+            problem.file.display()
+        );
     }
     for screen in screens {
-        let bars = setup.config.bars(&screen);
+        let bars = loaded_settings.config.bars(&screen);
         if bars.is_empty() {
             println!("\n{screen}: no bar");
         }

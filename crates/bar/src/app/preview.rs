@@ -13,32 +13,32 @@ impl App {
     /// written.
     pub(super) fn preview_theme(self: &Rc<Self>, data: &Json) -> Result<Json, String> {
         let colors = if data.is_null() { None } else { Some(own_theme::read_preview(data)?) };
-        self.setup.borrow_mut().set_theme_preview(colors);
+        self.loaded_settings.borrow_mut().set_theme_preview(colors);
         self.schedule_recolor();
         Ok(Json::Null)
     }
 
     /// Ends the preview, because the pill in which the theme was being made is gone.
     pub(super) fn end_preview(self: &Rc<Self>) {
-        if self.setup.borrow().has_theme_preview() {
-            self.setup.borrow_mut().set_theme_preview(None);
+        if self.loaded_settings.borrow().has_theme_preview() {
+            self.loaded_settings.borrow_mut().set_theme_preview(None);
             self.schedule_recolor();
         }
     }
 
     /// Saves the colours as one of the user's themes, and makes that the current theme.
     pub(super) fn save_theme(self: &Rc<Self>, data: &Json) -> Result<Json, String> {
-        let (name, path, text) = own_theme::build_theme_file(&self.setup.borrow().folders, data)?;
+        let (name, path, text) = own_theme::build_theme_file(&self.loaded_settings.borrow().folders, data)?;
         files::save(&path, &text).map_err(|e| format!("{}: {e}", path.display()))?;
         self.change_config(|config| edit::set_value(config, "theme", Some(&json!(name))))?;
         {
             // The file has the same colours as the preview, so nothing is drawn until the file has been read.
-            let mut setup = self.setup.borrow_mut();
-            setup.drop_temporary_choice("theme");
-            setup.set_theme_preview(None);
+            let mut loaded_settings = self.loaded_settings.borrow_mut();
+            loaded_settings.drop_temporary_choice("theme");
+            loaded_settings.set_theme_preview(None);
         }
         self.save_choices();
-        self.schedule_setup_read();
+        self.schedule_settings_read();
         Ok(json!({ "theme": name }))
     }
 
@@ -52,7 +52,7 @@ impl App {
         glib::idle_add_local_once(move || {
             if let Some(this) = this.upgrade() {
                 this.is_recolor_due.set(false);
-                this.css.load_from_string(&style::css(&this.setup.borrow().theme));
+                this.css.load_from_string(&style::css(&this.loaded_settings.borrow().theme));
                 this.rebuild_bars();
                 this.schedule_app_theming();
             }

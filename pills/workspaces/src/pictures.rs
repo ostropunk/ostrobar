@@ -1,7 +1,7 @@
 //! Takes the pictures of windows for the card that stays open. They are kept in memory, in the session's
 //! runtime folder, and removed when the card closes.
 
-use ostrobar_pill::{RuntimeFolder, Waker, Work, compositor, now};
+use ostrobar_pill::{TemporaryFolder, Waker, Work, compositor, now};
 use std::{collections::BTreeMap, fs, io, path::PathBuf};
 
 /// The largest size of a picture, in pixels. It is twice the size of a tile, for screens that are scaled to
@@ -14,7 +14,7 @@ const NEW_WINDOW_DELAY_MS: i64 = 500;
 type TakenPictures = (u64, Vec<(String, PathBuf)>);
 
 pub struct Pictures {
-    folder: RuntimeFolder,
+    folder: TemporaryFolder,
     work: Work<TakenPictures>,
     /// Goes up each time a card opens or closes. Pictures that were taken for an earlier card are thrown
     /// away.
@@ -30,7 +30,7 @@ pub struct Pictures {
 impl Pictures {
     pub fn new(waker: Waker) -> Self {
         Self {
-            folder: RuntimeFolder::new("workspaces"),
+            folder: TemporaryFolder::new("workspaces"),
             work: Work::new(waker),
             opening_number: 0,
             open_workspace: None,
@@ -135,7 +135,7 @@ fn remove_file(path: &PathBuf) {
 }
 
 fn take_pictures(
-    folder: &RuntimeFolder,
+    folder: &TemporaryFolder,
     opening_number: u64,
     windows: &[String],
     pictures: &mut Vec<(String, PathBuf)>,

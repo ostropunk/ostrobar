@@ -7,13 +7,13 @@ use std::{collections::BTreeMap, path::PathBuf};
 /// The values that are held by what others have sent, with the newest last. They are saved in a file, because
 /// they still hold after a restart.
 #[derive(Debug)]
-pub struct SharedValues<T> {
+pub struct TemporaryValues<T> {
     file: PathBuf,
-    values: Vec<SharedValue<T>>,
+    values: Vec<TemporaryValue<T>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-struct SharedValue<T> {
+struct TemporaryValue<T> {
     /// The id of the parcel that set the value.
     id: String,
     before: T,
@@ -24,7 +24,7 @@ struct SharedValue<T> {
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum SavedForm<T> {
-    List(Vec<SharedValue<T>>),
+    List(Vec<TemporaryValue<T>>),
     /// An older form: by the id, the value from before and the one that was set.
     Pairs(BTreeMap<String, (T, T)>),
     /// The same, but without the value that was set.
@@ -37,9 +37,9 @@ impl<T> Default for SavedForm<T> {
     }
 }
 
-impl<T: Clone + Serialize + DeserializeOwned> SharedValues<T> {
+impl<T: Clone + Serialize + DeserializeOwned> TemporaryValues<T> {
     pub fn read(file: PathBuf) -> Self {
-        let to_shared_value = |(id, (before, set)): (String, (T, T))| SharedValue { id, before, set };
+        let to_shared_value = |(id, (before, set)): (String, (T, T))| TemporaryValue { id, before, set };
         let values = match file::read(&file) {
             SavedForm::List(values) => values,
             SavedForm::Pairs(pairs) => pairs.into_iter().map(to_shared_value).collect(),
@@ -56,7 +56,7 @@ impl<T: Clone + Serialize + DeserializeOwned> SharedValues<T> {
     pub fn set(&mut self, id: String, current_value: T, new_value: T) {
         // A parcel can be sent again with a new value. What was there before its first value still comes back.
         let value_before = self.remove(&id).unwrap_or(current_value);
-        self.values.push(SharedValue { id, before: value_before, set: new_value });
+        self.values.push(TemporaryValue { id, before: value_before, set: new_value });
         self.save();
     }
 
@@ -106,19 +106,19 @@ mod tests {
     fn the_right_one_comes_back() {
         let folder = std::env::temp_dir().join(format!("ostrobar-held-{}", std::process::id()));
         let file = folder.join("held.json");
-        let mut shared_values = SharedValues::read(file.clone());
-        shared_values.set("z".into(), 50, 30);
-        shared_values.set("a".into(), 30, 80);
-        let mut shared_values = SharedValues::<i32>::read(file);
-        assert_eq!(shared_values.latest(), Some(&80), "the newest, whatever the ids are");
-        assert_eq!(shared_values.withdraw("z"), None, "the newer one still holds");
-        assert!(!shared_values.contains("z"));
-        assert_eq!(shared_values.withdraw("a"), Some(50), "not 30, which was withdrawn");
-        assert_eq!(shared_values.withdraw("a"), None);
+        let mut temporary_values = TemporaryValues::read(file.clone());
+        temporary_values.set("z".into(), 50, 30);
+        temporary_values.set("a".into(), 30, 80);
+        let mut temporary_values = TemporaryValues::<i32>::read(file);
+        assert_eq!(temporary_values.latest(), Some(&80), "the newest, whatever the ids are");
+        assert_eq!(temporary_values.withdraw("z"), None, "the newer one still holds");
+        assert!(!temporary_values.contains("z"));
+        assert_eq!(temporary_values.withdraw("a"), Some(50), "not 30, which was withdrawn");
+        assert_eq!(temporary_values.withdraw("a"), None);
 
-        shared_values.set("a".into(), 50, 30);
-        shared_values.set("a".into(), 30, 20);
-        assert_eq!(shared_values.withdraw("a"), Some(50), "sent twice");
+        temporary_values.set("a".into(), 50, 30);
+        temporary_values.set("a".into(), 30, 20);
+        assert_eq!(temporary_values.withdraw("a"), Some(50), "sent twice");
         _ = std::fs::remove_dir_all(folder);
     }
 
@@ -128,11 +128,11 @@ mod tests {
         std::fs::create_dir_all(&folder).expect("a folder");
         let file = folder.join("held.json");
         std::fs::write(&file, r#"{ "a": ["", "dark"] }"#).expect("a file");
-        let mut shared_values = SharedValues::<String>::read(file.clone());
-        assert_eq!(shared_values.latest().map(String::as_str), Some("dark"));
-        assert_eq!(shared_values.withdraw("a").as_deref(), Some(""));
+        let mut temporary_values = TemporaryValues::<String>::read(file.clone());
+        assert_eq!(temporary_values.latest().map(String::as_str), Some("dark"));
+        assert_eq!(temporary_values.withdraw("a").as_deref(), Some(""));
         std::fs::write(&file, r#"{ "a": 55.0 }"#).expect("a file");
-        assert_eq!(SharedValues::<f64>::read(file).withdraw("a"), Some(55.0));
+        assert_eq!(TemporaryValues::<f64>::read(file).withdraw("a"), Some(55.0));
         _ = std::fs::remove_dir_all(folder);
     }
 }

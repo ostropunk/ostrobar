@@ -9,7 +9,7 @@ use crate::{
 use ostrobar_core::{
     folders::Folders,
     programs::{is_installed, quote_for_shell},
-    setup::Setup,
+    setup::LoadedSettings,
 };
 use rustix::termios::{
     LocalModes, OptionalActions, SpecialCodeIndex, Termios, tcgetattr, tcgetwinsize, tcsetattr,
@@ -140,11 +140,11 @@ fn parse_options(arguments: &[String]) -> Result<FetchOptions, String> {
 
 /// Returns the colours of a theme, or of the bar's current theme if none is given.
 fn theme_order(folders: Folders, theme_name: Option<&str>) -> Result<Order, String> {
-    let mut setup = Setup::read(folders);
+    let mut loaded_settings = LoadedSettings::read(folders);
     if let Some(theme_name) = theme_name {
-        setup.choose_theme_for_now(theme_name)?;
+        loaded_settings.choose_theme_for_now(theme_name)?;
     }
-    serde_json::from_value(setup.theme_for_apps(None)).map_err(|e| e.to_string())
+    serde_json::from_value(loaded_settings.theme_for_apps(None)).map_err(|e| e.to_string())
 }
 
 fn fastfetch_command(logo_path: &str, options: &FetchOptions, line_count: usize) -> Vec<String> {

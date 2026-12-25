@@ -10,9 +10,9 @@ use std::{
 /// The pill's folder for its pictures, which only the user can read. It is emptied by `clear`, and also when
 /// it is created, because a pill that crashed may have left pictures there.
 #[derive(Debug, Clone)]
-pub struct RuntimeFolder(Option<PathBuf>);
+pub struct TemporaryFolder(Option<PathBuf>);
 
-impl RuntimeFolder {
+impl TemporaryFolder {
     pub fn new(pill: &str) -> Self {
         let session_folder = std::env::var_os("XDG_RUNTIME_DIR");
         let folder = Self(session_folder.map(|path| PathBuf::from(path).join("ostrobar").join(pill)));

@@ -5,7 +5,7 @@ use crate::{
     Object, edit, folders, pills,
     problem::{Problem, TextValue},
     rows::{self, PillNames},
-    setup::Setup,
+    setup::LoadedSettings,
 };
 use serde_json::{Value as Json, json};
 
@@ -71,16 +71,19 @@ impl Fix {
 }
 
 /// Returns the problems found while reading the setup, followed by those in the entries.
-pub fn problems(setup: &Setup) -> Vec<Problem> {
-    let path = setup.config.user_path();
+pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
+    let path = loaded_settings.config.user_path();
     let src = folders::read_file(path).ok().flatten().unwrap_or_default();
-    let mut problems: Vec<_> =
-        setup.problems.iter().map(|problem| name_pill_problem(setup, &src, problem)).collect();
-    let entries = rows::all_entries(setup.config.user_settings());
+    let mut problems: Vec<_> = loaded_settings
+        .problems
+        .iter()
+        .map(|problem| as_misplaced_pill_problem(loaded_settings, &src, problem))
+        .collect();
+    let entries = rows::all_entries(loaded_settings.config.user_settings());
     let pill_names: PillNames = entries.iter().map(|(pill, _)| pill.clone()).collect();
     for pill in pill_names {
         // Nothing is known about a pill that doesn't exist, and that problem is already reported.
-        let pill_config = pills::read_pill_config(&setup.folders, &pill);
+        let pill_config = pills::read_pill_config(&loaded_settings.folders, &pill);
         let known_settings =
             pill_config.get("settings").and_then(Json::as_object).cloned().unwrap_or_default();
         let pill_entries: Vec<_> = entries
@@ -154,29 +157,31 @@ pub fn problems(setup: &Setup) -> Vec<Problem> {
 
 /// Changes the problem of an unknown setting if the setting is the name of a pill. Settings for a pill have
 /// no effect beside the bar's rows, and it is more helpful to say that than that the bar has no such setting.
-fn name_pill_problem(setup: &Setup, src: &str, problem: &Problem) -> Problem {
+fn as_misplaced_pill_problem(loaded_settings: &LoadedSettings, src: &str, problem: &Problem) -> Problem {
     let name = problem.text_value("setting").filter(|_| problem.key == "problem.unknown_setting");
     let pill_config = name
-        .map(|name| pills::read_pill_config(&setup.folders, name))
+        .map(|name| pills::read_pill_config(&loaded_settings.folders, name))
         .filter(|pill_config| !pill_config.is_empty());
     let (Some(pill), Some(pill_config)) = (name.map(ToOwned::to_owned), pill_config) else {
         return problem.clone();
     };
-    let pill_value = setup.config.user_settings().get(&pill);
+    let pill_value = loaded_settings.config.user_settings().get(&pill);
     let single_entry = pill_value.and_then(Json::as_object).filter(|settings| !settings.is_empty());
     let several_entries = pill_value.and_then(Json::as_array).filter(|items| {
         !items.is_empty()
             && items.iter().all(|item| item.as_object().is_some_and(|settings| !settings.is_empty()))
     });
-    let entry_count =
-        rows::all_entries(setup.config.all_settings()).iter().filter(|(name, _)| *name == pill).count();
+    let entry_count = rows::all_entries(loaded_settings.config.all_settings())
+        .iter()
+        .filter(|(name, _)| *name == pill)
+        .count();
     let mut fixes = Vec::new();
     if pill_config.contains_key("several") && single_entry.is_some() | several_entries.is_some()
         || entry_count == 0 && single_entry.is_some()
     {
         fixes.push(Fix::MoveToRow {
             pill: pill.clone(),
-            row: rows::default_row_path(setup.config.all_settings()),
+            row: rows::default_row_path(loaded_settings.config.all_settings()),
         });
     } else if entry_count == 1 && single_entry.is_some() && !edit::has_comments(src, &pill) {
         fixes.push(Fix::MergeIntoEntry { pill: pill.clone() });

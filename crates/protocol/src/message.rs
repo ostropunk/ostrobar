@@ -433,7 +433,7 @@ pub enum FromPill {
     /// means that all is well again.
     Wrong {
         instance: String,
-        says: Vec<String>,
+        problems: Vec<String>,
     },
     /// Removes the tab and its cards, because there is nothing to show, as when the tray is empty. The next
     /// `show` of the tab brings it back.

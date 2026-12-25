@@ -3,9 +3,10 @@
 
 use crate::{connect::Phone, sms::Message};
 use ostrobar_pill::{
-    Clock, Texts,
+    DateTimeFormat, Texts,
     parts::{
-        TextField, bold_text, button, column, column_aligned, glyph, line, scrollable, small_text, text,
+        TextField, bold_text, button, column, column_aligned, glyph, line, scrollable, small_wrapped_text,
+        text,
     },
     texts::join_filled,
 };
@@ -63,7 +64,7 @@ impl Draft {
 
 pub struct ViewData<'a> {
     pub texts: &'a Texts,
-    pub clock: &'a Clock,
+    pub date_time_format: &'a DateTimeFormat,
     pub phone: &'a Phone,
     pub is_searching: bool,
     pub page: CardPage<'a>,
@@ -123,7 +124,7 @@ impl ViewData<'_> {
                 () if self.is_searching => "looking_for_the_phone",
                 () => "the_phone_isn_t_reachable_from",
             };
-            rows.push(small_text(self.t(reason_key), "textSoft").id("why").announce());
+            rows.push(small_wrapped_text(self.t(reason_key), "textSoft").id("why").announce());
             let mut buttons = Vec::new();
             if !phone.id.is_empty() && !self.is_searching {
                 buttons.push(button(self.t("search_again"), "refresh", "search").id("search"));
@@ -208,7 +209,7 @@ impl ViewData<'_> {
 
     fn conversation_row(&self, message: &Message) -> Node {
         let is_unread = !message.is_read && !message.is_from_user;
-        let (names, time) = (message.names.join(", "), self.clock.arrival_time(message.date));
+        let (names, time) = (message.names.join(", "), self.date_time_format.received_time(message.date));
         let preview: String = message
             .body
             .split_whitespace()
@@ -272,7 +273,7 @@ impl ViewData<'_> {
         }
         let child = Box::new(line(1.0, parts));
         let bubble = Kind::Frame { color: Some(Color::theme(background)), padding: 2.0, child };
-        let time = self.clock.arrival_time(message.date);
+        let time = self.date_time_format.received_time(message.date);
         let sender =
             if message.is_from_user { self.t("you") } else { format!("{}: ", message.names.join(", ")) };
         let parts = vec![bubble.into(), text(&time, TextSize::Tiny, "textFaint")];
@@ -318,7 +319,7 @@ mod tests {
             };
             let view_data = ViewData {
                 texts: &texts,
-                clock: &Clock::default(),
+                date_time_format: &DateTimeFormat::default(),
                 phone: &phone,
                 is_searching: false,
                 page,

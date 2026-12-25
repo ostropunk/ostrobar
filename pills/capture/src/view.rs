@@ -4,7 +4,9 @@
 use crate::recorder::Sound;
 use ostrobar_pill::{
     Texts,
-    parts::{bold_text, button, capitalize, chip, column, glyph, line, send_to_line, small_text, text},
+    parts::{
+        bold_text, button, capitalize, chip, column, glyph, line, send_to_line, small_wrapped_text, text,
+    },
     texts::padded_minutes_and_seconds,
 };
 use ostrobar_protocol::{
@@ -130,7 +132,9 @@ impl ViewData<'_> {
     pub fn card(&self) -> View {
         let mut nodes = Vec::new();
         if self.is_screen_shared && self.recorded_seconds.is_none() {
-            nodes.push(small_text(self.t("the_screen_is_being_recorded_or_2"), "warning").id("shared"));
+            nodes.push(
+                small_wrapped_text(self.t("the_screen_is_being_recorded_or_2"), "warning").id("shared"),
+            );
         }
         nodes.push(self.titled_part("screenshot", self.screenshot_part()));
         nodes.push(self.titled_part("recording", self.recording_part()));
@@ -244,7 +248,7 @@ impl ViewData<'_> {
             chip_row(sound_chips.into()),
             chip_row(countdown_chips.into()),
             line(1.5, vec![Node::from(record_button).id("record").spoken(self.t("record"))]),
-            small_text(capitalize(&self.t("stop_it_with_on_the_pill")), "textFaint"),
+            small_wrapped_text(capitalize(&self.t("stop_it_with_on_the_pill")), "textFaint"),
         ]
     }
 
@@ -261,7 +265,7 @@ impl ViewData<'_> {
                 .push(button(self.texts.t("save_s", &values), "download", "save").id("save").spoken(spoken));
         }
         let description = capitalize(&self.texts.t("the_last_seconds_of_the_screen", &values));
-        vec![line(1.5, buttons), small_text(description, "textFaint")]
+        vec![line(1.5, buttons), small_wrapped_text(description, "textFaint")]
     }
 
     fn stream_part(&self) -> Vec<Node> {
@@ -277,7 +281,7 @@ impl ViewData<'_> {
                 Service::YouTube => ("youtube_studio_go_live_stream_the", "the_stream_key_not_shown"),
                 Service::Other => ("the_whole_address_rtmp_or_rtmps", "the_address_not_shown"),
             };
-            nodes.push(small_text(self.t(help_key), "textSoft"));
+            nodes.push(small_wrapped_text(self.t(help_key), "textSoft"));
             let label = self.t(label).trim().trim_end_matches(':').to_owned();
             let field = Kind::SecretField { label, placeholder: String::new(), action: "address".into() };
             nodes.push(Node::from(field).id("address"));
@@ -298,7 +302,10 @@ impl ViewData<'_> {
             }
             nodes.push(line(1.5, buttons));
             if self.can_stream {
-                nodes.push(small_text(capitalize(&self.t("the_screen_and_the_sound_chosen")), "textFaint"));
+                nodes.push(small_wrapped_text(
+                    capitalize(&self.t("the_screen_and_the_sound_chosen")),
+                    "textFaint",
+                ));
             }
         }
         nodes.extend(self.stream_message_key.map(|message_key| {

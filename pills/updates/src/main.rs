@@ -6,8 +6,8 @@ mod view;
 
 use check::{CheckResult, check_for_updates, find_helper};
 use ostrobar_pill::{
-    Bar, Clock, Program, SentViews, Settings, Start, TerminalWindow, Texts, Work, file, first_settings,
-    launch_in_terminal, load_texts, notice, now, run, text_setting,
+    Bar, DateTimeFormat, Program, SentViews, Settings, Start, TerminalWindow, Texts, Work, file,
+    first_settings, launch_in_terminal, load_texts, notice, now, run, text_setting,
 };
 use ostrobar_protocol::{
     message::{FromPill, Place, Surroundings, ToPill},
@@ -49,7 +49,10 @@ fn main() -> ExitCode {
 }
 
 impl Program for Updates {
-    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+    fn start(
+        bar: &Bar,
+        Start { instances, surroundings, state_folder: folder, waker }: Start,
+    ) -> io::Result<Self> {
         bar.send_hello(&["check", "update", "count"], Vec::new())?;
         let notified_file = folder.join("updates.json");
         Ok(Self {
@@ -186,10 +189,10 @@ impl Updates {
                 self.sent_views.hide(bar, &place)?;
                 continue;
             }
-            let clock = Clock::new(&self.surroundings, settings);
+            let date_time_format = DateTimeFormat::new(&self.surroundings, settings);
             let view_data = ViewData {
                 texts: &self.texts,
-                clock: &clock,
+                date_time_format: &date_time_format,
                 check_result: &self.check_result,
                 is_checking: self.is_checking,
             };

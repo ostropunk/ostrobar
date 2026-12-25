@@ -9,7 +9,7 @@ use crate::{
 use jiff::tz::TimeZone;
 use ostrobar_pill::{
     Texts, Units, Waker, Work,
-    parts::{TextField, button, column, column_aligned, line, row, small_text, text},
+    parts::{TextField, button, column, column_aligned, line, row, small_wrapped_text, text},
     texts::join_filled,
     web,
 };
@@ -342,7 +342,7 @@ impl Setup {
             rows.extend(self.search_results(texts));
             if let Some(town) = &self.chosen_town {
                 let name = text(town.location.name.clone(), TextSize::Title, "text");
-                let name_and_region = vec![name, small_text(town.region.clone(), "textDim")];
+                let name_and_region = vec![name, small_wrapped_text(town.region.clone(), "textDim")];
                 let spoken = join_filled([town.location.name.clone(), town.region.clone()], ", ");
                 rows.push(column_aligned(0.5, Align::Start, name_and_region).id("town").spoken(spoken));
             }
@@ -354,10 +354,10 @@ impl Setup {
             }
             rows.extend(self.trial_line(texts, units, now));
         } else if self.is_saving() {
-            rows.push(small_text(t("saving"), "text").id("saving"));
+            rows.push(small_wrapped_text(t("saving"), "text").id("saving"));
         }
         if let Some(message_key) = self.message_key {
-            rows.push(small_text(t(message_key), "text").id("said").announce());
+            rows.push(small_wrapped_text(t(message_key), "text").id("said").announce());
         }
         let save_button = button(t("save"), "check", "save").id("save");
         let can_save = self.saving_state == SavingState::NotSaving && self.can_save();
@@ -394,12 +394,12 @@ impl Setup {
             edited: Some("contact".into()),
             ..TextField::default()
         };
-        let note = small_text(texts.t("setting.contact.note", &[]), "textFaint");
+        let note = small_wrapped_text(texts.t("setting.contact.note", &[]), "textFaint");
         column(0.5, vec![Node::from(field).id("contact"), note])
     }
 
     fn search_results(&self, texts: &Texts) -> Vec<Node> {
-        let message_line = |key: &str| small_text(texts.t(key, &[]), "textSoft").id("found");
+        let message_line = |key: &str| small_wrapped_text(texts.t(key, &[]), "textSoft").id("found");
         match &self.search_state {
             SearchState::NotStarted if self.chosen_town.is_some() => Vec::new(),
             SearchState::NotStarted => vec![message_line("what_you_type_is_sent")],
@@ -417,7 +417,7 @@ impl Setup {
                 };
                 let rows = towns.iter().enumerate().map(town_row).collect();
                 // Both sources require that they are named.
-                vec![column(0.5, rows), small_text("Open-Meteo  ·  GeoNames", "textFaint")]
+                vec![column(0.5, rows), small_wrapped_text("Open-Meteo  ·  GeoNames", "textFaint")]
             }
         }
     }
@@ -456,7 +456,7 @@ impl Setup {
             WeatherProvider::BuiltIn(_) => t(&format!("setting.provider.option.{id}.note")),
             WeatherProvider::Own(_) => t("setting.provider.own.note"),
         };
-        let note = small_text(note, "textFaint");
+        let note = small_wrapped_text(note, "textFaint");
         column(0.5, vec![drop_down, note])
     }
 
@@ -494,7 +494,7 @@ impl Setup {
                 (texts.t("it_works_now", &[("now", join_filled(parts, ", ").into())]), "text")
             }
         };
-        let message_node = small_text(message, color).id("tried");
+        let message_node = small_wrapped_text(message, color).id("tried");
         Some(if answer.is_some() { message_node.announce() } else { message_node })
     }
 }

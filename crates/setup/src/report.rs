@@ -5,14 +5,14 @@ use crate::{
     packages::{self, NeededPackages},
     run::Run,
 };
-use ostrobar_core::{programs::output_of, setup::Setup};
+use ostrobar_core::{programs::output_of, setup::LoadedSettings};
 use std::{fs, path::Path};
 
 /// The most lines of the log to show. They are the last ones.
 const MAX_LOG_LINES: usize = 40;
 
 pub fn print_report(run: &mut Run) -> Result<(), String> {
-    let setup = Setup::read(run.folders.clone());
+    let loaded_settings = LoadedSettings::read(run.folders.clone());
     let bar_program = run.folders.programs.join("ostrobar").display().to_string();
     let output_of = |command: &[&str]| output_of(command).filter(|output_of| !output_of.is_empty());
     let text_or = |text: String, fallback: &str| if text.is_empty() { fallback.to_owned() } else { text };
@@ -32,8 +32,10 @@ pub fn print_report(run: &mut Run) -> Result<(), String> {
     let missing = packages::missing_packages(needed.keys().map(String::as_str));
 
     let problems = output_of(&[&bar_program, "config", "problems"]).unwrap_or_else(|| {
-        let problem_texts =
-            setup.problems.iter().map(|problem| setup.language.describe_problem_with_place(problem));
+        let problem_texts = loaded_settings
+            .problems
+            .iter()
+            .map(|problem| loaded_settings.language.describe_problem_with_place(problem));
         ["(the bar doesn't answer)".to_owned()]
             .into_iter()
             .chain(problem_texts)
@@ -52,8 +54,8 @@ pub fn print_report(run: &mut Run) -> Result<(), String> {
         version_of(&["pkg-config", "--modversion", "gtk4"]),
         system_name(),
         version_of(&["uname", "-r"]),
-        setup.theme.name,
-        setup.language.code,
+        loaded_settings.theme.name,
+        loaded_settings.language.code,
         text_or(pills_on_bar.into_iter().collect::<Vec<_>>().join(", "), "none"),
         text_or(service_pills.join(", "), "none"),
         text_or(missing.join("\n"), "none"),

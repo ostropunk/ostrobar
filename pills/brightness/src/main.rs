@@ -6,8 +6,8 @@ mod light;
 
 use light::{Light, LightKind, Lights};
 use ostrobar_pill::{
-    Bar, LatestCommandRunner, Program, SentViews, Settings, SharedValues, Start, Texts, Work, first_settings,
-    is_setting_on, load_texts, now, number_setting,
+    Bar, LatestCommandRunner, Program, SentViews, Settings, Start, TemporaryValues, Texts, Work,
+    first_settings, is_not_turned_off, load_texts, now, number_setting,
     parts::{glyph, line, text, view},
     run,
 };
@@ -48,7 +48,7 @@ struct Pill {
     /// Other pills have been told that there is a screen whose brightness they can set.
     is_offered: bool,
     /// The screen's brightness that other pills have set, in percent.
-    shared_values: SharedValues<f64>,
+    temporary_values: TemporaryValues<f64>,
     sent_views: SentViews,
 }
 
@@ -57,7 +57,10 @@ fn main() -> ExitCode {
 }
 
 impl Program for Pill {
-    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+    fn start(
+        bar: &Bar,
+        Start { instances, surroundings, state_folder: folder, waker }: Start,
+    ) -> io::Result<Self> {
         let (shows_indicator, step_percent) = read_settings(&instances);
         let mut pill = Self {
             texts: load_texts(&surroundings),
@@ -72,7 +75,7 @@ impl Program for Pill {
             is_seen: false,
             keyboard_light_until: None,
             is_offered: false,
-            shared_values: SharedValues::read(folder.join("brightness.json")),
+            temporary_values: TemporaryValues::read(folder.join("brightness.json")),
             sent_views: SentViews::default(),
         };
         pill.send_hello(bar)?;
@@ -120,7 +123,7 @@ impl Program for Pill {
                 bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
             }
             ToPill::Withdraw { id, .. } => {
-                if let Some(old_percent) = self.shared_values.withdraw(&id) {
+                if let Some(old_percent) = self.temporary_values.withdraw(&id) {
                     self.change_light(LightKind::Screen, |light| light.set_percent(old_percent));
                 }
             }
@@ -157,7 +160,7 @@ impl Program for Pill {
 /// first entry.
 fn read_settings(instances: &BTreeMap<String, Settings>) -> (BTreeMap<String, bool>, f64) {
     let shows_indicator =
-        instances.iter().map(|(name, settings)| (name.clone(), is_setting_on(settings, "osd")));
+        instances.iter().map(|(name, settings)| (name.clone(), is_not_turned_off(settings, "osd")));
     (shows_indicator.collect(), number_setting(first_settings(instances), "step", 1..=25) as f64)
 }
 
@@ -268,7 +271,7 @@ impl Pill {
             .ok()
             .filter(|percent| parcel.kind == PARCEL_KIND && (1..=100).contains(percent))?;
         let old_percent = self.lights.screen.as_ref().map(Light::percent)?;
-        self.shared_values.set(id, old_percent, percent.into());
+        self.temporary_values.set(id, old_percent, percent.into());
         self.change_light(LightKind::Screen, |light| light.set_percent(percent.into()));
         self.lights.screen.as_ref().map(|light| self.percent_text(light))
     }

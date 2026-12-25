@@ -9,7 +9,7 @@ use jiff::{Timestamp, tz::TimeZone};
 use ostrobar_compositor::Window;
 use ostrobar_core::{
     Object,
-    automations::{self, ActiveAutomation, Conditions, Event, Weather},
+    automations::{self, ActiveAutomation, CurrentState, Event, Weather},
     clock, files, formats,
     problem::TextValue,
     share::hash_key,
@@ -181,7 +181,7 @@ fn night_light_kelvin(automation: &Object) -> Option<u32> {
 
 impl App {
     pub(super) fn start_automations(self: &Rc<Self>) {
-        let path = self.setup.borrow().folders.automations_file();
+        let path = self.loaded_settings.borrow().folders.automations_file();
         self.automations.borrow_mut().applied = read_json(&path).unwrap_or_default();
         self.automations.borrow_mut().is_loaded = true;
         let this = Rc::downgrade(self);
@@ -207,7 +207,7 @@ impl App {
     }
 
     fn all_automations(&self) -> Vec<Object> {
-        enabled_automations(self.setup.borrow().config.all_settings())
+        enabled_automations(self.loaded_settings.borrow().config.all_settings())
     }
 
     pub(super) fn automations_need_windows(&self) -> bool {
@@ -245,7 +245,7 @@ impl App {
         self.apply_automated_night_light(&automation_list, &conditions);
         let after = self.automations.borrow().applied.clone();
         if after != before {
-            let path = self.setup.borrow().folders.automations_file();
+            let path = self.loaded_settings.borrow().folders.automations_file();
             if let Err(e) = files::save(&path, json!(after).to_string()) {
                 log::warn!("{}: can't be written: {e}", path.display());
             }
@@ -314,7 +314,7 @@ impl App {
         }
     }
 
-    fn automation_conditions(&self, automation_list: &[Object]) -> Conditions {
+    fn automation_conditions(&self, automation_list: &[Object]) -> CurrentState {
         let now_ms = Timestamp::now().as_millisecond();
         let modes = self.modes.borrow();
         let mut automations = self.automations.borrow_mut();
@@ -332,7 +332,7 @@ impl App {
             automations.applied.apps =
                 open_app_lists.map(|apps| with_open_time(automations::app_key(&apps))).collect();
         }
-        Conditions {
+        CurrentState {
             time: now_ms,
             time_zone: TimeZone::system(),
             location: automations.location.as_ref().map(|place| (place.lat, place.lon)),
@@ -343,7 +343,7 @@ impl App {
     }
 
     /// Writes the mistakes in the automations to the log, each one once.
-    fn log_mistakes(&self, automation_list: &[Object], conditions: &Conditions) {
+    fn log_mistakes(&self, automation_list: &[Object], conditions: &CurrentState) {
         let mut mistakes = automations::problems(automation_list, conditions);
         for (i, automation) in automation_list.iter().enumerate() {
             if !ACTION_KEYS.iter().any(|key| automation.contains_key(*key)) {
@@ -376,9 +376,9 @@ impl App {
     }
 
     fn until_text(&self, name: &str, current: &ActiveAutomation) -> String {
-        let setup = self.setup.borrow();
-        let time = time_text(current.end, super::shows_12_hour_clock(&setup, None));
-        format!("{name} {}", setup.language.t("until", &[("time", TextValue::from(time.as_str()))]))
+        let loaded_settings = self.loaded_settings.borrow();
+        let time = time_text(current.end, super::shows_12_hour_clock(&loaded_settings, None));
+        format!("{name} {}", loaded_settings.language.t("until", &[("time", TextValue::from(time.as_str()))]))
     }
 
     fn active_effects_text(&self) -> String {
@@ -393,8 +393,8 @@ impl App {
 
     /// Returns what ⚙ shows: whether there are automations, whether they are turned on, and what they do now.
     pub(super) fn automations_as_json(&self) -> Json {
-        let setup = self.setup.borrow();
-        let data = setup.config.all_settings();
+        let loaded_settings = self.loaded_settings.borrow();
+        let data = loaded_settings.config.all_settings();
         let has_automations = data
             .get("automations")
             .and_then(Json::as_array)
@@ -404,7 +404,7 @@ impl App {
 
     /// Sets the theme when an automation's time starts. Nothing happens when it ends: the next automation
     /// says what the theme should be.
-    fn apply_automated_theme(self: &Rc<Self>, automation_list: &[Object], conditions: &Conditions) {
+    fn apply_automated_theme(self: &Rc<Self>, automation_list: &[Object], conditions: &CurrentState) {
         let text_setting =
             |automation: &Object, key: &str| automation.get(key).and_then(Json::as_str).map(str::to_owned);
         let theme_or_variant = |automation: &Object| {
@@ -419,7 +419,7 @@ impl App {
         let wanted_theme = theme_or_variant(automation).unwrap_or_default();
         let name = match text_setting(automation, "theme") {
             Some(theme) => theme,
-            None => self.setup.borrow().language.t(&format!("variant.{wanted_theme}"), &[]),
+            None => self.loaded_settings.borrow().language.t(&format!("variant.{wanted_theme}"), &[]),
         };
         self.add_active_effect(wanted_theme, Some(self.until_text(&name, &current)), &current);
         if self.automations.borrow().applied.theme == current.start_id() {
@@ -427,12 +427,14 @@ impl App {
         }
         let result = match (text_setting(automation, "theme"), text_setting(automation, "variant").as_deref())
         {
-            (Some(theme), _) => {
-                self.change_setup(|setup| setup.choose_theme_for_now(&theme), |_| String::new())
-            }
-            (None, Some(variant @ ("light" | "dark"))) => {
-                self.change_setup(|setup| setup.choose_variant_for_now(variant == "light"), |_| String::new())
-            }
+            (Some(theme), _) => self.change_loaded_settings(
+                |loaded_settings| loaded_settings.choose_theme_for_now(&theme),
+                |_| String::new(),
+            ),
+            (None, Some(variant @ ("light" | "dark"))) => self.change_loaded_settings(
+                |loaded_settings| loaded_settings.choose_variant_for_now(variant == "light"),
+                |_| String::new(),
+            ),
             _ => Err("\"variant\" is \"light\" or \"dark\"".into()),
         };
         if let Err(e) = result {
@@ -443,7 +445,7 @@ impl App {
 
     /// Turns on an automation's mode for as long as it holds. A mode whose own windows are there goes first,
     /// and a mode that the user set by hand stays until the next start or end.
-    fn apply_automated_mode(self: &Rc<Self>, automation_list: &[Object], conditions: &Conditions) {
+    fn apply_automated_mode(self: &Rc<Self>, automation_list: &[Object], conditions: &CurrentState) {
         let mode_of = |automation: &Object| automation.get("mode").and_then(Json::as_str).map(str::to_owned);
         let current = automations::first_active(automation_list, conditions, |automation| {
             mode_of(automation).is_some()
@@ -460,7 +462,7 @@ impl App {
     }
 
     /// Shows an automation's wallpaper instead of the theme's, for as long as it holds.
-    fn apply_automated_wallpaper(self: &Rc<Self>, automation_list: &[Object], conditions: &Conditions) {
+    fn apply_automated_wallpaper(self: &Rc<Self>, automation_list: &[Object], conditions: &CurrentState) {
         let current = automations::first_active(automation_list, conditions, |automation| {
             wallpaper_path(automation).is_some()
         });
@@ -477,7 +479,7 @@ impl App {
 
     /// Sends settings such as do not disturb and the brightness to the pills that take them, and takes them
     /// back when the time ends.
-    fn apply_automated_settings(self: &Rc<Self>, automation_list: &[Object], conditions: &Conditions) {
+    fn apply_automated_settings(self: &Rc<Self>, automation_list: &[Object], conditions: &CurrentState) {
         let settings_of = |automation: &Object| {
             automation.get("set").and_then(Json::as_object).cloned().unwrap_or_default()
         };
@@ -503,7 +505,9 @@ impl App {
             let receivers = self.broker.borrow().receivers_for(SENDER_NAME, &kind);
             if let (Some(current), Some(value), false) = (&current, &value, receivers.is_empty()) {
                 let name = match (kind.as_str(), value.as_str()) {
-                    (DO_NOT_DISTURB, "on") => Some(self.setup.borrow().language.t("do_not_disturb", &[])),
+                    (DO_NOT_DISTURB, "on") => {
+                        Some(self.loaded_settings.borrow().language.t("do_not_disturb", &[]))
+                    }
                     (DO_NOT_DISTURB, _) => None,
                     _ => receivers.first().map(|receiver| format!("{} {value}", receiver.label)),
                 };
@@ -543,7 +547,7 @@ impl App {
 
     /// Starts each automation's program, once for each time the automation starts. It isn't started again
     /// when the bar restarts.
-    fn start_automated_programs(&self, automation_list: &[Object], conditions: &Conditions) {
+    fn start_automated_programs(&self, automation_list: &[Object], conditions: &CurrentState) {
         let command_of =
             |automation: &Object| automation.get("launch").and_then(Json::as_str).map(str::to_owned);
         let mut launches = std::mem::take(&mut self.automations.borrow_mut().applied.launches);
@@ -589,7 +593,7 @@ impl App {
     }
 
     /// Makes the screen warmer with hyprsunset, but not while a window is shown whose colours matter.
-    fn apply_automated_night_light(self: &Rc<Self>, automation_list: &[Object], conditions: &Conditions) {
+    fn apply_automated_night_light(self: &Rc<Self>, automation_list: &[Object], conditions: &CurrentState) {
         let current = automations::first_active(automation_list, conditions, |automation| {
             night_light_kelvin(automation).is_some()
         });
@@ -607,7 +611,7 @@ impl App {
         if let (Some(current), Some(kelvin)) = (&current, kelvin) {
             let paused_text =
                 pause_reason.as_ref().map(|reason| format!(" paused ({reason})")).unwrap_or_default();
-            let translate = |key: &str, values: &[_]| self.setup.borrow().language.t(key, values);
+            let translate = |key: &str, values: &[_]| self.loaded_settings.borrow().language.t(key, values);
             let name = translate("night_light", &[]);
             let user_text = match pause_reason.as_deref() {
                 None => self.until_text(&name, current),
@@ -659,8 +663,8 @@ impl App {
         if self.automations.borrow().night_light.paused_stamp.as_ref() == Some(&stamp) {
             return Some(PAUSED_BY_HAND.into());
         }
-        let setup = self.setup.borrow();
-        let exceptions = setup.config.all_settings().get("nightLightExceptions");
+        let loaded_settings = self.loaded_settings.borrow();
+        let exceptions = loaded_settings.config.all_settings().get("nightLightExceptions");
         let apps = exceptions.and_then(|exceptions| exceptions.get("apps")).and_then(Json::as_array);
         let apps = apps.into_iter().flatten().filter_map(Json::as_str);
         let patterns = modes::compile_patterns("nightLightExceptions", apps);
@@ -696,7 +700,7 @@ impl App {
     }
 
     fn automations_text(self: &Rc<Self>) -> String {
-        let config = self.setup.borrow().config.all_settings().clone();
+        let config = self.loaded_settings.borrow().config.all_settings().clone();
         if config.get("automations").and_then(Json::as_array).is_none_or(Vec::is_empty) {
             return "no automations".into();
         }
@@ -704,7 +708,7 @@ impl App {
             return "off".into();
         }
         self.apply_automations();
-        let is_12_hour = super::shows_12_hour_clock(&self.setup.borrow(), None);
+        let is_12_hour = super::shows_12_hour_clock(&self.loaded_settings.borrow(), None);
         let automations = self.automations.borrow();
         let describe_effect = |ActiveEffect { description, holds, .. }: &ActiveEffect| {
             format!(
@@ -718,10 +722,15 @@ impl App {
             lines.push("no automation now".into());
         }
         let temperature = automations.weather.temperature.map(|celsius| {
-            let setup = self.setup.borrow();
-            let units: Vec<_> =
-                setup.config.all_settings().get("units").and_then(Json::as_object).into_iter().collect();
-            let fahrenheit = formats::is_fahrenheit(&units, &setup.language.locale);
+            let loaded_settings = self.loaded_settings.borrow();
+            let units: Vec<_> = loaded_settings
+                .config
+                .all_settings()
+                .get("units")
+                .and_then(Json::as_object)
+                .into_iter()
+                .collect();
+            let fahrenheit = formats::is_fahrenheit(&units, &loaded_settings.language.locale);
             let degrees = (formats::convert_celsius(celsius, fahrenheit) * 10.0).round() / 10.0;
             format!("{degrees} °{}", if fahrenheit { "F" } else { "C" })
         });

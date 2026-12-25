@@ -8,10 +8,10 @@ use crate::{
 };
 use jiff::{civil::Date, tz::TimeZone};
 use ostrobar_pill::{
-    Clock, SunTimes, Texts, Units,
+    DateTimeFormat, SunTimes, Texts, Units,
     parts::{
         bold_text, button, capitalize, column, column_aligned, glyph, line, line_aligned, pressable,
-        small_text, text,
+        small_wrapped_text, text,
     },
     texts::join_filled,
 };
@@ -40,7 +40,7 @@ pub enum PlaceState<'a> {
 /// Everything that the views depend on.
 pub struct ViewData<'a> {
     pub texts: &'a Texts,
-    pub clock: Clock,
+    pub date_time_format: DateTimeFormat,
     pub units: Units,
     pub place: PlaceState<'a>,
     pub provider: WeatherProvider,
@@ -148,7 +148,7 @@ impl ViewData<'_> {
     /// Returns the credits for the data from the user's own provider. One with a link opens its page.
     fn credit_lines(&self) -> Option<Node> {
         let credit_line = |(i, (credit, link)): (usize, (&str, &str))| {
-            let label = small_text(credit, "textFaint");
+            let label = small_wrapped_text(credit, "textFaint");
             if link.is_empty() { label } else { pressable(label, format!("credit:{i}"), credit) }
         };
         let lines: Vec<_> = self.provider.credits().into_iter().enumerate().map(credit_line).collect();
@@ -235,7 +235,7 @@ impl ViewData<'_> {
     fn sun_line(&self, sun: SunTimes) -> Option<Node> {
         // Where the sun stays up or down all day, there are no times to show.
         let SunTimes::RisesAndSets { rise, set } = sun else { return None };
-        let (rise, set) = (self.clock.time(rise), self.clock.time(set));
+        let (rise, set) = (self.date_time_format.time(rise), self.date_time_format.time(set));
         let values = [("sunrise", rise.as_str().into()), ("sunset", set.as_str().into())];
         let spoken = capitalize(&self.texts.t("sunrise_sunset", &values));
         let parts = [("sunrise", rise), ("sunset", set)].map(|(icon, time)| {
@@ -266,7 +266,7 @@ impl ViewData<'_> {
             let rain = if step.rain > MIN_HOUR_RAIN_MM { step.rain } else { 0.0 };
             let spoken = join_filled(
                 [
-                    self.clock.time(step.at),
+                    self.date_time_format.time(step.at),
                     temperature.clone(),
                     self.weather_text(step.symbol),
                     if rain > 0.0 { self.millimetres_text(rain) } else { String::new() },
@@ -279,7 +279,7 @@ impl ViewData<'_> {
                 ", ",
             );
             let mut parts = vec![
-                text(self.clock.hour(step.at, i == 0), TextSize::Tiny, "textDim"),
+                text(self.date_time_format.hour(step.at, i == 0), TextSize::Tiny, "textDim"),
                 glyph(step.symbol.icon(*is_night), TextSize::Title, step.symbol.color(*is_night)),
                 text(temperature, TextSize::Small, "text"),
             ];
@@ -307,7 +307,7 @@ impl ViewData<'_> {
             let name = match i {
                 0 => self.t("today"),
                 1 => self.t("tomorrow"),
-                _ => capitalize(&self.clock.weekday_and_day(noon_ms(day.date))),
+                _ => capitalize(&self.date_time_format.weekday_and_day(noon_ms(day.date))),
             };
             let [low_text, high_text] = [day.low, day.high].map(|t| self.units.format_temperature(t));
             let rain = if day.rain >= MIN_DAY_RAIN_MM { day.rain } else { 0.0 };
@@ -322,8 +322,11 @@ impl ViewData<'_> {
                 if rain > 0.0 { self.millimetres_text(rain) } else { String::new() },
             ];
             // A screen reader gets the weekday as a whole word.
-            let spoken_day =
-                if i < 2 { name.clone() } else { capitalize(&self.clock.format_date(day.date, "dddd d")) };
+            let spoken_day = if i < 2 {
+                name.clone()
+            } else {
+                capitalize(&self.date_time_format.format_date(day.date, "dddd d"))
+            };
             let spoken = format!("{spoken_day}: {}", join_filled(spoken_parts, ", "));
             let rain_text = if rain > 0.0 {
                 self.texts.t("mm", &[("n", self.texts.format_number(rain, 1).into())])
@@ -419,7 +422,7 @@ mod tests {
         let steps = crate::service::sample_steps().unwrap_or_default();
         let mut view_data = ViewData {
             texts: &texts,
-            clock: Clock::new(&surroundings, &Settings::new()),
+            date_time_format: DateTimeFormat::new(&surroundings, &Settings::new()),
             units: Units::default(),
             place: PlaceState::Named("Stockholm"),
             provider: WeatherProvider::SMHI,

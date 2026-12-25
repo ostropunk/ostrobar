@@ -51,11 +51,11 @@ struct WaitingRequest {
     /// The pill that has to answer.
     receiver_pill: String,
     deadline: Instant,
-    kind: RequestKind,
+    kind: PendingRequest,
 }
 
 #[derive(Debug)]
-enum RequestKind {
+enum PendingRequest {
     Parcel { from: String, request: u64, id: String, to: String, kind: String },
     State { from: String, request: u64 },
     Question { question_number: u64, receiver_id: String },
@@ -83,7 +83,7 @@ struct CachedAnswers {
 #[derive(Debug, PartialEq)]
 pub enum OutsideResult {
     /// It was sent to the only receiver that just shows such things.
-    Shown(OutgoingMessages),
+    SendNow(OutgoingMessages),
     /// The user has to choose one of these receivers.
     Choose(Vec<Receiver>),
     NoReceiver,
@@ -166,7 +166,7 @@ impl Broker {
                 let Some(owner) = self.receivers.get(&to).map(|(owner, _)| owner.clone()) else {
                     return vec![unknown_state(pill)];
                 };
-                let kind = RequestKind::State { from: pill.into(), request };
+                let kind = PendingRequest::State { from: pill.into(), request };
                 match self.add_waiting_request(pill, &owner, now + RECEIPT_TIME_LIMIT, kind) {
                     Some(request) => vec![(owner, ToPill::ParcelState { request, receiver: to, id })],
                     None => vec![unknown_state(pill)],
@@ -176,27 +176,28 @@ impl Broker {
                 self.ask_question(pill, request, &question, &data, now)
             }
             FromPill::Receipt { request, info, why } => {
-                let request_kind = self
-                    .take_answered_request(pill, request, |kind| matches!(kind, RequestKind::Parcel { .. }));
+                let request_kind = self.take_answered_request(pill, request, |kind| {
+                    matches!(kind, PendingRequest::Parcel { .. })
+                });
                 request_kind
                     .map(|request_kind| self.handle_receipt(request_kind, info, why))
                     .unwrap_or_default()
             }
             FromPill::ParcelState { request, state } => {
                 match self
-                    .take_answered_request(pill, request, |kind| matches!(kind, RequestKind::State { .. }))
+                    .take_answered_request(pill, request, |kind| matches!(kind, PendingRequest::State { .. }))
                 {
-                    Some(RequestKind::State { from, request }) => {
+                    Some(PendingRequest::State { from, request }) => {
                         vec![(from, ToPill::State { request, state })]
                     }
                     _ => Vec::new(),
                 }
             }
             FromPill::Answer { request, answer } => {
-                match self
-                    .take_answered_request(pill, request, |kind| matches!(kind, RequestKind::Question { .. }))
-                {
-                    Some(RequestKind::Question { question_number, receiver_id }) => {
+                match self.take_answered_request(pill, request, |kind| {
+                    matches!(kind, PendingRequest::Question { .. })
+                }) {
+                    Some(PendingRequest::Question { question_number, receiver_id }) => {
                         self.handle_answer(question_number, Some((receiver_id, answer)), now)
                     }
                     _ => Vec::new(),
@@ -212,7 +213,7 @@ impl Broker {
         self.receivers.retain(|_, (owner, _)| owner != pill);
         self.cached_answers.clear();
         self.waiting_requests.retain(
-            |_, waiting| !matches!(&waiting.kind, RequestKind::Parcel { from, .. } | RequestKind::State { from, .. } if from == pill),
+            |_, waiting| !matches!(&waiting.kind, PendingRequest::Parcel { from, .. } | PendingRequest::State { from, .. } if from == pill),
         );
         self.open_questions.retain(|_, question| question.from != pill);
         self.fail_requests(|waiting| waiting.receiver_pill == pill, "it stopped", now)
@@ -247,13 +248,13 @@ impl Broker {
             .collect::<Vec<_>>()
         {
             match waiting.kind {
-                kind @ RequestKind::Parcel { .. } => {
+                kind @ PendingRequest::Parcel { .. } => {
                     messages.extend(self.handle_receipt(kind, None, reason.into()))
                 }
-                RequestKind::State { from, request } => {
+                PendingRequest::State { from, request } => {
                     messages.push((from, ToPill::State { request, state: ParcelState::Unknown }));
                 }
-                RequestKind::Question { question_number, .. } => {
+                PendingRequest::Question { question_number, .. } => {
                     messages.extend(self.handle_answer(question_number, None, now))
                 }
             }
@@ -268,11 +269,11 @@ impl Broker {
         sender: &str,
         receiver_pill: &str,
         deadline: Instant,
-        kind: RequestKind,
+        kind: PendingRequest,
     ) -> Option<u64> {
         let sender_of = |waiting: &WaitingRequest| match &waiting.kind {
-            RequestKind::Parcel { from, .. } | RequestKind::State { from, .. } => Some(from.clone()),
-            RequestKind::Question { question_number, .. } => {
+            PendingRequest::Parcel { from, .. } | PendingRequest::State { from, .. } => Some(from.clone()),
+            PendingRequest::Question { question_number, .. } => {
                 self.open_questions.get(question_number).map(|question| question.from.clone())
             }
         };
@@ -297,8 +298,8 @@ impl Broker {
         &mut self,
         pill: &str,
         request: u64,
-        is_right_kind: impl Fn(&RequestKind) -> bool,
-    ) -> Option<RequestKind> {
+        is_right_kind: impl Fn(&PendingRequest) -> bool,
+    ) -> Option<PendingRequest> {
         self.waiting_requests
             .get(&request)
             .filter(|waiting| waiting.receiver_pill == pill && is_right_kind(&waiting.kind))?;
@@ -327,7 +328,7 @@ impl Broker {
             None => format!("{sender}:{}", self.new_id()),
         };
         let kind = parcel.kind.clone();
-        let request_kind = RequestKind::Parcel {
+        let request_kind = PendingRequest::Parcel {
             from: sender.into(),
             request,
             id: id.clone(),
@@ -355,11 +356,11 @@ impl Broker {
 
     fn handle_receipt(
         &mut self,
-        request_kind: RequestKind,
+        request_kind: PendingRequest,
         info: Option<String>,
         reason: String,
     ) -> OutgoingMessages {
-        let RequestKind::Parcel { from, request, id, to, kind } = request_kind else { return Vec::new() };
+        let PendingRequest::Parcel { from, request, id, to, kind } = request_kind else { return Vec::new() };
         let message = match info {
             Some(info) => {
                 if from != OUTSIDE_SENDER {
@@ -399,7 +400,7 @@ impl Broker {
         let mut showing_receivers = receivers.iter().filter(|receiver| receiver.shows);
         match (showing_receivers.next(), showing_receivers.next()) {
             (Some(receiver), None) => {
-                OutsideResult::Shown(self.send_outside_parcel(parcel.clone(), &receiver.id, now))
+                OutsideResult::SendNow(self.send_outside_parcel(parcel.clone(), &receiver.id, now))
             }
             _ if receivers.is_empty() => OutsideResult::NoReceiver,
             _ => OutsideResult::Choose(receivers),
@@ -457,7 +458,7 @@ impl Broker {
         self.open_questions.insert(question_number, open_question);
         let mut messages = Vec::new();
         for (owner, receiver_id) in receivers {
-            let kind = RequestKind::Question { question_number, receiver_id: receiver_id.clone() };
+            let kind = PendingRequest::Question { question_number, receiver_id: receiver_id.clone() };
             match self.add_waiting_request(sender, &owner, now + ANSWER_TIME_LIMIT, kind) {
                 Some(receiver_request) => {
                     let (question, data) = (question.into(), data.clone());

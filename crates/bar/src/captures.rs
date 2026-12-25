@@ -2,7 +2,7 @@
 //! says. The compositor is told which of the bar's layers should not be shown.
 
 use ostrobar_compositor::{Command, Compositor};
-use ostrobar_core::setup::Setup;
+use ostrobar_core::setup::LoadedSettings;
 use serde_json::Value as Json;
 use std::{cell::RefCell, collections::BTreeMap};
 
@@ -25,11 +25,11 @@ impl CaptureRules {
     pub fn update<'a>(
         &self,
         compositor: &dyn Compositor,
-        setup: &Setup,
+        loaded_settings: &LoadedSettings,
         groups: impl Iterator<Item = (&'a str, bool)>,
         is_forgotten: bool,
     ) {
-        let captures = setup.config.all_settings().get("captures");
+        let captures = loaded_settings.config.all_settings().get("captures");
         let is_shown = |key: &str| captures.and_then(|c| c.get(key)) != Some(&Json::Bool(true));
         // The rule for all popups comes before those for single groups, because the last rule that fits a
         // layer is the one that counts.
@@ -48,7 +48,7 @@ impl CaptureRules {
             if sent_rules.get(&layer) == Some(&is_shown) {
                 continue;
             }
-            match compositor.send(Command::SetCaptured(&layer, is_shown)) {
+            match compositor.send(Command::SetLayerCaptured(&layer, is_shown)) {
                 Ok(()) => _ = sent_rules.insert(layer, is_shown),
                 Err(e) => log::warn!("captures may show \"{layer}\" or leave it out wrongly: {e}"),
             }

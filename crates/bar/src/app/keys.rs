@@ -10,7 +10,7 @@ use ostrobar_core::{
     files, folders, keymap,
     keys::{self, CompositorKey, Key, Shortcut},
     problem::Problem,
-    setup::Setup,
+    setup::LoadedSettings,
 };
 use serde_json::{Value as Json, json};
 use std::{
@@ -68,9 +68,13 @@ impl App {
 
     async fn update_shortcuts(self: &Rc<Self>) {
         let (file, program, shortcuts) = {
-            let setup = self.setup.borrow();
-            let program = setup.folders.programs.join("ostrobar");
-            (setup.folders.shortcuts_file(), program, setup.keys.shortcuts(&self.wanted_pill_names()))
+            let loaded_settings = self.loaded_settings.borrow();
+            let program = loaded_settings.folders.programs.join("ostrobar");
+            (
+                loaded_settings.folders.shortcuts_file(),
+                program,
+                loaded_settings.keys.shortcuts(&self.wanted_pill_names()),
+            )
         };
         // A guest bar doesn't give the compositor any keys, because they belong to the desktop's own bar.
         let writes_file = !window::is_guest();
@@ -87,7 +91,7 @@ impl App {
             return;
         }
         self.shortcuts.compositor_keys.replace(Some(compositor_keys));
-        if self.update_problems(&self.setup.borrow()) {
+        if self.update_problems(&self.loaded_settings.borrow()) {
             self.refill_bars();
         }
         self.tell_managers_of_change();
@@ -99,7 +103,7 @@ impl App {
 
     /// Returns a problem for each of the bar's keys that something else uses too, with suggestions of keys
     /// that are free.
-    pub(super) fn key_problems(&self, setup: &Setup) -> Vec<Problem> {
+    pub(super) fn key_problems(&self, loaded_settings: &LoadedSettings) -> Vec<Problem> {
         let compositor_keys = self.shortcuts.compositor_keys.borrow();
         let (other_keys, is_loaded) = compositor_keys
             .as_ref()
@@ -107,17 +111,19 @@ impl App {
                 (keys_elsewhere(&compositor_keys.binds), compositor_keys.missing_line.is_none())
             })
             .unwrap_or_default();
-        let mut problems = setup.keys.find_clashes(&self.wanted_pill_names(), &other_keys, is_loaded);
-        let known_problems: Vec<_> = setup.keys.problems.iter().chain(&problems).cloned().collect();
-        problems.extend(setup.keys.suggest_free_keys(&known_problems, &other_keys));
+        let mut problems =
+            loaded_settings.keys.find_clashes(&self.wanted_pill_names(), &other_keys, is_loaded);
+        let known_problems: Vec<_> = loaded_settings.keys.problems.iter().chain(&problems).cloned().collect();
+        problems.extend(loaded_settings.keys.suggest_free_keys(&known_problems, &other_keys));
         problems
     }
 
     /// Returns all the keys, for the pills that manage the bar.
     pub(super) fn keys_as_json(&self) -> Json {
-        let (setup, compositor_keys) = (self.setup.borrow(), self.shortcuts.compositor_keys.borrow());
+        let (loaded_settings, compositor_keys) =
+            (self.loaded_settings.borrow(), self.shortcuts.compositor_keys.borrow());
         let parts = keymap::describe_parts(
-            &setup,
+            &loaded_settings,
             &self.wanted_pill_names(),
             &self.problems.borrow(),
             compositor_keys.is_some(),
@@ -127,7 +133,7 @@ impl App {
             .map(|compositor_keys| compositor::combine_digits(&compositor_keys.binds))
             .unwrap_or_default();
         let others: Vec<_> = binds.iter().filter(|bind| !bind.is_ours).map(|bind| {
-            let label = bind.command.as_deref().map(|command| keymap::command_name(&setup, command)).unwrap_or_default();
+            let label = bind.command.as_deref().map(|command| keymap::command_name(&loaded_settings, command)).unwrap_or_default();
             json!({ "keys": bind.key_label, "does": bind.action, "label": label, "note": bind.description, "digits": bind.digit_range })
         }).collect();
         let missing_line =
@@ -139,8 +145,8 @@ impl App {
     /// Writes the keys of an action into the user's file.
     pub(super) fn set_keys(self: &Rc<Self>, data: &Json) -> Result<Json, String> {
         let (path, change) = {
-            let setup = self.setup.borrow();
-            (setup.folders.user_keys(), setup.keys.read_change(data)?)
+            let loaded_settings = self.loaded_settings.borrow();
+            (loaded_settings.folders.user_keys(), loaded_settings.keys.read_change(data)?)
         };
         self.change_file(&path, keys::NEW_KEYS_TEXT, |text| {
             ostrobar_core::edit::change_object(text, &change.0, &change.1)
@@ -151,7 +157,7 @@ impl App {
     /// Adds vim's keys to the arrow keys in the user's file, or removes them. This is needed only if that
     /// file sets the arrow keys itself.
     pub(super) fn set_vim_keys(self: &Rc<Self>, is_on: bool) -> Result<(), String> {
-        let path = self.setup.borrow().folders.user_keys();
+        let path = self.loaded_settings.borrow().folders.user_keys();
         let text =
             folders::read_file(&path).map_err(|e| format!("{}: {e}", path.display()))?.unwrap_or_default();
         match keys::with_vim_keys(&text, is_on) {

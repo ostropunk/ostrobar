@@ -257,18 +257,21 @@ pub fn move_into_row(
     } else {
         vec![&src[top_entries[pill_index].value_start..top_entries[pill_index].end]]
     };
-    settings_texts.into_iter().try_fold(without_entry(src, &top_entries, pill_index), |edited_text, text| {
-        let entry_settings = config::read_object(text).ok()?;
-        let new_entry = json!({ name: entry_settings });
-        add_entry_text(
-            &edited_text,
-            defaults,
-            all_settings,
-            row,
-            &new_entry,
-            &format!("{{ {}: {text} }}", Json::from(name)),
-        )
-    })
+    settings_texts.into_iter().try_fold(
+        without_entry_keep_comments(src, &top_entries, pill_index),
+        |edited_text, text| {
+            let entry_settings = config::read_object(text).ok()?;
+            let new_entry = json!({ name: entry_settings });
+            add_entry_text(
+                &edited_text,
+                defaults,
+                all_settings,
+                row,
+                &new_entry,
+                &format!("{{ {}: {text} }}", Json::from(name)),
+            )
+        },
+    )
 }
 
 /// Adds an entry to a row. `text` is the entry as it is written into the file.
@@ -397,7 +400,7 @@ fn cut_entry(src: &str, list_start: usize, name: &str, entry_settings: &Object) 
             if entry_settings.is_empty()
                 && serde_json::from_str::<String>(entry_text).is_ok_and(|pill_name| pill_name == name)
             {
-                return Some((without_entry(src, &list_entries, index), name.into()));
+                return Some((without_entry_keep_comments(src, &list_entries, index), name.into()));
             }
             continue;
         }
@@ -405,7 +408,7 @@ fn cut_entry(src: &str, list_start: usize, name: &str, entry_settings: &Object) 
         let found_settings = entry.get(name).and_then(Json::as_object).filter(|_| entry.len() == 1);
         if let Some(found_settings) = found_settings {
             if layout::settings_of_pill(found_settings) == *entry_settings {
-                return Some((without_entry(src, &list_entries, index), Json::Object(entry)));
+                return Some((without_entry_keep_comments(src, &list_entries, index), Json::Object(entry)));
             }
             continue;
         }
@@ -419,16 +422,16 @@ fn cut_entry(src: &str, list_start: usize, name: &str, entry_settings: &Object) 
             if !read_entries(&remaining_text, box_list.value_start).is_empty() {
                 return Some((remaining_text, removed_entry));
             }
-            let has_other_rows = |(other_index, box_entry): (usize, &Entry)| {
+            let has_other_rows = |(other_index, box_entry): (usize, &JsonMember)| {
                 other_index != box_index
                     && (box_entry.starts_with(src, b'[') || box_entry.starts_with(src, b'{'))
             };
             let is_shared = box_entries.iter().enumerate().any(has_other_rows);
             return Some((
                 if is_shared {
-                    without_entry(src, &box_entries, box_index)
+                    without_entry_keep_comments(src, &box_entries, box_index)
                 } else {
-                    without_entry(src, &list_entries, index)
+                    without_entry_keep_comments(src, &list_entries, index)
                 },
                 removed_entry,
             ));
@@ -438,7 +441,7 @@ fn cut_entry(src: &str, list_start: usize, name: &str, entry_settings: &Object) 
 }
 
 /// Removes one entry, but keeps every comment.
-fn without_entry(src: &str, siblings: &[Entry], index: usize) -> String {
+fn without_entry_keep_comments(src: &str, siblings: &[JsonMember], index: usize) -> String {
     let removed = &siblings[index];
     let (mut start, mut end) = (removed.start, removed.comma.map_or(removed.end, |comma| comma + 1));
     let first_line = line_start(src, start);
@@ -518,7 +521,7 @@ fn set_or_remove(object: &mut Object, key: &str, value: Option<&Json>) {
 pub fn comments(src: &str, key: &str) -> Vec<(String, Vec<String>)> {
     let Some(object_entry) = find_entry(src, &[key]) else { return Vec::new() };
     let comment_text = |line: &str| line.trim().strip_prefix("//").map(|c| c.trim().to_owned());
-    let entry_comments = |entry: Entry| {
+    let entry_comments = |entry: JsonMember| {
         let line_start = src[..entry.start].rfind('\n').map_or(0, |i| i + 1);
         let mut lines: Vec<_> = src[..line_start].lines().rev().map_while(comment_text).collect();
         lines.reverse();
@@ -601,7 +604,7 @@ fn without_key(src: &str, key: &str) -> Option<String> {
         Some(_) if top_entries.len() == 1 => {
             Some(format!("{}{{\n}}{}", &src[..object_start], &src[value_end(src, object_start)..]))
         }
-        Some(index) => Some(without_entry_lines(src, &top_entries, index)),
+        Some(index) => Some(without_entry_and_comment(src, &top_entries, index)),
     }
 }
 
@@ -627,7 +630,7 @@ fn change_entry(src: &str, object_start: usize, name: &str, value: Option<&Json>
         (None, Some(_)) if members.len() == 1 => {
             format!("{}{{}}{}", &src[..object_start], &src[object_end..])
         }
-        (None, Some(index)) => without_entry_lines(src, &members, index),
+        (None, Some(index)) => without_entry_and_comment(src, &members, index),
         (Some(value), Some(index)) => format!(
             "{}{}{}",
             &src[..members[index].value_start],
@@ -670,7 +673,7 @@ fn with_last_item(src: &str, list_start: usize, json: &str) -> String {
 
 /// Removes one entry and a comma. If the entry has its lines for itself, they are removed as a whole,
 /// together with the comment directly above. Otherwise only the entry is removed.
-fn without_entry_lines(src: &str, siblings: &[Entry], index: usize) -> String {
+fn without_entry_and_comment(src: &str, siblings: &[JsonMember], index: usize) -> String {
     let removed = &siblings[index];
     let Some(comma) = removed.comma else {
         let rest_of_line = &src[removed.end..line_end(src, removed.end)];
@@ -702,7 +705,7 @@ fn without_entry_lines(src: &str, siblings: &[Entry], index: usize) -> String {
 // ── finding ──
 
 #[derive(Debug)]
-struct Entry {
+struct JsonMember {
     key: Option<String>,
     /// Where the entry starts, which is at its key in an object.
     start: usize,
@@ -712,7 +715,7 @@ struct Entry {
     comma: Option<usize>,
 }
 
-impl Entry {
+impl JsonMember {
     fn starts_with(&self, src: &str, bracket: u8) -> bool {
         src.as_bytes().get(self.value_start) == Some(&bracket)
     }
@@ -726,7 +729,7 @@ fn object_start(src: &str) -> Option<usize> {
 }
 
 /// Finds a key inside other keys.
-fn find_entry(src: &str, path: &[&str]) -> Option<Entry> {
+fn find_entry(src: &str, path: &[&str]) -> Option<JsonMember> {
     let mut container_start = object_start(src)?;
     let mut found_entry = None;
     for key in path {
@@ -739,7 +742,7 @@ fn find_entry(src: &str, path: &[&str]) -> Option<Entry> {
 }
 
 /// Lists what is in the object or list at `open`.
-fn read_entries(src: &str, container_start: usize) -> Vec<Entry> {
+fn read_entries(src: &str, container_start: usize) -> Vec<JsonMember> {
     let blanked_text = text::blank_out_comments(src, false);
     let bytes = blanked_text.as_bytes();
     let skip_spaces = |mut i: usize| {
@@ -765,7 +768,7 @@ fn read_entries(src: &str, container_start: usize) -> Vec<Entry> {
         let (value_start, end) = (i, find_value_end(bytes, i));
         let after_value = skip_spaces(end);
         let comma = (bytes.get(after_value) == Some(&b',')).then_some(after_value);
-        found_entries.push(Entry { key, start, value_start, end, comma });
+        found_entries.push(JsonMember { key, start, value_start, end, comma });
         // Stop if there is no progress, so that a text that makes no sense can't cause an endless loop.
         let next_start = comma.map_or(after_value, |c| skip_spaces(c + 1));
         if next_start <= start || comma.is_none() {

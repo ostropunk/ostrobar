@@ -11,7 +11,7 @@ use crate::{
 use ostrobar_pill::parts::{TextField, main_button};
 use ostrobar_pill::{
     Texts,
-    parts::{column_aligned, small_text},
+    parts::{column_aligned, small_wrapped_text},
 };
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
@@ -410,7 +410,7 @@ impl Editor {
         let mut color_nodes = vec![
             crate::parts::heading(t("editor_colours")),
             Node::from(dot_line).id("dots"),
-            small_text(readability_text, if readability.is_readable { "textDim" } else { "warning" }),
+            small_wrapped_text(readability_text, if readability.is_readable { "textDim" } else { "warning" }),
             help_text(t("editor_colours_note")),
         ];
         if !self.edited_color.is_empty() && self.edited_color != BASE_COLOR {
@@ -438,7 +438,7 @@ impl Editor {
                 "builtin" => t("editor_why_builtin"),
                 other => other.into(),
             };
-            save_nodes.push(small_text(problem, "error").announce());
+            save_nodes.push(small_wrapped_text(problem, "error").announce());
         }
         page_sections(vec![vec![end_buttons], base_nodes, palette_nodes, color_nodes, save_nodes])
     }
@@ -492,7 +492,8 @@ impl Editor {
         let circle = Shape::Circle { x: 11.0, y: 11.0, radius: 9.0, paint };
         let drawing = Kind::Drawing { width: 22.0, height: 22.0, shapes: vec![circle], areas: Vec::new() };
         let dot_line = line(0.0, vec![Node::from(drawing).spoken("")]);
-        let caption = small_text(label.clone(), if self.edited_color == name { "accent" } else { "textDim" });
+        let caption =
+            small_wrapped_text(label.clone(), if self.edited_color == name { "accent" } else { "textDim" });
         let action = format!("editor:row:{name}");
         let spoken = if is_set { format!("{label}, {}", texts.t("editor_by_hand", &[])) } else { label };
         let child = Box::new(column_aligned(0.5, Align::Center, vec![dot_line, caption]));
@@ -569,7 +570,7 @@ impl Editor {
                         color_patch(&picker_color.hex, (48.0, 24.0), false),
                     ],
                 ),
-                small_text(color_text, "text"),
+                small_wrapped_text(color_text, "text"),
                 line(1.0, vec![set_button, picker_button("cancel", "editor:drop")]),
             ],
         );

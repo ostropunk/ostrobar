@@ -4,10 +4,10 @@
 
 use crate::{
     BarState,
-    parts::{capitalize, column, drop_down, help_text, small_text, toggle},
+    parts::{capitalize, column, drop_down, help_text, small_wrapped_text, toggle},
 };
 use ostrobar_pill::parts::TextField;
-use ostrobar_pill::{Clock, Texts, Units, now};
+use ostrobar_pill::{DateTimeFormat, Texts, Units, now};
 use ostrobar_protocol::{message::Surroundings, node::Node};
 use serde_json::json;
 
@@ -49,13 +49,13 @@ impl Dates {
     }
 
     /// Returns a clock as it would be with this one setting.
-    fn clock_with(&self, key: &str, value: &str) -> Clock {
+    fn clock_with(&self, key: &str, value: &str) -> DateTimeFormat {
         let settings = json!({ "dateTime": { key: value } });
-        Clock::new(&self.language_surroundings, &settings.as_object().cloned().unwrap_or_default())
+        DateTimeFormat::new(&self.language_surroundings, &settings.as_object().cloned().unwrap_or_default())
     }
 
     fn format_date(&self, pattern: &str, time: i64) -> String {
-        self.clock_with("date", pattern).date(time)
+        self.clock_with("date", pattern).date_with_year_at(time)
     }
 
     pub fn dates_page(&self, bar_state: &BarState, texts: &Texts) -> Node {
@@ -102,7 +102,7 @@ impl Dates {
                 ..TextField::default()
             };
             date_nodes.push(Node::from(field).id("pattern"));
-            date_nodes.push(small_text(example.unwrap_or_default(), "textSoft").id("as it looks"));
+            date_nodes.push(small_wrapped_text(example.unwrap_or_default(), "textSoft").id("as it looks"));
         }
 
         let days = [("monday", 1), ("sunday", 0), ("saturday", 6)];

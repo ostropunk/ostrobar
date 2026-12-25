@@ -28,7 +28,7 @@ use gtk4 as gtk;
 use ostrobar_compositor::{self as compositor, Change as CompositorChange, Command, Compositor, LensAction};
 use ostrobar_core::{
     Object,
-    about::{self, ActivePill},
+    about::{self, ActiveEntry},
     card::GrowDirection,
     clock, edit,
     entries::{self, Fix},
@@ -40,7 +40,7 @@ use ostrobar_core::{
     manage::{self, SettingChange},
     pills::{self, Instances},
     problem::{Problem, TextValue},
-    setup::Setup,
+    setup::LoadedSettings,
     share::{Broker, OutgoingMessages, OutsideResult},
     theme::Theme,
 };
@@ -95,7 +95,7 @@ pub struct App {
     app: gtk::Application,
     display: gdk::Display,
     css: gtk::CssProvider,
-    setup: RefCell<Setup>,
+    loaded_settings: RefCell<LoadedSettings>,
     hub: RefCell<PillRunner>,
     /// The bars' windows, by screen and edge.
     windows: RefCell<HashMap<(String, Edge), BarWindow>>,
@@ -154,7 +154,7 @@ pub struct App {
     /// Whether the bar is about to look at the keyring again.
     is_keyring_check_due: Cell<bool>,
     /// Whether the user's files are about to be read again.
-    is_setup_read_due: Cell<bool>,
+    is_settings_read_due: Cell<bool>,
     /// Whether the bars are about to be drawn again in other colours.
     is_recolor_due: Cell<bool>,
     /// When something was last used in a pill's card, by unit. Right after that, the pill may move the bar to
@@ -180,8 +180,9 @@ pub struct App {
 
 /// Returns how long there must be no input before the user counts as away. The setting `"awayAfter"` is in
 /// minutes, and 0 means never.
-fn away_after(setup: &Setup) -> Option<Duration> {
-    let minutes = setup.config.all_settings().get("awayAfter").and_then(Json::as_f64).unwrap_or_default();
+fn away_after(loaded_settings: &LoadedSettings) -> Option<Duration> {
+    let minutes =
+        loaded_settings.config.all_settings().get("awayAfter").and_then(Json::as_f64).unwrap_or_default();
     (minutes > 0.0).then(|| Duration::from_secs_f64(minutes.min(24.0 * 60.0) * 60.0))
 }
 
@@ -226,7 +227,7 @@ impl App {
             app: app.clone(),
             display,
             css,
-            setup: RefCell::new(Setup::read(folders)),
+            loaded_settings: RefCell::new(LoadedSettings::read(folders)),
             hub: RefCell::new(hub),
             windows: RefCell::default(),
             wanted_pills: RefCell::default(),
@@ -258,7 +259,7 @@ impl App {
             keyring_state: Cell::new((0, true)),
             was_keyring_open: Cell::new(false),
             is_keyring_check_due: Cell::new(false),
-            is_setup_read_due: Cell::new(false),
+            is_settings_read_due: Cell::new(false),
             is_recolor_due: Cell::default(),
             card_used_at: RefCell::default(),
             indicator: RefCell::default(),
@@ -294,10 +295,10 @@ impl App {
         this.start_regular_pings();
         this.watch_screens();
         this.broker.borrow_mut().last_receivers =
-            read_json(&this.setup.borrow().folders.last_receivers_file()).unwrap_or_default();
+            read_json(&this.loaded_settings.borrow().folders.last_receivers_file()).unwrap_or_default();
         this.serve_commands();
         this.drop_outdated_choices();
-        this.apply_setup();
+        this.apply_loaded_settings();
         this.start_automations();
         Some(this)
     }
@@ -369,7 +370,7 @@ impl App {
     /// and how the lens looks, again each time it has reloaded its config.
     fn connect_compositor(self: &Rc<Self>) {
         if !window::is_guest() {
-            lens::load_plugins(self.setup.borrow().folders.plugin_script());
+            lens::load_plugins(self.loaded_settings.borrow().folders.plugin_script());
         }
         let (change_sender, change_receiver) = async_channel::unbounded();
         self.lens.start({
@@ -385,7 +386,10 @@ impl App {
                         this.schedule_shortcuts();
                         this.update_captures(true);
                     }
-                    this.lens.send_from_config(&this.setup.borrow(), change == CompositorChange::Reloaded);
+                    this.lens.send_from_config(
+                        &this.loaded_settings.borrow(),
+                        change == CompositorChange::Reloaded,
+                    );
                     let lens = this.current_lens();
                     if this.last_told_lens.replace(lens.clone()) != lens {
                         this.tell_managers_of_change();
@@ -467,23 +471,23 @@ impl App {
     }
 
     /// Updates everything that depends on the user's files. It is called each time they have been read.
-    fn apply_setup(self: &Rc<Self>) {
+    fn apply_loaded_settings(self: &Rc<Self>) {
         {
-            let setup = self.setup.borrow();
-            if let Err(e) = save_last_good_config(&setup) {
+            let loaded_settings = self.loaded_settings.borrow();
+            if let Err(e) = save_last_good_config(&loaded_settings) {
                 log::warn!("the config can't be kept for a start with a broken one: {e}");
             }
-            self.css.load_from_string(&style::css(&setup.theme));
-            self.modes.borrow_mut().read_config(setup.config.all_settings());
+            self.css.load_from_string(&style::css(&loaded_settings.theme));
+            self.modes.borrow_mut().read_config(loaded_settings.config.all_settings());
         }
         self.watch_windows();
         self.schedule_mode_commands();
         self.rebuild_bars();
         self.send_location();
         self.update_captures(false);
-        self.lens.send_from_config(&self.setup.borrow(), false);
+        self.lens.send_from_config(&self.loaded_settings.borrow(), false);
         if let Some(idle) = &self.idle {
-            idle.set_delay(away_after(&self.setup.borrow()));
+            idle.set_delay(away_after(&self.loaded_settings.borrow()));
         }
         self.schedule_automations();
         self.tell_managers_of_change();
@@ -499,22 +503,22 @@ impl App {
     }
 
     /// Watches every file that the bar is made from: those of the user's setup and those of the pills.
-    fn watch_setup_files(self: &Rc<Self>, setup: &Setup) {
+    fn watch_settings_files(self: &Rc<Self>, loaded_settings: &LoadedSettings) {
         let on_change: Rc<dyn Fn()> = Rc::new({
             let this = Rc::downgrade(self);
             move || {
                 if let Some(this) = this.upgrade() {
-                    this.read_setup();
-                    this.apply_setup();
+                    this.read_settings_again();
+                    this.apply_loaded_settings();
                 }
             }
         });
-        let mut files = setup.watched_files();
+        let mut files = loaded_settings.watched_files();
         files.extend(
             self.wanted_pills
                 .borrow()
                 .keys()
-                .flat_map(|p| pills::InstalledPill::possible_files(&setup.folders, p)),
+                .flat_map(|p| pills::InstalledPill::possible_files(&loaded_settings.folders, p)),
         );
         self.setup_watch.borrow_mut().watch(files, &on_change);
     }
@@ -587,9 +591,9 @@ impl App {
     }
 
     /// Returns the bars of a screen, as the config or the current mode has them.
-    fn configured_bars(&self, setup: &Setup, screen: &str) -> Vec<Bar> {
+    fn configured_bars(&self, loaded_settings: &LoadedSettings, screen: &str) -> Vec<Bar> {
         let modes = self.modes.borrow();
-        setup.config.mode_bars(screen, modes.current_settings().and_then(|mode| mode.get("bar")))
+        loaded_settings.config.mode_bars(screen, modes.current_settings().and_then(|mode| mode.get("bar")))
     }
 
     // ── commands from outside ──
@@ -612,7 +616,7 @@ impl App {
             }
             ["config", "problems"] => Ok(self.problems_text()),
             ["config", "open"] => {
-                open_file(self.setup.borrow().config.user_path());
+                open_file(self.loaded_settings.borrow().config.user_path());
                 Ok(String::new())
             }
             ["automations", command @ ("now" | "pause" | "pauseState")] => {
@@ -629,21 +633,22 @@ impl App {
                 Ok(state.into())
             }
             ["lens", command @ ("on" | "off" | "toggle" | "in" | "out")] => self.run_lens_command(command),
-            ["theme", command @ ("get" | "light" | "dark" | "toggle")] => self.change_setup(
-                |setup| match command {
+            ["theme", command @ ("get" | "light" | "dark" | "toggle")] => self.change_loaded_settings(
+                |loaded_settings| match command {
                     "get" => Ok(()),
-                    "toggle" => setup.choose_variant_for_now(!setup.theme.is_light),
-                    variant => setup.choose_variant_for_now(variant == "light"),
+                    "toggle" => loaded_settings.choose_variant_for_now(!loaded_settings.theme.is_light),
+                    variant => loaded_settings.choose_variant_for_now(variant == "light"),
                 },
-                |setup| setup.theme.name.clone(),
+                |loaded_settings| loaded_settings.theme.name.clone(),
             ),
-            ["theme", "set", name] => {
-                self.change_setup(|setup| setup.choose_theme_for_now(name), |setup| setup.theme.name.clone())
-            }
-            ["lang", "get"] => Ok(self.setup.borrow().language.code.clone()),
-            ["lang", "set", code] => self.change_setup(
-                |setup| setup.choose_language_for_now(code),
-                |setup| setup.language.code.clone(),
+            ["theme", "set", name] => self.change_loaded_settings(
+                |loaded_settings| loaded_settings.choose_theme_for_now(name),
+                |loaded_settings| loaded_settings.theme.name.clone(),
+            ),
+            ["lang", "get"] => Ok(self.loaded_settings.borrow().language.code.clone()),
+            ["lang", "set", code] => self.change_loaded_settings(
+                |loaded_settings| loaded_settings.choose_language_for_now(code),
+                |loaded_settings| loaded_settings.language.code.clone(),
             ),
             ["location", ref task_words @ ..] if !task_words.is_empty() => {
                 match KeyringTask::from_words(task_words) {
@@ -673,19 +678,19 @@ impl App {
 
     /// Changes something that holds until the config changes, such as the theme, and saves it for the next
     /// start. Returns what `now` says after the change.
-    fn change_setup(
+    fn change_loaded_settings(
         self: &Rc<Self>,
-        change: impl FnOnce(&mut Setup) -> Result<(), String>,
-        describe: impl FnOnce(&Setup) -> String,
+        change: impl FnOnce(&mut LoadedSettings) -> Result<(), String>,
+        describe: impl FnOnce(&LoadedSettings) -> String,
     ) -> CommandResult {
-        let before = self.setup.borrow().temporary_choices_json();
-        change(&mut self.setup.borrow_mut())?;
-        let after = self.setup.borrow().temporary_choices_json();
+        let before = self.loaded_settings.borrow().temporary_choices_json();
+        change(&mut self.loaded_settings.borrow_mut())?;
+        let after = self.loaded_settings.borrow().temporary_choices_json();
         if after != before {
             self.save_choices();
-            self.apply_setup();
+            self.apply_loaded_settings();
         }
-        Ok(describe(&self.setup.borrow()))
+        Ok(describe(&self.loaded_settings.borrow()))
     }
 
     fn takes_command(&self, pill: &str, command: &str) -> bool {
@@ -747,13 +752,13 @@ impl App {
     }
 
     fn problems_text(&self) -> String {
-        let (problems, setup) = (self.problems.borrow(), self.setup.borrow());
+        let (problems, loaded_settings) = (self.problems.borrow(), self.loaded_settings.borrow());
         if problems.is_empty() {
             "none".into()
         } else {
             problems
                 .iter()
-                .map(|p| setup.language.describe_problem_with_place(p))
+                .map(|p| loaded_settings.language.describe_problem_with_place(p))
                 .collect::<Vec<_>>()
                 .join("\n")
         }
@@ -830,9 +835,9 @@ impl App {
                 bars.iter().for_each(|bar| bar.close_card_for(pill, &place, away));
             }
             FromPill::Tabs { place, tabs } => self.update_tab_ids(pill, place, tabs),
-            FromPill::Wrong { instance, says } => {
+            FromPill::Wrong { instance, problems: says } => {
                 self.reported_problems.borrow_mut().insert((pill.into(), instance), says);
-                if self.update_problems(&self.setup.borrow()) {
+                if self.update_problems(&self.loaded_settings.borrow()) {
                     self.refill_bars();
                 }
             }
@@ -872,7 +877,7 @@ impl App {
         }
         // The list of problems is made again because the pill may have been started again, and because
         // the button that opens a pill's settings is there only while a pill manages the bar.
-        if self.update_problems(&self.setup.borrow()) {
+        if self.update_problems(&self.loaded_settings.borrow()) {
             self.refill_bars();
         }
         for problem in self.broker.borrow_mut().register_receivers(pill, receivers) {
@@ -943,7 +948,7 @@ impl App {
                 let [wants_keys, wants_lens, wants_automations] =
                     ["keys", "lens", automations::SENDER_NAME].map(&mut take_name);
                 let mut answer =
-                    manage::requested_values(&self.setup.borrow(), &self.pills_on_bar(), &names)?;
+                    manage::requested_values(&self.loaded_settings.borrow(), &self.pills_on_bar(), &names)?;
                 if wants_keys {
                     answer["keys"] = self.keys_as_json();
                 }
@@ -960,7 +965,7 @@ impl App {
             }
             "set" => {
                 let SettingChange { key, member, value } =
-                    manage::check_change(&self.setup.borrow(), &self.pills_on_bar(), data)?;
+                    manage::check_change(&self.loaded_settings.borrow(), &self.pills_on_bar(), data)?;
                 self.change_config(|text| match &member {
                     Some(member) => {
                         let new_members =
@@ -974,9 +979,9 @@ impl App {
                 }
                 // A theme or a language that was chosen with a command gives way to the one that is chosen
                 // here.
-                self.setup.borrow_mut().drop_temporary_choice(&key);
+                self.loaded_settings.borrow_mut().drop_temporary_choice(&key);
                 self.save_choices();
-                self.schedule_setup_read();
+                self.schedule_settings_read();
                 Ok(Json::Null)
             }
             "setKeys" => self.set_keys(data),
@@ -991,8 +996,12 @@ impl App {
                     .find(|p| p.pill == text_field("pill") && p.instance == text_field("instance"));
                 let entry = entry.ok_or_else(|| format!("no \"{}\" on the bar", text_field("instance")))?;
                 let value = data.get("value").filter(|v| !v.is_null());
-                let change =
-                    about::setting_changes(&self.setup.borrow().folders, entry, text_field("key"), value)?;
+                let change = about::setting_changes(
+                    &self.loaded_settings.borrow().folders,
+                    entry,
+                    text_field("key"),
+                    value,
+                )?;
                 self.change_entry_settings(&entry.pill, &entry.entry_settings, &change)?;
                 self.remove_unused_secrets(entry, &change);
                 Ok(Json::Null)
@@ -1000,7 +1009,7 @@ impl App {
             "placePill" => self.place_entry(data).map(|()| Json::Null),
             "setService" => {
                 let (services, extras) =
-                    manage::change_service(&self.setup.borrow(), &self.pills_on_bar(), data)?;
+                    manage::change_service(&self.loaded_settings.borrow(), &self.pills_on_bar(), data)?;
                 self.change_config(|text| {
                     let text = edit::set_value(text, "services", services.as_ref())?;
                     if extras.is_empty() { Some(text) } else { edit::change_object(&text, "extras", &extras) }
@@ -1008,11 +1017,11 @@ impl App {
                 Ok(Json::Null)
             }
             "open" if data == "config" || data == "privacy" => {
-                let setup = self.setup.borrow();
+                let loaded_settings = self.loaded_settings.borrow();
                 open_file(&if data == "config" {
-                    setup.config.user_path().into()
+                    loaded_settings.config.user_path().into()
                 } else {
-                    setup.folders.privacy_page()
+                    loaded_settings.folders.privacy_page()
                 });
                 Ok(Json::Null)
             }
@@ -1043,10 +1052,10 @@ impl App {
         };
         let row: Option<Vec<_>> = text_field("row").map(|row| row.split('/').collect());
         let (defaults, config) = {
-            let setup = self.setup.borrow();
+            let loaded_settings = self.loaded_settings.borrow();
             (
-                folders::read_file(&setup.folders.default_config()).ok().flatten(),
-                setup.config.all_settings().clone(),
+                folders::read_file(&loaded_settings.folders.default_config()).ok().flatten(),
+                loaded_settings.config.all_settings().clone(),
             )
         };
         self.change_config(|text| {
@@ -1063,7 +1072,7 @@ impl App {
     }
 
     /// Returns the pills on the bars, with each entry once, and the pills that run only for their services.
-    fn pills_on_bar(&self) -> Vec<ActivePill> {
+    fn pills_on_bar(&self) -> Vec<ActiveEntry> {
         let (wanted_pills, views_by_unit, hub) =
             (self.wanted_pills.borrow(), self.views_by_unit.borrow(), self.hub.borrow());
         let (windows, told_locations, service_pills) =
@@ -1075,7 +1084,7 @@ impl App {
             for (_, window) in windows.iter().filter(|((_, edge), _)| edge.is_side()) {
                 window.bar.for_each_tab(|tab| on_side |= tab.pill == *pill && tab.instance == *instance);
             }
-            ActivePill {
+            ActiveEntry {
                 pill: pill.clone(),
                 instance: instance.clone(),
                 entry_settings: settings.clone(),
@@ -1109,7 +1118,7 @@ impl App {
         let entry = on_bar.iter().find(|p| p.pill == pill && p.instance == instance);
         let entry = entry.ok_or_else(|| format!("no instance \"{instance}\""))?;
         let value = Some(&value).filter(|v| !v.is_null());
-        let change = about::setting_changes(&self.setup.borrow().folders, entry, setting, value)?;
+        let change = about::setting_changes(&self.loaded_settings.borrow().folders, entry, setting, value)?;
         self.change_entry_settings(pill, &entry.entry_settings, &change)?;
         self.remove_unused_secrets(entry, &change);
         Ok(())
@@ -1122,7 +1131,7 @@ impl App {
         entry_settings: &Object,
         change: &Object,
     ) -> Result<(), String> {
-        let defaults = folders::read_file(&self.setup.borrow().folders.default_config());
+        let defaults = folders::read_file(&self.loaded_settings.borrow().folders.default_config());
         let defaults = defaults.ok().flatten().unwrap_or_default();
         self.change_config(|text| edit::change_pill(text, &defaults, pill, Some(entry_settings), change))
     }
@@ -1130,7 +1139,7 @@ impl App {
     /// Changes the user's config. The file is read again first, so nothing that was written in the meantime
     /// is lost.
     fn change_config(self: &Rc<Self>, change: impl FnOnce(&str) -> Option<String>) -> Result<(), String> {
-        let path = self.setup.borrow().config.user_path().to_path_buf();
+        let path = self.loaded_settings.borrow().config.user_path().to_path_buf();
         self.change_file(&path, edit::NEW_CONFIG_TEXT, change)
     }
 
@@ -1152,45 +1161,45 @@ impl App {
         };
         if new_text != text {
             files::save(&path, &new_text).map_err(|e| format!("{}: {e}", path.display()))?;
-            self.schedule_setup_read();
+            self.schedule_settings_read();
         }
         Ok(())
     }
 
     /// Reads the files again. Several calls in a row lead to a single read.
-    fn schedule_setup_read(self: &Rc<Self>) {
-        if self.is_setup_read_due.replace(true) {
+    fn schedule_settings_read(self: &Rc<Self>) {
+        if self.is_settings_read_due.replace(true) {
             return;
         }
         let this = Rc::downgrade(self);
         glib::idle_add_local_once(move || {
             if let Some(this) = this.upgrade() {
-                this.is_setup_read_due.set(false);
-                this.read_setup();
-                this.apply_setup();
+                this.is_settings_read_due.set(false);
+                this.read_settings_again();
+                this.apply_loaded_settings();
             }
         });
     }
 
-    fn read_setup(&self) {
-        self.setup.borrow_mut().reload();
+    fn read_settings_again(&self) {
+        self.loaded_settings.borrow_mut().reload();
         self.drop_outdated_choices();
     }
 
     /// Saves the choices made with a command again if some of them no longer hold. Otherwise an old choice
     /// would come back as soon as the config got its old value back.
     fn drop_outdated_choices(&self) {
-        let path = self.setup.borrow().folders.temporary_choices_file();
+        let path = self.loaded_settings.borrow().folders.temporary_choices_file();
         let saved = folders::read_file(&path).ok().flatten();
-        if saved.is_some_and(|saved| saved != self.setup.borrow().temporary_choices_json()) {
+        if saved.is_some_and(|saved| saved != self.loaded_settings.borrow().temporary_choices_json()) {
             self.save_choices();
         }
     }
 
     fn save_choices(&self) {
-        let setup = self.setup.borrow();
-        let path = setup.folders.temporary_choices_file();
-        if let Err(e) = files::save(&path, setup.temporary_choices_json()) {
+        let loaded_settings = self.loaded_settings.borrow();
+        let path = loaded_settings.folders.temporary_choices_file();
+        if let Err(e) = files::save(&path, loaded_settings.temporary_choices_json()) {
             log::warn!("{}: can't be written: {e}", path.display());
         }
     }
@@ -1222,7 +1231,7 @@ impl App {
 
     /// Saves which receiver each pill last sent each type of thing to. What was sent isn't saved.
     fn save_last_receivers(&self) {
-        let path = self.setup.borrow().folders.last_receivers_file();
+        let path = self.loaded_settings.borrow().folders.last_receivers_file();
         let last_receivers = self.broker.borrow().last_receivers.clone();
         if self.saved_last_receivers.borrow().as_ref() != Some(&last_receivers) {
             if self.saved_last_receivers.borrow().is_some()
@@ -1258,29 +1267,34 @@ impl App {
     /// goes there. Otherwise the user is asked where it should go.
     fn share_from_outside(self: &Rc<Self>, parcel: Parcel) -> CommandResult {
         let outcome = self.broker.borrow_mut().handle_outside_parcel(&parcel, Instant::now());
-        let setup = self.setup.borrow();
+        let loaded_settings = self.loaded_settings.borrow();
         match outcome {
-            OutsideResult::Shown(messages) => {
-                drop(setup);
+            OutsideResult::SendNow(messages) => {
+                drop(loaded_settings);
                 self.send_broker_messages(messages);
                 Ok(String::new())
             }
             OutsideResult::Choose(receivers) => {
                 let (this, parcel_clone) = (Rc::downgrade(self), parcel.clone());
-                self.receiver_question.ask(&parcel, &receivers, &setup.language, move |receiver_id| {
-                    if let Some(this) = this.upgrade() {
-                        let messages = this.broker.borrow_mut().send_outside_parcel(
-                            parcel_clone,
-                            &receiver_id,
-                            Instant::now(),
-                        );
-                        this.send_broker_messages(messages);
-                    }
-                });
+                self.receiver_question.ask(
+                    &parcel,
+                    &receivers,
+                    &loaded_settings.language,
+                    move |receiver_id| {
+                        if let Some(this) = this.upgrade() {
+                            let messages = this.broker.borrow_mut().send_outside_parcel(
+                                parcel_clone,
+                                &receiver_id,
+                                Instant::now(),
+                            );
+                            this.send_broker_messages(messages);
+                        }
+                    },
+                );
                 Ok(String::new())
             }
             OutsideResult::NoReceiver => {
-                Err(escape_text(&setup.language.t("nothing_on_the_bar_takes_this", &[])))
+                Err(escape_text(&loaded_settings.language.t("nothing_on_the_bar_takes_this", &[])))
             }
             OutsideResult::Refused(why) => Err(why.into()),
         }
@@ -1318,12 +1332,13 @@ impl App {
         if !edges.is_empty() && !state.is_covered(screen) {
             return;
         }
-        let setup = self.setup.borrow();
-        let duration = card_time(&setup, "indicator");
+        let loaded_settings = self.loaded_settings.borrow();
+        let duration = card_time(&loaded_settings, "indicator");
         let mut indicator = self.indicator.borrow_mut();
         if !indicator.as_mut().is_some_and(|indicator| indicator.update_level(&monitor, node)) {
             let is_at_bottom = edges.contains(&Edge::Bottom) && !edges.contains(&Edge::Top);
-            let theme_and_formats = (Rc::new(setup.theme.clone()), text_formats(&setup, None));
+            let theme_and_formats =
+                (Rc::new(loaded_settings.theme.clone()), text_formats(&loaded_settings, None));
             *indicator = Some(Indicator::new(&self.app, &monitor, is_at_bottom, theme_and_formats, node));
         }
         let this = Rc::downgrade(self);
@@ -1344,7 +1359,7 @@ impl App {
         let choices = popups
             .iter()
             .filter_map(|((_, _, group), popup_group)| Some((group.as_str(), popup_group.is_captured?)));
-        self.captures.update(compositor.as_ref(), &self.setup.borrow(), choices, is_forgotten);
+        self.captures.update(compositor.as_ref(), &self.loaded_settings.borrow(), choices, is_forgotten);
     }
 
     /// Returns the lens as it is now, or None if there is none.
@@ -1376,7 +1391,7 @@ impl App {
             let monitors = self.monitors();
             let focused_monitor = monitors.iter().find(|m| m.connector().map(String::from) == focused_screen);
             if let Some(monitor) = focused_monitor.or(monitors.first()) {
-                let theme = &self.setup.borrow().theme;
+                let theme = &self.loaded_settings.borrow().theme;
                 *large_text = Some((pill.into(), LargeText::new(&self.app, monitor, theme, text)));
             }
         }
@@ -1392,7 +1407,7 @@ impl App {
     /// Shows each group of popups in its place. The groups that belong at a tab wait while a card is open on
     /// that screen.
     fn update_popups(self: &Rc<Self>) {
-        let setup = self.setup.borrow();
+        let loaded_settings = self.loaded_settings.borrow();
         for ((unit, _, group), popup_group) in self.popups.borrow_mut().iter_mut() {
             let monitors = self.monitors();
             let monitor_named =
@@ -1433,7 +1448,8 @@ impl App {
                         this.hub.borrow().send(&unit_clone, message);
                     }
                 };
-                let theme_and_formats = (Rc::new(setup.theme.clone()), text_formats(&setup, None));
+                let theme_and_formats =
+                    (Rc::new(loaded_settings.theme.clone()), text_formats(&loaded_settings, None));
                 Popups::new(
                     &self.app,
                     monitor,
@@ -1518,15 +1534,15 @@ impl App {
     /// the pills report themselves. Problems that are new are also written to the log.
     ///
     /// Returns whether the list has changed.
-    fn update_problems(&self, setup: &Setup) -> bool {
+    fn update_problems(&self, loaded_settings: &LoadedSettings) -> bool {
         // A pill may have reported a problem with an entry that is gone by now.
         let has_instance = |(pill, instance): &(String, String)| {
             self.wanted_pills.borrow().get(pill).is_some_and(|instances| instances.contains_key(instance))
         };
         self.reported_problems.borrow_mut().retain(|pill_and_instance, _| has_instance(pill_and_instance));
-        let mut problems = entries::problems(setup);
-        problems.extend(self.key_problems(setup));
-        let file = setup.config.user_path();
+        let mut problems = entries::problems(loaded_settings);
+        problems.extend(self.key_problems(loaded_settings));
+        let file = loaded_settings.config.user_path();
         let is_managed = !self.managers.borrow().is_empty();
         for ((pill, instance), texts) in &*self.reported_problems.borrow() {
             problems.extend(texts.iter().map(|text| {
@@ -1541,13 +1557,13 @@ impl App {
             }));
         }
         problems.extend(self.hub.borrow().missing().iter().map(|(pill, reason)| {
-            reason.to_problem(pill, pills::package_name(&setup.folders, pill), file.to_path_buf())
+            reason.to_problem(pill, pills::package_name(&loaded_settings.folders, pill), file.to_path_buf())
         }));
         let old_problems = self.problems.replace(problems);
         let new_problems = self.problems.borrow();
         for new_problem in new_problems.iter().filter(|new| !old_problems.iter().any(|old| old.is_same(new)))
         {
-            log::warn!("{}", setup.language.describe_problem_with_place(new_problem));
+            log::warn!("{}", loaded_settings.language.describe_problem_with_place(new_problem));
         }
         *new_problems != old_problems
     }
@@ -1569,7 +1585,7 @@ impl App {
                 if let TabEvent::Key(key, focused_id) = event {
                     let hub = self.hub.borrow();
                     if let Some(action) =
-                        self.setup.borrow().keys.pill_action(pill, hub.default_keys(pill), &key)
+                        self.loaded_settings.borrow().keys.pill_action(pill, hub.default_keys(pill), &key)
                     {
                         hub.send(&unit, ToPill::Key { place, action, at: focused_id });
                     }
@@ -1605,23 +1621,23 @@ impl App {
         }
     }
 
-    fn current_surroundings(&self, setup: &Setup) -> Surroundings {
+    fn current_surroundings(&self, loaded_settings: &LoadedSettings) -> Surroundings {
         let modes = self.modes.borrow();
         let current_mode = modes.current_name().zip(modes.current_settings());
         let mode = current_mode.map(|(name, settings)| BarMode { name: name.into(), says: settings.clone() });
-        let screen_reader = self.has_screen_reader.get() || setup.config.is_on("screenReader");
-        Surroundings { mode, screen_reader, ..setup_surroundings(setup) }
+        let screen_reader = self.has_screen_reader.get() || loaded_settings.config.is_on("screenReader");
+        Surroundings { mode, screen_reader, ..surroundings_from_settings(loaded_settings) }
     }
 
     /// Tells the pills about their surroundings when nothing else has changed, so the bars stay as they are.
     fn tell_surroundings(&self) {
-        let setup = self.setup.borrow();
+        let loaded_settings = self.loaded_settings.borrow();
         let (wanted_pills, service_pills) = (self.wanted_pills.borrow(), self.service_pills.borrow());
         self.hub.borrow_mut().update_pills(
             &wanted_pills,
             &service_pills,
-            &self.current_surroundings(&setup),
-            &setup.keys,
+            &self.current_surroundings(&loaded_settings),
+            &loaded_settings.keys,
         );
     }
 
@@ -1640,22 +1656,22 @@ impl App {
 
     /// Builds the bars of every screen again from the current config.
     fn rebuild_bars(self: &Rc<Self>) {
-        let setup = self.setup.borrow();
+        let loaded_settings = self.loaded_settings.borrow();
         let screens: Vec<_> = self
             .monitors()
             .into_iter()
             .filter_map(|m| Some((m.connector()?.to_string(), m)))
-            .map(|(name, monitor)| (self.configured_bars(&setup, &name), name, monitor))
+            .map(|(name, monitor)| (self.configured_bars(&loaded_settings, &name), name, monitor))
             .collect();
 
         self.close_unneeded_windows(&screens);
         let mut wanted_pills = pills::instances_on_bars(screens.iter().flat_map(|(bars, ..)| bars));
-        let service_pills = pills::add_service_pills(&mut wanted_pills, &setup.config.services());
+        let service_pills = pills::add_service_pills(&mut wanted_pills, &loaded_settings.config.services());
         self.hub.borrow_mut().update_pills(
             &wanted_pills,
             &service_pills,
-            &self.current_surroundings(&setup),
-            &setup.keys,
+            &self.current_surroundings(&loaded_settings),
+            &loaded_settings.keys,
         );
         let leaving_pills = self.hub.borrow().ending_run_numbers();
         if !leaving_pills.is_empty() {
@@ -1673,26 +1689,26 @@ impl App {
         });
         self.wanted_pills.replace(wanted_pills);
         self.service_pills.replace(service_pills);
-        self.broker.borrow_mut().set_enabled_receivers(setup.config.all_settings().get("extras"));
+        self.broker.borrow_mut().set_enabled_receivers(loaded_settings.config.all_settings().get("extras"));
         // Forget the pills that were taken off the bar.
         let known_pills: Vec<_> = self.pill_commands.borrow().keys().cloned().collect();
         known_pills
             .iter()
             .filter(|pill| !self.hub.borrow().has_unit(pill))
             .for_each(|pill| self.forget_pill(pill));
-        self.update_problems(&setup);
-        self.watch_setup_files(&setup);
+        self.update_problems(&loaded_settings);
+        self.watch_settings_files(&loaded_settings);
 
-        let theme = Rc::new(setup.theme.clone());
-        let keys = Rc::new(setup.keys.clone());
+        let theme = Rc::new(loaded_settings.theme.clone());
+        let keys = Rc::new(loaded_settings.keys.clone());
         let modes = self.modes.borrow();
         // A mode that has a bar of its own also has its own `"giveWay"`.
         let settings = modes
             .current_settings()
             .filter(|mode| mode.contains_key("bar"))
-            .unwrap_or(setup.config.all_settings());
+            .unwrap_or(loaded_settings.config.all_settings());
         let give_way_steps = read_give_way_steps(settings);
-        let timings = card_timings(&setup);
+        let timings = card_timings(&loaded_settings);
         for (bars, name, monitor) in &screens {
             for (i, bar) in bars.iter().enumerate() {
                 let mut windows = self.windows.borrow_mut();
@@ -1713,15 +1729,15 @@ impl App {
                 let screen_area = monitor.geometry();
                 let bar_settings = BarSettings {
                     theme: theme.clone(),
-                    peeks_on_hover: setup.config.is_on("hoverPeek"),
+                    peeks_on_hover: loaded_settings.config.is_on("hoverPeek"),
                     timings,
                     screen_size: (screen_area.width(), screen_area.height()),
                     screen_name: name.clone(),
                     keys: keys.clone(),
-                    peeks_on_focus: setup.config.is_on("keyboardPeek"),
-                    start_tab: setup.config.text_setting("keyboardStart").into(),
+                    peeks_on_focus: loaded_settings.config.is_on("keyboardPeek"),
+                    start_tab: loaded_settings.config.text_setting("keyboardStart").into(),
                     space_saving_order: give_way_steps.clone(),
-                    allows_second_row: setup.config.text_setting("overflow") != "scroll",
+                    allows_second_row: loaded_settings.config.text_setting("overflow") != "scroll",
                 };
                 window.bar.set_boxes(rows, bar_settings, thickness);
                 window.window.present();
@@ -1751,8 +1767,12 @@ impl App {
     }
 
     fn pill_rows(self: &Rc<Self>, screen: &str, bar: &Bar, theme: &Rc<Theme>) -> [Vec<TabBox>; 3] {
-        let (hub, wanted_pills, setup, views_by_unit) =
-            (self.hub.borrow(), self.wanted_pills.borrow(), self.setup.borrow(), self.views_by_unit.borrow());
+        let (hub, wanted_pills, setup, views_by_unit) = (
+            self.hub.borrow(),
+            self.wanted_pills.borrow(),
+            self.loaded_settings.borrow(),
+            self.views_by_unit.borrow(),
+        );
         let make_box = |pill_box: &PillBox| {
             let tabs = pill_box.pills.iter().flat_map(|pill| {
                 let look = tab_look(bar, theme, hub.shows_side_text(&pill.name, &pill.settings));
@@ -1820,12 +1840,12 @@ impl App {
         let mut rows = self.pill_rows(screen, bar, theme);
         // The ⚠ box is on every screen, first in the end row of its first bar.
         if is_first_bar && !self.problems.borrow().is_empty() {
-            rows[2].insert(0, self.problems_box(bar, theme, &self.setup.borrow()));
+            rows[2].insert(0, self.problems_box(bar, theme, &self.loaded_settings.borrow()));
         }
         // The start row and the end row each get a ⋯ tab, at the end nearest to the centre.
-        let setup = self.setup.borrow();
-        rows[0].push(more_box(bar, theme, &setup));
-        rows[2].insert(0, more_box(bar, theme, &setup));
+        let loaded_settings = self.loaded_settings.borrow();
+        rows[0].push(more_box(bar, theme, &loaded_settings));
+        rows[2].insert(0, more_box(bar, theme, &loaded_settings));
         rows
     }
 
@@ -1835,7 +1855,7 @@ impl App {
         let windows: Vec<_> =
             self.windows.borrow().iter().map(|((s, e), w)| (s.clone(), *e, w.bar.clone())).collect();
         for (screen, edge, screen_bar) in windows {
-            let bars = self.configured_bars(&self.setup.borrow(), &screen);
+            let bars = self.configured_bars(&self.loaded_settings.borrow(), &screen);
             let Some((i, bar)) = bars.iter().enumerate().find(|(_, b)| b.edge == edge) else { continue };
             let Some((bar_settings, thickness)) = screen_bar.settings_and_thickness() else { continue };
             let rows = self.bar_rows(&screen, i == 0, bar, &bar_settings.theme);
@@ -1853,8 +1873,9 @@ impl App {
             }
             return;
         }
-        let config = self.setup.borrow().config.all_settings().clone();
-        let defaults = folders::read_file(&self.setup.borrow().folders.default_config()).ok().flatten();
+        let config = self.loaded_settings.borrow().config.all_settings().clone();
+        let defaults =
+            folders::read_file(&self.loaded_settings.borrow().folders.default_config()).ok().flatten();
         let result = self.change_config(|text| fix.apply(text, &defaults.unwrap_or_default(), &config));
         if let Err(problem) = result {
             log::warn!("it can't be put right: {problem}");
@@ -1862,9 +1883,14 @@ impl App {
     }
 
     /// Makes the ⚠ box, with a card that lists the problems.
-    fn problems_box(self: &Rc<Self>, bar: &Bar, theme: &Rc<Theme>, setup: &Setup) -> TabBox {
+    fn problems_box(
+        self: &Rc<Self>,
+        bar: &Bar,
+        theme: &Rc<Theme>,
+        loaded_settings: &LoadedSettings,
+    ) -> TabBox {
         let problems = self.problems.borrow();
-        let file = setup.config.user_path().to_path_buf();
+        let file = loaded_settings.config.user_path().to_path_buf();
         let fixes: Vec<_> = problems.iter().flat_map(|problem| problem.fixes.clone()).collect();
         let this = Rc::downgrade(self);
         let tab = Tab::new(PROBLEMS_TAB, PROBLEMS_TAB, false, tab_look(bar, theme, true), move |event| {
@@ -1877,10 +1903,14 @@ impl App {
                 _ => open_file(&file),
             }
         });
-        tab.set_cards(Cards { peek: Some(own::problems_card(&problems, setup)), ..Cards::default() });
-        let problem_texts: Vec<_> = problems.iter().map(|p| setup.language.describe_problem(p)).collect();
+        tab.set_cards(Cards {
+            peek: Some(own::problems_card(&problems, loaded_settings)),
+            ..Cards::default()
+        });
+        let problem_texts: Vec<_> =
+            problems.iter().map(|p| loaded_settings.language.describe_problem(p)).collect();
         let spoken_text =
-            format!("{}: {}", setup.language.t("config_problems", &[]), problem_texts.join(". "));
+            format!("{}: {}", loaded_settings.language.t("config_problems", &[]), problem_texts.join(". "));
         tab.show_problems(problems.len(), &spoken_text);
         TabBox {
             name: PROBLEMS_TAB.into(),
@@ -1899,7 +1929,7 @@ impl App {
             // The pill can't be run. The ⚠ box says why.
             return tab.show_view(None, None);
         };
-        let (views_by_unit, setup) = (self.views_by_unit.borrow(), self.setup.borrow());
+        let (views_by_unit, loaded_settings) = (self.views_by_unit.borrow(), self.loaded_settings.borrow());
         let views = views_by_unit.get(unit);
         let find_view = |part: Part| {
             let view_on = |screen: Option<&str>| {
@@ -1925,14 +1955,14 @@ impl App {
         };
         let name = view.map(|v| v.name.as_str()).filter(|n| !n.is_empty()).unwrap_or(&tab.pill);
         let translate = |key: &str, placeholder: &'static str| {
-            setup.language.t(key, &[(placeholder, TextValue::from(name))])
+            loaded_settings.language.t(key, &[(placeholder, TextValue::from(name))])
         };
         match state {
             PillState::WaitingToRestart | PillState::Stopped => {
                 let stopped_text = translate("stopped", "type");
                 tab.show_not_running(&stopped_text);
                 cards = Cards {
-                    peek: Some(own::stopped_card(&stopped_text, &hub.error_lines(unit), &setup)),
+                    peek: Some(own::stopped_card(&stopped_text, &hub.error_lines(unit), &loaded_settings)),
                     ..Cards::default()
                 };
             }
@@ -1941,7 +1971,7 @@ impl App {
             PillState::Running | PillState::Finished => match views.and_then(|v| v.refusal.as_deref()) {
                 Some(refusal) if view.is_none() => {
                     let values = [("pill", TextValue::from(name)), ("error", TextValue::from(refusal))];
-                    tab.show_not_running(&setup.language.t("problem.pill_not_made", &values));
+                    tab.show_not_running(&loaded_settings.language.t("problem.pill_not_made", &values));
                 }
                 _ => tab.show_view(view, None),
             },
@@ -2031,9 +2061,9 @@ impl App {
     }
 }
 
-fn more_box(bar: &Bar, theme: &Rc<Theme>, setup: &Setup) -> TabBox {
+fn more_box(bar: &Bar, theme: &Rc<Theme>, loaded_settings: &LoadedSettings) -> TabBox {
     let tab = Tab::new(MORE_PILL, MORE_PILL, false, tab_look(bar, theme, true), |_| {});
-    tab.show_more_button(&setup.language.t("more", &[]));
+    tab.show_more_button(&loaded_settings.language.t("more", &[]));
     TabBox {
         name: MORE_PILL.into(),
         stays_on_bar: true,
@@ -2053,18 +2083,18 @@ fn read_give_way_steps(settings: &Object) -> Vec<String> {
     steps
 }
 
-fn card_timings(setup: &Setup) -> CardTimings {
+fn card_timings(loaded_settings: &LoadedSettings) -> CardTimings {
     CardTimings {
-        open_delay: card_time(setup, "opens"),
-        close_delay: card_time(setup, "closes"),
-        fade_in: card_time(setup, "fadeIn"),
-        fade_out: card_time(setup, "fadeOut"),
+        open_delay: card_time(loaded_settings, "opens"),
+        close_delay: card_time(loaded_settings, "closes"),
+        fade_in: card_time(loaded_settings, "fadeIn"),
+        fade_out: card_time(loaded_settings, "fadeOut"),
     }
 }
 
 /// Returns one of the `"cardTimes"` in the config, which are in milliseconds.
-fn card_time(setup: &Setup, key: &str) -> Duration {
-    let ms = setup.config.get("cardTimes", key).and_then(Json::as_f64).unwrap_or_default();
+fn card_time(loaded_settings: &LoadedSettings, key: &str) -> Duration {
+    let ms = loaded_settings.config.get("cardTimes", key).and_then(Json::as_f64).unwrap_or_default();
     Duration::from_millis(ms.clamp(0.0, 10_000.0) as u64)
 }
 
@@ -2104,33 +2134,36 @@ fn open_file(file: &Path) {
 }
 
 /// Returns how a pill's cards write times and percentages. `own` is the pill's `"dateTime"` setting.
-fn text_formats(setup: &Setup, date_time: Option<&Json>) -> FormatSettings {
-    let percent = setup.language.t("percent", &[("n", "{n}".into())]);
-    FormatSettings { is_12_hour: shows_12_hour_clock(setup, date_time), percent_pattern: percent.into() }
+fn text_formats(loaded_settings: &LoadedSettings, date_time: Option<&Json>) -> FormatSettings {
+    let percent = loaded_settings.language.t("percent", &[("n", "{n}".into())]);
+    FormatSettings {
+        is_12_hour: shows_12_hour_clock(loaded_settings, date_time),
+        percent_pattern: percent.into(),
+    }
 }
 
 /// Whether a pill shows times with a 12-hour clock. The pill's own `"dateTime"` goes first, then the one in
 /// the config, then what is usual in the language.
-fn shows_12_hour_clock(setup: &Setup, pill_date_time: Option<&Json>) -> bool {
-    let date_time_settings = [pill_date_time, setup.config.all_settings().get("dateTime")];
+fn shows_12_hour_clock(loaded_settings: &LoadedSettings, pill_date_time: Option<&Json>) -> bool {
+    let date_time_settings = [pill_date_time, loaded_settings.config.all_settings().get("dateTime")];
     let settings: Vec<_> = date_time_settings.into_iter().flatten().filter_map(Json::as_object).collect();
-    clock::is_twelve_hour(&settings, &setup.language.locale)
+    clock::is_twelve_hour(&settings, &loaded_settings.language.locale)
 }
 
 /// Returns what every pill is told about the setup.
-fn setup_surroundings(setup: &Setup) -> Surroundings {
+fn surroundings_from_settings(loaded_settings: &LoadedSettings) -> Surroundings {
     let config_object = |key: &str| -> Vec<_> {
-        setup.config.all_settings().get(key).and_then(Json::as_object).into_iter().collect()
+        loaded_settings.config.all_settings().get(key).and_then(Json::as_object).into_iter().collect()
     };
     Surroundings {
-        language: setup.language.code.clone(),
-        locale: setup.language.locale.clone(),
-        date_time: formats::complete_date_time(&config_object("dateTime"), &setup.language.locale),
-        units: formats::complete_units(&config_object("units"), &setup.language.locale),
-        theme: setup.theme.name.clone(),
-        light: setup.theme.is_light,
-        reduce_motion: setup.theme.reduce_motion,
-        colors: setup.theme.colors_as_hex(),
+        language: loaded_settings.language.code.clone(),
+        locale: loaded_settings.language.locale.clone(),
+        date_time: formats::complete_date_time(&config_object("dateTime"), &loaded_settings.language.locale),
+        units: formats::complete_units(&config_object("units"), &loaded_settings.language.locale),
+        theme: loaded_settings.theme.name.clone(),
+        light: loaded_settings.theme.is_light,
+        reduce_motion: loaded_settings.theme.reduce_motion,
+        colors: loaded_settings.theme.colors_as_hex(),
         // Each pill gets its own keys later.
         keys: BTreeMap::new(),
         service: false,
@@ -2140,9 +2173,9 @@ fn setup_surroundings(setup: &Setup) -> Surroundings {
 }
 
 /// Saves a copy of the user's config if it works, for a start when the config is broken.
-fn save_last_good_config(setup: &Setup) -> io::Result<()> {
-    let Some(text) = setup.config_to_save() else { return Ok(()) };
-    files::save(&setup.folders.last_good_config(), text)
+fn save_last_good_config(loaded_settings: &LoadedSettings) -> io::Result<()> {
+    let Some(text) = loaded_settings.config_to_save() else { return Ok(()) };
+    files::save(&loaded_settings.folders.last_good_config(), text)
 }
 
 /// Reads one of the bar's own files. Returns None if it is missing or can't be read as JSON.

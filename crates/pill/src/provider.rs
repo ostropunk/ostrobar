@@ -39,13 +39,16 @@ pub struct Provider {
 #[derive(Debug, PartialEq, Eq)]
 pub enum ProviderError {
     Failed(String),
-    /// The program's own words, and whether the place is outside the area that it covers.
-    Refused(String, bool),
+    /// The reason is in the program's own words. `is_outside_area` means that it doesn't cover the place.
+    Refused {
+        reason: String,
+        is_outside_area: bool,
+    },
 }
 
 impl fmt::Display for ProviderError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let (Self::Failed(reason) | Self::Refused(reason, _)) = self;
+        let (Self::Failed(reason) | Self::Refused { reason, .. }) = self;
         f.write_str(reason)
     }
 }
@@ -156,7 +159,10 @@ impl Provider {
         match answer.get("error") {
             Some(reason) => {
                 let reason_text = reason.as_str().map_or_else(|| reason.to_string(), Into::into);
-                Err(ProviderError::Refused(reason_text, answer["outside"] == Json::Bool(true)))
+                Err(ProviderError::Refused {
+                    reason: reason_text,
+                    is_outside_area: answer["outside"] == Json::Bool(true),
+                })
             }
             None => Ok(answer),
         }
@@ -281,7 +287,7 @@ mod tests {
         assert_eq!(ask("cat"), Ok(json!({ "api": 1, "ask": "sky", "lat": 1.5 })));
         assert_eq!(ask("echo '{}'; exit 3"), Ok(json!({})), "what it said counts");
         let refused = ask(r#"echo '{"error": "far away", "outside": true}'"#);
-        assert_eq!(refused, Err(ProviderError::Refused("far away".into(), true)));
+        assert_eq!(refused, Err(ProviderError::Refused { reason: "far away".into(), is_outside_area: true }));
     }
 
     #[test]

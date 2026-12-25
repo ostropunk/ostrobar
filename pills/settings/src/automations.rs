@@ -6,11 +6,11 @@ use crate::{
     pages::{automations_switch, group_by_scheme, variant_id},
     parts::{
         bold_accent, button, capitalize, chip, column, drop_down, field, heading, help_text, line,
-        small_text, toggle,
+        small_wrapped_text, toggle,
     },
 };
 use jiff::civil::Date;
-use ostrobar_pill::{Clock, Texts};
+use ostrobar_pill::{DateTimeFormat, Texts};
 use ostrobar_protocol::{
     look::Align,
     node::{Kind, Node},
@@ -527,12 +527,12 @@ fn closest_variant(bar_state: &BarState, scheme: &str, is_light: bool) -> String
 struct Form<'a> {
     bar_state: &'a BarState,
     texts: &'a Texts,
-    clock: &'a Clock,
+    date_time_format: &'a DateTimeFormat,
     draft: &'a Draft,
 }
 
-pub fn page(bar_state: &BarState, texts: &Texts, clock: &Clock, draft: &Draft) -> Node {
-    let form = Form { bar_state, texts, clock, draft };
+pub fn page(bar_state: &BarState, texts: &Texts, date_time_format: &DateTimeFormat, draft: &Draft) -> Node {
+    let form = Form { bar_state, texts, date_time_format, draft };
     let automations = bar_state.automation_list();
     let mut parts = vec![help_text(form.t("each_automation_holds_while_its"))];
     parts.extend(automations_switch(bar_state, texts));
@@ -704,26 +704,27 @@ impl Form<'_> {
             "month" if !repeat.contains_key("days") => {
                 self.texts.t("day_n", &[("n", f64::from(start.day()).into())])
             }
-            "year" if !repeat.contains_key("between") => self.clock.format_date(start, "d MMMM"),
+            "year" if !repeat.contains_key("between") => self.date_time_format.format_date(start, "d MMMM"),
             _ => String::new(),
         });
         nodes.extend(start_day.filter(|day| !day.is_empty()).map(help_text));
         if unit == "week" {
             let chosen_days = repeat_days(&repeat);
-            let first_weekday = usize::from(self.clock.week_start);
+            let first_weekday = usize::from(self.date_time_format.week_start);
             let day_chips = (0..7).map(|offset| {
                 // `day` is 0 for Sunday, but the first of `WEEKDAYS` is Monday.
                 let day = (first_weekday + offset) % 7;
                 let name = WEEKDAYS[(day + 6) % 7];
                 // 1 January 2023 was a Sunday, so adding `day` gives a date on the right weekday.
-                let short_name = self.clock.format_date(Date::constant(2023, 1, 1 + day as i8), "ddd");
+                let short_name =
+                    self.date_time_format.format_date(Date::constant(2023, 1, 1 + day as i8), "ddd");
                 let chip = self.chip(
                     short_name,
                     chosen_days.iter().any(|chosen_day| chosen_day == name),
                     index,
                     &format!("repeat.{name}"),
                 );
-                chip.spoken(self.clock.weekday_name(day as u8))
+                chip.spoken(self.date_time_format.weekday_name(day as u8))
             });
             nodes.push(chip_line(String::new(), day_chips.collect()));
         }
@@ -897,8 +898,11 @@ impl Form<'_> {
             .as_deref()
             .is_some_and(|invalid_field| action.strip_prefix("auto:") == Some(invalid_field));
         is_invalid.then(|| {
-            small_text(self.t(if problem_key.is_empty() { "not_a_number" } else { problem_key }), "error")
-                .announce()
+            small_wrapped_text(
+                self.t(if problem_key.is_empty() { "not_a_number" } else { problem_key }),
+                "error",
+            )
+            .announce()
         })
     }
 

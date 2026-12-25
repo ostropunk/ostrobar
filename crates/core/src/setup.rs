@@ -15,7 +15,7 @@ use serde_json::{Value as Json, json};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone)]
-pub struct Setup {
+pub struct LoadedSettings {
     pub config: Config,
     pub theme: Theme,
     pub language: Language,
@@ -60,11 +60,11 @@ fn name_that_applies(temporary_choice: &mut Option<TemporaryChoice>, config_name
     temporary_choice.as_ref().map_or(config_name, |choice| &choice.name).into()
 }
 
-impl Setup {
+impl LoadedSettings {
     pub fn read(folders: Folders) -> Self {
         let config = Config::new(&folders.default_config(), &folders.user_config());
         let saved_choices = folders::read_file(&folders.temporary_choices_file()).ok().flatten();
-        let mut setup = Self {
+        let mut loaded_settings = Self {
             temporary_choices: saved_choices
                 .and_then(|text| serde_json::from_str(&text).ok())
                 .unwrap_or_default(),
@@ -80,8 +80,8 @@ impl Setup {
             language_file: Object::new(),
             english: Object::new(),
         };
-        setup.reload();
-        setup
+        loaded_settings.reload();
+        loaded_settings
     }
 
     /// Reads all files again. A file that can't be read now keeps the contents that it had.

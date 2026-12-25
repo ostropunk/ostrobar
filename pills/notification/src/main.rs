@@ -13,8 +13,8 @@ mod window;
 use list::NoteList;
 use mode::{HeldPart, ModeRules};
 use ostrobar_pill::{
-    Bar, Clock, Program, RuntimeFolder, SentViews, Settings, Start, Texts, file, is_setting_on, load_texts,
-    now, number_setting, run, web,
+    Bar, DateTimeFormat, Program, SentViews, Settings, Start, TemporaryFolder, Texts, file,
+    is_not_turned_off, load_texts, now, number_setting, run, web,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, Place, PointerButton, Popup, Receiver, Surroundings, ToPill},
@@ -45,7 +45,7 @@ const CLOSED_BY_APP: u32 = 3;
 struct Pill {
     surroundings: Surroundings,
     texts: Texts,
-    clock: Clock,
+    date_time_format: DateTimeFormat,
     instances: BTreeSet<String>,
     popup_seconds: f64,
     wants_announcements: bool,
@@ -85,18 +85,21 @@ fn note_id_of_element(element_id: &str) -> Option<i64> {
 }
 
 impl Program for Pill {
-    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+    fn start(
+        bar: &Bar,
+        Start { instances, surroundings, state_folder: folder, waker }: Start,
+    ) -> io::Result<Self> {
         let quiet_file = folder.join("quiet.json");
         let mut pill = Self {
             texts: load_texts(&surroundings),
-            clock: Clock::new(&surroundings, &Settings::new()),
+            date_time_format: DateTimeFormat::new(&surroundings, &Settings::new()),
             mode_rules: ModeRules::from_mode(surroundings.mode.as_ref()),
             surroundings,
             instances: BTreeSet::new(),
             popup_seconds: 0.0,
             wants_announcements: true,
             streams: Vec::new(),
-            server: Server::start(waker, RuntimeFolder::new("notification")),
+            server: Server::start(waker, TemporaryFolder::new("notification")),
             other_server: None,
             note_list: NoteList::read(&folder),
             popup_queue: PopupQueue::default(),
@@ -121,7 +124,7 @@ impl Program for Pill {
             ToPill::Surroundings { surroundings } if surroundings != self.surroundings => {
                 self.texts = load_texts(&surroundings);
                 let old_surroundings = std::mem::replace(&mut self.surroundings, surroundings);
-                self.clock = Clock::new(&self.surroundings, &Settings::new());
+                self.date_time_format = DateTimeFormat::new(&self.surroundings, &Settings::new());
                 self.send_hello(bar)?;
                 if old_surroundings.mode != self.surroundings.mode {
                     self.mode_rules = ModeRules::from_mode(self.surroundings.mode.as_ref());
@@ -237,9 +240,9 @@ impl Pill {
         // There is only one notification server, so the first entry's settings are used.
         if let Some(settings) = instances.values().next() {
             self.popup_seconds = number_setting(settings, "popupSeconds", 1..=3_600) as f64;
-            self.wants_announcements = is_setting_on(settings, "announce");
+            self.wants_announcements = is_not_turned_off(settings, "announce");
             self.streams = streams::read_streams(settings);
-            self.clock = Clock::new(&self.surroundings, settings);
+            self.date_time_format = DateTimeFormat::new(&self.surroundings, settings);
         }
     }
 
@@ -526,7 +529,7 @@ impl Pill {
     }
 
     fn view_builder(&self) -> ViewBuilder<'_> {
-        ViewBuilder { texts: &self.texts, clock: &self.clock }
+        ViewBuilder { texts: &self.texts, date_time_format: &self.date_time_format }
     }
 
     fn show(&mut self, bar: &Bar) -> io::Result<()> {

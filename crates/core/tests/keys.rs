@@ -7,7 +7,7 @@ use ostrobar_core::{
     folders::Folders,
     keymap,
     keys::{BarAction, CompositorKey, DefaultKeys, Key, Keys, Modifiers, Shortcut, with_vim_keys},
-    setup::Setup,
+    setup::LoadedSettings,
     text,
 };
 use serde_json::{Value as Json, json};
@@ -263,9 +263,9 @@ fn every_action_there_is_has_a_name() {
     let environment = |name: &str| (name == "HOME").then(|| "/nowhere".to_owned());
     let folders = Folders::new(shipped, PathBuf::new(), environment).unwrap();
     let pills: BTreeSet<_> = folders.pill_names().into_iter().collect();
-    let setup = Setup::read(folders);
-    assert_eq!(setup.problems, [], "what it comes with has nothing wrong");
-    let parts = keymap::describe_parts(&setup, &pills, &[], true);
+    let loaded_settings = LoadedSettings::read(folders);
+    assert_eq!(loaded_settings.problems, [], "what it comes with has nothing wrong");
+    let parts = keymap::describe_parts(&loaded_settings, &pills, &[], true);
     let keys_of = |action: &str| {
         let mut actions = parts.iter().filter(|p| p.part == "hyprland").flat_map(|p| &p.actions);
         actions.find(|a| a.action == action).map(|a| a.keys.join(" "))

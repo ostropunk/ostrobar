@@ -2,7 +2,7 @@
 //! OpenStreetMap's data, and prefers places near the bar's own. It only searches when the user opens an event
 //! with a location. The results are kept as long as the pill runs.
 
-use ostrobar_pill::{GeoAddress, places, web};
+use ostrobar_pill::{GeoUri, places, web};
 use std::collections::HashMap;
 
 /// The most characters of a location that are searched for.
@@ -13,7 +13,7 @@ const MAX_CACHED_PLACES: usize = 100;
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlaceState {
     Searching,
-    Found(GeoAddress),
+    Found(GeoUri),
     /// The place was searched for, but nothing was found.
     NotFound,
 }
@@ -69,8 +69,8 @@ fn search_text(text: &str) -> Option<&str> {
 /// used. Returns an error if the search couldn't be made.
 pub fn find_place(text: &str, near_point: Option<(f64, f64)>, language: &str) -> Result<PlaceState, ()> {
     let Some(text) = search_text(text) else { return Ok(PlaceState::NotFound) };
-    if let Some(address) = GeoAddress::parse(text) {
-        return Ok(PlaceState::Found(GeoAddress {
+    if let Some(address) = GeoUri::parse(text) {
+        return Ok(PlaceState::Found(GeoUri {
             name: if address.name.is_empty() { text.into() } else { address.name },
             ..address
         }));
@@ -79,7 +79,7 @@ pub fn find_place(text: &str, near_point: Option<(f64, f64)>, language: &str) ->
     let found_places = search_result.map_err(|e| eprintln!("the place can't be searched: {e}"))?;
     // The place keeps the name that the event gives it.
     let address_of =
-        |place: &places::FoundPlace| GeoAddress { lat: place.point.0, lon: place.point.1, name: text.into() };
+        |place: &places::FoundPlace| GeoUri { lat: place.point.0, lon: place.point.1, name: text.into() };
     Ok(found_places.first().map_or(PlaceState::NotFound, |place| PlaceState::Found(address_of(place))))
 }
 

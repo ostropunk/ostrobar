@@ -89,14 +89,14 @@ pub enum ProtocolForm {
 
 /// The most that all processes of a pill may use together, so that a fault in one pill only harms that pill.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Limits {
+pub struct ResourceLimits {
     /// Memory in MB. A pill that uses more is stopped.
     pub memory_mb: u64,
     /// Processor time in percent of one core. A pill that uses more is slowed down.
     pub cpu_percent: u64,
 }
 
-impl Default for Limits {
+impl Default for ResourceLimits {
     fn default() -> Self {
         Self { memory_mb: 512, cpu_percent: 100 }
     }
@@ -170,7 +170,7 @@ impl InstalledPill {
         let program = Self::possible_programs(folders, &folder, name).into_iter().find(|path| path.is_file());
         let program = program.ok_or(MissingPart::Program)?;
         let path = config_path(&folder, name);
-        let about = match folders::read_file(&path) {
+        let config = match folders::read_file(&path) {
             Ok(Some(text)) => config::read_object(&text).unwrap_or_else(|error| {
                 log::warn!("{}: can't be read at line {}", path.display(), error.line);
                 Object::new()
@@ -182,7 +182,7 @@ impl InstalledPill {
             }
         };
         let changed_at = program.metadata().and_then(|metadata| metadata.modified()).ok();
-        Ok(Self { folder, program, changed_at, config: about })
+        Ok(Self { folder, program, changed_at, config })
     }
 
     fn possible_programs(folders: &Folders, folder: &Path, name: &str) -> [PathBuf; 3] {
@@ -233,8 +233,8 @@ impl InstalledPill {
 
     /// Returns the pill's limits. A pill that needs other limits than the usual ones has them in "limits": `{
     /// "memory": 1024, "cpu": 200 }`.
-    pub fn limits(&self) -> Limits {
-        let default_limits = Limits::default();
+    pub fn limits(&self) -> ResourceLimits {
+        let default_limits = ResourceLimits::default();
         let own_limit = |key: &str| {
             self.config
                 .get("limits")
@@ -242,7 +242,7 @@ impl InstalledPill {
                 .and_then(Json::as_u64)
                 .filter(|number| *number > 0)
         };
-        Limits {
+        ResourceLimits {
             memory_mb: own_limit("memory").unwrap_or(default_limits.memory_mb),
             cpu_percent: own_limit("cpu").unwrap_or(default_limits.cpu_percent),
         }

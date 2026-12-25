@@ -9,7 +9,7 @@ use ostrobar_compositor::binds;
 use ostrobar_core::{
     folders,
     keys::{Key, Shortcut},
-    setup::Setup,
+    setup::LoadedSettings,
 };
 use std::{
     collections::BTreeSet,
@@ -71,7 +71,7 @@ fn other_bar_changes(lua: &str) -> Vec<(String, String)> {
 /// Offers the lines that the bar needs: one that starts it at login, and one that loads its keys. `pills`
 /// holds the names of the pills that are going to run.
 pub fn offer_lines(run: &mut Run, pills: &BTreeSet<String>) -> Result<(), String> {
-    let shortcuts = Setup::read(run.folders.clone()).keys.shortcuts(pills);
+    let shortcuts = LoadedSettings::read(run.folders.clone()).keys.shortcuts(pills);
     example::offer_example_config(run)?;
     example::offer_settings(run, &shortcuts)?;
     let file = config_file(run);

@@ -2,8 +2,8 @@
 
 use crate::note::{Note, TextPiece, first_pieces, shorten};
 use ostrobar_pill::{
-    Clock, Texts, date_of, now,
-    parts::{TextField, button, column, glyph, line, line_aligned, scrollable, small_text, text},
+    DateTimeFormat, Texts, date_of, now,
+    parts::{TextField, button, column, glyph, line, line_aligned, scrollable, small_wrapped_text, text},
     texts::join_filled,
 };
 use ostrobar_protocol::{
@@ -27,7 +27,7 @@ const REPLY_FIELD_ID: &str = "reply field";
 
 pub struct ViewBuilder<'a> {
     pub texts: &'a Texts,
-    pub clock: &'a Clock,
+    pub date_time_format: &'a DateTimeFormat,
 }
 
 /// What the tab shows.
@@ -98,10 +98,12 @@ impl ViewBuilder<'_> {
         }
         let mut children = vec![line(1.5, top_line)];
         if let Some(name) = bell.other_server {
-            children
-                .push(small_text(self.texts.t("other_daemon", &[("name", name.into())]), "text").id("other"));
+            children.push(
+                small_wrapped_text(self.texts.t("other_daemon", &[("name", name.into())]), "text")
+                    .id("other"),
+            );
         } else if notes.is_empty() {
-            children.push(small_text(self.t("no_notifications"), "textFaint"));
+            children.push(small_wrapped_text(self.t("no_notifications"), "textFaint"));
         }
         let mut node_count = 0;
         let mut rows = Vec::new();
@@ -163,11 +165,11 @@ impl ViewBuilder<'_> {
 
     /// Returns the time when the notification came, with the date if it wasn't today.
     fn arrival_text(&self, note: &Note) -> String {
-        let time_text = self.clock.time(note.time);
+        let time_text = self.date_time_format.time(note.time);
         if date_of(note.time) == date_of(now()) {
             time_text
         } else {
-            format!("{} {time_text}", self.clock.short_date(note.time))
+            format!("{} {time_text}", self.date_time_format.date_without_year_at(note.time))
         }
     }
 
@@ -315,8 +317,9 @@ mod tests {
     #[test]
     fn screen_readers_get_the_right_texts() {
         let surroundings = Surroundings { language: "en".into(), ..Surroundings::default() };
-        let (texts, clock) = (load_texts(&surroundings), Clock::new(&surroundings, &Settings::new()));
-        let view_builder = ViewBuilder { texts: &texts, clock: &clock };
+        let (texts, date_time_format) =
+            (load_texts(&surroundings), DateTimeFormat::new(&surroundings, &Settings::new()));
+        let view_builder = ViewBuilder { texts: &texts, date_time_format: &date_time_format };
         let (app, title, body) = ("Mail".into(), "Anna".into(), "Lunch?".into());
         let mut note = Note { id: 1, app, title, body, time: now(), ..Note::default() };
         let spoken_texts = |note: &Note, id: &str| {
@@ -324,7 +327,7 @@ mod tests {
             let node = note_node.find(id).unwrap().clone();
             (node.spoken.unwrap(), node.details)
         };
-        let time = clock.time(note.time);
+        let time = date_time_format.time(note.time);
         assert_eq!(spoken_texts(&note, "open:1"), ("Mail, Anna".into(), Some(format!("Lunch?, {time}"))));
         assert_eq!(spoken_texts(&note, "dismiss:1").0, "Close: Anna");
         note.title.clear();

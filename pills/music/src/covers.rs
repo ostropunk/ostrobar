@@ -1,7 +1,7 @@
 //! Finds the cover of the playing track as a file. Many players give the address of a file, and others an
 //! address on the web, which is downloaded.
 
-use ostrobar_pill::{RuntimeFolder, Waker, Work, web};
+use ostrobar_pill::{TemporaryFolder, Waker, Work, web};
 use std::{
     collections::hash_map::DefaultHasher,
     hash::{Hash, Hasher},
@@ -14,7 +14,7 @@ use std::{
 const RETRY_DELAY: Duration = Duration::from_secs(30);
 
 pub struct Covers {
-    runtime_folder: RuntimeFolder,
+    runtime_folder: TemporaryFolder,
     work: Work<(String, Option<PathBuf>)>,
     /// The web address that was last asked for.
     requested_address: String,
@@ -26,7 +26,7 @@ pub struct Covers {
 impl Covers {
     pub fn new(waker: Waker) -> Self {
         Self {
-            runtime_folder: RuntimeFolder::new("music"),
+            runtime_folder: TemporaryFolder::new("music"),
             work: Work::new(waker),
             requested_address: String::new(),
             cover_file: None,

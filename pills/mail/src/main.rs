@@ -24,8 +24,8 @@ use ostrobar_bus::{
     notices::{self, Notice, UserResponse},
 };
 use ostrobar_pill::{
-    Bar, Clock, NextEvent, RuntimeFolder, Settings, Texts, Waker, Work, file, load_texts, notice, now,
-    text_setting, web,
+    Bar, DateTimeFormat, NextEvent, Settings, TemporaryFolder, Texts, Waker, Work, file, load_texts, notice,
+    now, text_setting, web,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, ParcelState, Place, Receiver, Surroundings, ToPill},
@@ -78,14 +78,14 @@ enum OriginalPurpose {
 struct Pill {
     surroundings: Surroundings,
     texts: Texts,
-    clock: Clock,
+    date_time_format: DateTimeFormat,
     instances: BTreeMap<String, Settings>,
     state_folder: PathBuf,
     waker: Waker,
     work: Work<WorkResult>,
-    runtime_folder: RuntimeFolder,
+    runtime_folder: TemporaryFolder,
     /// The attachments of the drafts that the user goes on writing.
-    draft_files: RuntimeFolder,
+    draft_files: TemporaryFolder,
     account: Option<Account>,
     mail_thread: Option<MailThread>,
     contacts: SharedContacts,
@@ -130,14 +130,14 @@ fn main() -> io::Result<()> {
     let waker = bar.waker()?;
     let mut pill = Pill {
         texts: load_texts(&surroundings),
-        clock: Clock::new(&surroundings, &Settings::default()),
+        date_time_format: DateTimeFormat::new(&surroundings, &Settings::default()),
         surroundings,
         instances: BTreeMap::new(),
         state_folder: PathBuf::new(),
         work: Work::new(waker.clone()),
         waker,
-        runtime_folder: RuntimeFolder::new("mail"),
-        draft_files: RuntimeFolder::new("mail-drafts"),
+        runtime_folder: TemporaryFolder::new("mail"),
+        draft_files: TemporaryFolder::new("mail-drafts"),
         account: None,
         mail_thread: None,
         contacts: Arc::new(Mutex::new(Contacts::default())),
@@ -201,7 +201,7 @@ impl Pill {
 
     fn send_hello(&mut self, bar: &Bar, surroundings: Surroundings) -> io::Result<()> {
         self.texts = load_texts(&surroundings);
-        self.clock = Clock::new(&surroundings, &Settings::default());
+        self.date_time_format = DateTimeFormat::new(&surroundings, &Settings::default());
         self.surroundings = surroundings;
         let make_receiver = |id: &str, types: &[&str], questions: &[&str]| Receiver {
             id: id.into(),
@@ -297,7 +297,7 @@ impl Pill {
                 bar.send(&FromPill::Answer { request, answer })?;
             }
             ToPill::Parcel { request, parcel, .. } => {
-                let draft = other_programs::draft_from_parcel(&parcel, &self.clock);
+                let draft = other_programs::draft_from_parcel(&parcel, &self.date_time_format);
                 let info = draft.is_some().then(String::new);
                 bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
                 if let Some(draft) = draft {
@@ -1134,7 +1134,8 @@ impl Pill {
         };
         let kind =
             if let OriginalPurpose::WriteDraft(kind) = &original_use { *kind } else { DraftKind::Reply };
-        let mut draft = Draft::from_original(kind, &original, &own_address, &self.texts, &self.clock);
+        let mut draft =
+            Draft::from_original(kind, &original, &own_address, &self.texts, &self.date_time_format);
         draft.answered_mail = (kind != DraftKind::Forward).then_some((folder, uid));
         match original_use {
             OriginalPurpose::WriteDraft(_) => {
@@ -1348,7 +1349,7 @@ impl Pill {
         let address = self.account.as_ref().map(Account::address).unwrap_or_default();
         let view_data = ViewData {
             texts: &self.texts,
-            clock: &self.clock,
+            date_time_format: &self.date_time_format,
             account_state: &self.account_state,
             address: &address,
             unread_count: self.unread_count,

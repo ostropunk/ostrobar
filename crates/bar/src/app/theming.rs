@@ -58,7 +58,7 @@ impl App {
     async fn theme_apps(&self) {
         let theme_data = {
             let wallpaper = self.automations.borrow().wallpaper();
-            self.setup.borrow().theme_for_apps(wallpaper.as_deref()).to_string()
+            self.loaded_settings.borrow().theme_for_apps(wallpaper.as_deref()).to_string()
         };
         if *self.theming.last_sent.borrow() == theme_data {
             return;
@@ -83,7 +83,7 @@ impl App {
 
     async fn run_theming(&self, option: Option<&str>, theme_data: Option<String>) -> Result<String, String> {
         let command = {
-            let folders = &self.setup.borrow().folders;
+            let folders = &self.loaded_settings.borrow().folders;
             let mut command = vec![folders.programs.join("ostrobar-theming").into_os_string()];
             command.extend(option.map(Into::into));
             command.extend([folders.app_themes_folder().into(), folders.theme_templates_folder().into()]);

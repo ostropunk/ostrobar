@@ -1,12 +1,12 @@
 //! Which elements of a container are kept when others come or go.
 
 use ostrobar_core::pairs::{
-    Step::{self, Insert, Keep, Remove},
+    DiffStep::{self, Insert, Keep, Remove},
     steps_between,
 };
 
 /// Each letter is the id of an element, and "." is an element without one.
-fn steps_from(old: &str, new: &str) -> Vec<Step> {
+fn steps_from(old: &str, new: &str) -> Vec<DiffStep> {
     let ids_in =
         |letters: &str| letters.chars().map(|c| (c != '.').then(|| c.to_string())).collect::<Vec<_>>();
     let (old, new) = (ids_in(old), ids_in(new));
@@ -41,7 +41,7 @@ fn every_element_is_used_once() {
         ["", "a", "ab", "ba", "abc", "cab", ".a.b", "b..a", "aab", "xaybz", "zybxa", "abcdef", "fbd."];
     for (old, new) in id_lists.iter().flat_map(|old| id_lists.iter().map(move |new| (old, new))) {
         let steps = steps_from(old, new);
-        let count_without = |step: Step| steps.iter().filter(|other| **other != step).count();
+        let count_without = |step: DiffStep| steps.iter().filter(|other| **other != step).count();
         assert_eq!((count_without(Insert), count_without(Remove)), (old.len(), new.len()), "{old} -> {new}");
     }
 }

@@ -9,7 +9,7 @@ mod pictures;
 use ostrobar_pill::{
     Bar, Program, SentTabs, Settings, Start, Texts,
     compositor::{self, Command, Compositor, State, StateWatch, Window, Workspace},
-    is_setting_on, list_setting, load_texts,
+    is_not_turned_off, list_setting, load_texts,
     parts::{column, line, scrollable, text, view},
     run,
 };
@@ -116,8 +116,8 @@ impl Program for Workspaces {
 fn read_settings(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, InstanceSettings> {
     let read_instance = |settings| InstanceSettings {
         hidden_ids: list_setting(settings, "hidden").map(Into::into).collect(),
-        shows_list: is_setting_on(settings, "preview"),
-        shows_pictures: is_setting_on(settings, "thumbnails"),
+        shows_list: is_not_turned_off(settings, "preview"),
+        shows_pictures: is_not_turned_off(settings, "thumbnails"),
     };
     instances.iter().map(|(name, settings)| (name.clone(), read_instance(settings))).collect()
 }

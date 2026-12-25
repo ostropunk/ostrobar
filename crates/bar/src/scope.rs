@@ -1,7 +1,7 @@
 //! A systemd scope for each pill's program. It limits what the pill and everything it starts can use, and it
 //! lets all of that be stopped together. Without systemd the pills still run, but without limits.
 
-use ostrobar_core::pills::Limits;
+use ostrobar_core::pills::ResourceLimits;
 use std::{
     fs,
     os::unix::fs::MetadataExt,
@@ -42,7 +42,7 @@ impl Scopes {
 
     /// Returns the command that runs a program in a scope with this name. systemd-run turns into the program
     /// itself, so the process stays the same.
-    pub fn command(&self, scope: &str, program: &Path, limits: Limits) -> Command {
+    pub fn command(&self, scope: &str, program: &Path, limits: ResourceLimits) -> Command {
         if self.0.is_none() {
             return Command::new(program);
         }
@@ -70,7 +70,7 @@ fn kill_scope(scope: &Path) {
     }
 }
 
-fn scope_command(scope: &str, limits: Limits) -> Command {
+fn scope_command(scope: &str, limits: ResourceLimits) -> Command {
     let mut command = Command::new("systemd-run");
     command.args(["--user", "--scope", "--quiet", "--collect"]);
     command.args([format!("--slice={SLICE}"), format!("--unit={scope}.scope")]);
@@ -98,7 +98,8 @@ fn slice_folder() -> Option<PathBuf> {
 /// Whether a program can be run in a scope. This is tried once with all the limits, because otherwise a pill
 /// that can't start for this reason would look broken itself.
 fn can_use_scopes() -> bool {
-    let mut command = scope_command(&format!("ostrobar-{}-try", std::process::id()), Limits::default());
+    let mut command =
+        scope_command(&format!("ostrobar-{}-try", std::process::id()), ResourceLimits::default());
     let child = command.arg("true").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
     let Ok(mut child) = child else { return false };
     let started_at = Instant::now();

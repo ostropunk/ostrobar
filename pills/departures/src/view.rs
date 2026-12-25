@@ -10,10 +10,10 @@ use crate::{
     trip::{self, Trip, TripState},
 };
 use ostrobar_pill::{
-    Clock, Settings, Texts, number_setting,
+    DateTimeFormat, Settings, Texts, number_setting,
     parts::{
         TextField, bold_text, button, capitalize, chip, column, column_aligned, glyph, line, line_aligned,
-        plain_chip, pressable, row, scrollable, small_text, text, wrapped_line,
+        plain_chip, pressable, row, scrollable, small_wrapped_text, text, wrapped_line,
     },
     texts::join_filled,
 };
@@ -63,7 +63,7 @@ impl Choice {
 /// Everything that the views depend on.
 pub struct ViewData<'a> {
     pub texts: &'a Texts,
-    pub clock: Clock,
+    pub date_time_format: DateTimeFormat,
     pub settings: &'a Settings,
     pub provider: DepartureProvider,
     pub choices: &'a SavedChoices,
@@ -133,7 +133,7 @@ impl ViewData<'_> {
         match (departs_at - self.now).div_euclid(MINUTE_MS) {
             ..1 => self.t("now"),
             minutes @ 1..60 => self.text_with_count("min_short", minutes),
-            _ => self.clock.time(departs_at),
+            _ => self.date_time_format.time(departs_at),
         }
     }
 
@@ -141,7 +141,7 @@ impl ViewData<'_> {
         match (departs_at - self.now).div_euclid(MINUTE_MS) {
             ..1 => self.t("now_2"),
             minutes @ 1..60 => self.text_with_count("in_minutes", minutes),
-            _ => self.clock.time(departs_at),
+            _ => self.date_time_format.time(departs_at),
         }
     }
 
@@ -163,7 +163,7 @@ impl ViewData<'_> {
         if departure.cancelled {
             parts.push(self.t("cancelled"));
         } else if departure.has_left(self.now) {
-            parts.extend([self.t("departed"), self.clock.time(departure.scheduled)]);
+            parts.extend([self.t("departed"), self.date_time_format.time(departure.scheduled)]);
         } else {
             parts.push(self.spoken_countdown(departure.expected));
             if self.choices.walk > 0 {
@@ -182,7 +182,7 @@ impl ViewData<'_> {
     fn spoken_details(&self, departure: &Departure) -> String {
         let mut parts = Vec::new();
         if !departure.cancelled && !departure.has_left(self.now) {
-            parts.push(self.clock.time(departure.scheduled));
+            parts.push(self.date_time_format.time(departure.scheduled));
             if departure.delay > 0 {
                 parts.push(self.text_with_count("minutes_late", departure.delay));
             }
@@ -361,8 +361,9 @@ impl ViewData<'_> {
         if !self.shows_board() {
             return Vec::new();
         }
-        let text_with_time =
-            |key| self.texts.t(key, &[("time", self.clock.time(self.timetable.arrived_at).into())]);
+        let text_with_time = |key| {
+            self.texts.t(key, &[("time", self.date_time_format.time(self.timetable.arrived_at).into())])
+        };
         let (status, color) = match (&self.timetable.board, self.timetable.has_failed) {
             (Some(_), true) => (text_with_time("offline"), "error"),
             (Some(_), false) if self.timetable.is_stale(FetchLimits::new(self.settings), self.now) => {
@@ -416,7 +417,7 @@ impl ViewData<'_> {
             let notes_text = notes.join("  ·  ");
             let note_parts = vec![
                 glyph("warning", TextSize::Small, "warning"),
-                small_text(notes_text.clone(), "textSoft").grow(),
+                small_wrapped_text(notes_text.clone(), "textSoft").grow(),
             ];
             rows.push(line(1.0, note_parts).id("notes").spoken(notes_text));
         }
@@ -549,8 +550,11 @@ impl ViewData<'_> {
     fn departure_row(&self, departure: &Departure, key: &str) -> Node {
         let can_catch = self.choices.can_catch(departure, self.now);
         let has_left = departure.has_left(self.now);
-        let mut details =
-            if departure.cancelled { self.t("cancelled") } else { self.clock.time(departure.scheduled) };
+        let mut details = if departure.cancelled {
+            self.t("cancelled")
+        } else {
+            self.date_time_format.time(departure.scheduled)
+        };
         if !departure.cancelled {
             if departure.delay != 0 {
                 let sign = if departure.delay > 0 { "+" } else { "−" };
@@ -641,8 +645,12 @@ impl ViewData<'_> {
             }
         };
         // The state says whether there is one.
-        let spoken =
-            format!("{}: {}, {}", self.t("notify"), subject.label, self.clock.time(subject.departs_at));
+        let spoken = format!(
+            "{}: {}, {}",
+            self.t("notify"),
+            subject.label,
+            self.date_time_format.time(subject.departs_at)
+        );
         let action = format!("bell:{}", subject.key);
         let chip = Kind::Chip { plain: false, label: String::new(), icon, on: reminder.is_some(), action };
         Node::from(chip).id(format!("bell:{button_id}")).spoken(spoken)
@@ -700,7 +708,7 @@ impl ViewData<'_> {
     }
 
     fn search_results(&self, is_match: impl Fn(&Stop) -> bool) -> Vec<Node> {
-        let message = |text: String| small_text(text, "textSoft").id("found");
+        let message = |text: String| small_wrapped_text(text, "textSoft").id("found");
         match &self.search.state {
             SearchState::TooShort => vec![message(self.t("type_at_least_two_letters"))],
             SearchState::Searching => vec![message(self.t("searching"))],
@@ -762,8 +770,9 @@ impl ViewData<'_> {
             vec![format!("{}  →  {}", self.stop.map_or("", |stop| stop.name.as_str()), destination.name)];
         if let Some(trip_time) = self.trip.chosen_time(self.now) {
             let key = if trip_time.is_arrival { "arrive_by" } else { "leave_at" };
-            summary_parts
-                .push(self.texts.t(key, &[("time", self.clock.time(trip_time.requested_at).into())]));
+            summary_parts.push(
+                self.texts.t(key, &[("time", self.date_time_format.time(trip_time.requested_at).into())]),
+            );
             if self.trip.is_tomorrow {
                 summary_parts.push(self.t("tomorrow"));
             }
@@ -821,8 +830,11 @@ impl ViewData<'_> {
         if journey.is_best {
             summary = format!("★ {}  ·  {summary}", self.t("best"));
         }
-        let times =
-            format!("{}  →  {}", self.clock.time(journey.departs_at), self.clock.time(journey.arrives_at));
+        let times = format!(
+            "{}  →  {}",
+            self.date_time_format.time(journey.departs_at),
+            self.date_time_format.time(journey.arrives_at)
+        );
         let has_left = journey.has_left(self.now);
         let (leave_text, leave_color) = match self.minutes_until_leaving(journey.departs_at) {
             _ if has_left => (self.t("departed"), "textFaint"),
@@ -882,7 +894,7 @@ impl ViewData<'_> {
     }
 
     fn leave_time_text(&self, journey: &Journey) -> String {
-        let time = self.clock.time(journey.departs_at - self.choices.walk * MINUTE_MS);
+        let time = self.date_time_format.time(journey.departs_at - self.choices.walk * MINUTE_MS);
         self.texts.t("leave", &[("time", time.into())])
     }
 
@@ -895,7 +907,8 @@ impl ViewData<'_> {
     }
 
     fn spoken_times(&self, journey: &Journey) -> String {
-        let (departs, arrives) = (self.clock.time(journey.departs_at), self.clock.time(journey.arrives_at));
+        let (departs, arrives) =
+            (self.date_time_format.time(journey.departs_at), self.date_time_format.time(journey.arrives_at));
         self.texts.t("to", &[("departs", departs.into()), ("arrives", arrives.into())])
     }
 
@@ -1057,7 +1070,7 @@ mod tests {
         let provider = DepartureProvider::from_id("sl");
         let view_data = ViewData {
             texts: &texts,
-            clock: Clock::new(&surroundings, &settings),
+            date_time_format: DateTimeFormat::new(&surroundings, &settings),
             settings: &settings,
             provider,
             choices: &pill.choices,
@@ -1192,7 +1205,7 @@ mod tests {
         let ms_until_change = |now, is_open| {
             let view_data = ViewData {
                 texts: &texts,
-                clock: Clock::default(),
+                date_time_format: DateTimeFormat::default(),
                 settings: &settings,
                 provider,
                 choices: &pill.choices,

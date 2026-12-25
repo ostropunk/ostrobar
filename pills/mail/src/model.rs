@@ -2,7 +2,7 @@
 
 use crate::html;
 use mail_parser::{AddressList, Message, MessageParser, MessagePart, PartKind};
-use ostrobar_pill::RuntimeFolder;
+use ostrobar_pill::TemporaryFolder;
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, fs, path::PathBuf};
 
@@ -150,7 +150,7 @@ pub struct OpenedMail {
 
 impl OpenedMail {
     /// Reads a mail and saves its pictures on the shelf. The names of their files start with `name`.
-    pub fn read(raw: &[u8], picture_folder: &RuntimeFolder, file_prefix: &str) -> Option<Self> {
+    pub fn read(raw: &[u8], picture_folder: &TemporaryFolder, file_prefix: &str) -> Option<Self> {
         let message = MessageParser::default().parse(raw)?;
         let mut mail = Self {
             subject: one_line(message.subject().unwrap_or_default()),
@@ -351,8 +351,8 @@ mod tests {
 
     #[test]
     fn a_text_and_its_file() {
-        let opened_mail =
-            OpenedMail::read(SAMPLE_MAIL.as_bytes(), &RuntimeFolder::new("mail-test"), "1").expect("a mail");
+        let opened_mail = OpenedMail::read(SAMPLE_MAIL.as_bytes(), &TemporaryFolder::new("mail-test"), "1")
+            .expect("a mail");
         assert_eq!((opened_mail.body.trim(), &opened_mail.from), ("Här is it", &ada()));
         let [attachment] = opened_mail.attachments.as_slice() else {
             panic!("{:?}", opened_mail.attachments)
@@ -371,7 +371,7 @@ mod tests {
             --a\r\nContent-Type: text/html; name=\"mail.html\"\r\n\r\n\
             <p>Hello</p><img src=\"https://example.org/a.png\" alt=\"A cat\">\r\n--a--\r\n";
         let opened_mail =
-            OpenedMail::read(raw_mail.as_bytes(), &RuntimeFolder::new("mail-test-3"), "1").expect("a mail");
+            OpenedMail::read(raw_mail.as_bytes(), &TemporaryFolder::new("mail-test-3"), "1").expect("a mail");
         assert_eq!(
             opened_mail.pictures,
             [MailPicture::OnWeb("https://example.org/a.png".into(), "A cat".into())]
@@ -388,7 +388,7 @@ mod tests {
             --c\r\nContent-Type: text/csv\r\nContent-Disposition: attachment; filename=\"c.csv\"\r\n\r\n1,2\r\n--c--\r\n"
         );
         let opened_mail =
-            OpenedMail::read(raw_mail.as_bytes(), &RuntimeFolder::new("mail-test-2"), "1").expect("a mail");
+            OpenedMail::read(raw_mail.as_bytes(), &TemporaryFolder::new("mail-test-2"), "1").expect("a mail");
         assert_eq!(opened_mail.body.trim(), "See below");
         let [mail_attachment, table_attachment] = opened_mail.attachments.as_slice() else {
             panic!("{:?}", opened_mail.attachments)
@@ -448,7 +448,7 @@ mod tests {
             "é",
             "Sat, 99 Dec 99999 99:99:99 +9999",
         ];
-        let picture_folder = RuntimeFolder::new("mail-fuzz");
+        let picture_folder = TemporaryFolder::new("mail-fuzz");
         ostrobar_fuzz::fuzz("mail", &[SAMPLE_MAIL], &fragments, |input| {
             _ = MailSummary::read(1, &[], input);
             _ = parse_people(&String::from_utf8_lossy(input));

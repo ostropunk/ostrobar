@@ -6,7 +6,7 @@ use ostrobar_core::{
     config::{Config, ConfigTexts},
     folders::Folders,
     pills::{
-        InstalledPill, Limits, MissingPart, ProtocolForm, add_service_pills, instance_name,
+        InstalledPill, MissingPart, ProtocolForm, ResourceLimits, add_service_pills, instance_name,
         instances_on_bars, package_name,
     },
 };
@@ -74,7 +74,7 @@ fn a_pill_is_found_in_the_users_folder_first() {
 
     assert_eq!(
         (shipped_pill.protocol_form(), shipped_pill.limits()),
-        (ProtocolForm::Simple, Limits::default())
+        (ProtocolForm::Simple, ResourceLimits::default())
     );
 
     // The user's own pill comes before the bar's, and the program `pill` comes before the script `pill.py`.
@@ -85,7 +85,7 @@ fn a_pill_is_found_in_the_users_folder_first() {
     );
     let user_pill = InstalledPill::new(&folders, "lockKey").unwrap();
     assert!(user_pill.is_python() && user_pill.protocol_form() == ProtocolForm::Full);
-    assert_eq!(user_pill.limits(), Limits { memory_mb: 1024, ..Limits::default() });
+    assert_eq!(user_pill.limits(), ResourceLimits { memory_mb: 1024, ..ResourceLimits::default() });
     write("home/.config/ostrobar/pills/lockKey/pill", "");
     let user_pill = InstalledPill::new(&folders, "lockKey").unwrap();
     assert_eq!(user_pill.program, base.join("home/.config/ostrobar/pills/lockKey/pill"));

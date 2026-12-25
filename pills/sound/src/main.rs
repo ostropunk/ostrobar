@@ -6,8 +6,8 @@ mod pipewire;
 mod view;
 
 use ostrobar_pill::{
-    Bar, LatestCommandRunner, Program, SentViews, Settings, Start, Texts, Waker, is_setting_on, load_texts,
-    now, number_setting, run,
+    Bar, LatestCommandRunner, Program, SentViews, Settings, Start, Texts, Waker, is_not_turned_off,
+    load_texts, now, number_setting, run,
 };
 use ostrobar_protocol::{
     message::{ElementValue, Place, PointerButton, ToPill},
@@ -108,8 +108,8 @@ impl Program for Pill {
 
 fn read_settings(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, InstanceSettings> {
     let read_instance = |settings| InstanceSettings {
-        shows_indicator: is_setting_on(settings, "osd"),
-        shows_percent: is_setting_on(settings, "level"),
+        shows_indicator: is_not_turned_off(settings, "osd"),
+        shows_percent: is_not_turned_off(settings, "level"),
         step: number_setting(settings, "step", 1..=25) as f64 / 100.0,
         max_volume: number_setting(settings, "most", 100..=150) as f64 / 100.0,
     };

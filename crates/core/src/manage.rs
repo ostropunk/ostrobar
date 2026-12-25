@@ -3,14 +3,14 @@
 
 use crate::{
     Object,
-    about::{self, ActivePill},
+    about::{self, ActiveEntry},
     config::{self, Config},
     folders::{self, Folders},
     layout,
     location::{LocationKind, LocationSetting, Locations},
     pills::InstalledPill,
     rows,
-    setup::{self, Setup},
+    setup::{self, LoadedSettings},
     theme,
 };
 use serde_json::{Value as Json, json};
@@ -34,32 +34,41 @@ const PREVIEW_COLORS: [&str; 10] =
 ///
 /// No answer says where the user's places are.
 pub fn requested_values(
-    setup: &Setup,
-    pills_on_bar: &[ActivePill],
+    loaded_settings: &LoadedSettings,
+    pills_on_bar: &[ActiveEntry],
     names: &[String],
 ) -> Result<Json, String> {
     let mut values = Object::new();
     for name in names {
         let value = match name.as_str() {
-            "settings" => without_locations(setup.config.all_settings()),
-            "own" => without_locations(setup.config.user_settings()),
-            "places" => saved_locations(setup.config.user_settings()),
+            "settings" => without_locations(loaded_settings.config.all_settings()),
+            "own" => without_locations(loaded_settings.config.user_settings()),
+            "places" => saved_locations(loaded_settings.config.user_settings()),
             "theme" => {
-                json!({ "name": setup.theme.name, "light": setup.theme.is_light, "made": setup.theme_origin() })
+                json!({ "name": loaded_settings.theme.name, "light": loaded_settings.theme.is_light, "made": loaded_settings.theme_origin() })
             }
-            "themes" => list_themes(&setup.folders),
-            "language" => json!(setup.language.code),
-            "languages" => list_languages(&setup.folders),
-            "sizes" => json!(setup.look_sizes()),
-            "wallpaper" => setup.wallpaper_info(),
+            "themes" => list_themes(&loaded_settings.folders),
+            "language" => json!(loaded_settings.language.code),
+            "languages" => list_languages(&loaded_settings.folders),
+            "sizes" => json!(loaded_settings.look_sizes()),
+            "wallpaper" => loaded_settings.wallpaper_info(),
             "pills" => {
-                let pill_details = |pill: &ActivePill| {
-                    about::pill_page(&setup.folders, &setup.language.code, setup.config.all_settings(), pill)
+                let pill_details = |pill: &ActiveEntry| {
+                    about::pill_page(
+                        &loaded_settings.folders,
+                        &loaded_settings.language.code,
+                        loaded_settings.config.all_settings(),
+                        pill,
+                    )
                 };
                 json!(pills_on_bar.iter().filter_map(pill_details).collect::<Vec<_>>())
             }
-            "others" => json!(about::inactive_pills(&setup.folders, &setup.language.code, pills_on_bar)),
-            "bars" => json!(rows::all_bars(setup.config.all_settings())),
+            "others" => json!(about::inactive_pills(
+                &loaded_settings.folders,
+                &loaded_settings.language.code,
+                pills_on_bar
+            )),
+            "bars" => json!(rows::all_bars(loaded_settings.config.all_settings())),
             _ => return Err(format!("there's no \"{name}\" to get")),
         };
         values.insert(name.clone(), value);
@@ -136,8 +145,8 @@ pub struct SettingChange {
 /// setting, and the value must be of the right type. In "extras", the member must be an extra of a pill on
 /// the bar.
 pub fn check_change(
-    setup: &Setup,
-    pills_on_bar: &[ActivePill],
+    loaded_settings: &LoadedSettings,
+    pills_on_bar: &[ActiveEntry],
     data: &Json,
 ) -> Result<SettingChange, String> {
     let text_field = |key: &str| data.get(key).and_then(Json::as_str).map(ToOwned::to_owned);
@@ -147,7 +156,8 @@ pub fn check_change(
     }
     let member = text_field("member");
     let value = data.get("value").filter(|value| !value.is_null()).cloned();
-    let expected_kind = setup.config.setting_kind(&key).ok_or_else(|| format!("the bar has no \"{key}\""))?;
+    let expected_kind =
+        loaded_settings.config.setting_kind(&key).ok_or_else(|| format!("the bar has no \"{key}\""))?;
     let check_kind = |expected_kind: &str, value: &Json, name: &str| {
         let actual_kind = config::value_kind(value);
         if expected_kind == actual_kind {
@@ -159,11 +169,12 @@ pub fn check_change(
     match (&member, &value) {
         (None, Some(value)) => check_kind(expected_kind, value, &key)?,
         (Some(member), value) => {
-            let members = setup.config.default_value(&key).and_then(Json::as_object);
+            let members = loaded_settings.config.default_value(&key).and_then(Json::as_object);
             let members = members.ok_or_else(|| format!("\"{key}\" has nothing in it"))?;
-            let size = setup.look_sizes().into_iter().find(|size| key == "look" && size.key == member);
+            let size =
+                loaded_settings.look_sizes().into_iter().find(|size| key == "look" && size.key == member);
             let is_extra = key == "extras"
-                && pills_on_bar.iter().any(|pill| has_extra(&setup.folders, &pill.pill, member));
+                && pills_on_bar.iter().any(|pill| has_extra(&loaded_settings.folders, &pill.pill, member));
             let extra_example = Json::Bool(true);
             match (size, members.get(member).or(is_extra.then_some(&extra_example)), value) {
                 (Some(size), _, Some(value)) => {
@@ -187,20 +198,20 @@ pub fn check_change(
 /// it isn't on the bar. Returns the new value of `"services"`, and the extras to turn on. The extras are
 /// turned on together with the pill because they are part of its services.
 pub fn change_service(
-    setup: &Setup,
-    pills_on_bar: &[ActivePill],
+    loaded_settings: &LoadedSettings,
+    pills_on_bar: &[ActiveEntry],
     data: &Json,
 ) -> Result<(Option<Json>, Object), String> {
     let pill_name = data.get("pill").and_then(Json::as_str).unwrap_or_default();
     let turn_on = data.get("on").and_then(Json::as_bool).ok_or("on or off? (\"on\")")?;
     let mut extras = Object::new();
     let entry = if turn_on {
-        let installed_pill = InstalledPill::new(&setup.folders, pill_name)
+        let installed_pill = InstalledPill::new(&loaded_settings.folders, pill_name)
             .ok()
             .filter(|installed_pill| installed_pill.service_description().is_some());
         let installed_pill = installed_pill
             .ok_or_else(|| format!("\"{pill_name}\" gives nothing without being on the bar"))?;
-        if !setup.config.services().iter().any(|service| service.name == pill_name) {
+        if !loaded_settings.config.services().iter().any(|service| service.name == pill_name) {
             let pill_extras =
                 installed_pill.config.get("extras").and_then(Json::as_object).into_iter().flatten();
             extras = pill_extras.map(|(id, _)| (id.clone(), Json::Bool(true))).collect();
@@ -215,7 +226,7 @@ pub fn change_service(
     } else {
         None
     };
-    Ok((layout::with_service(setup.config.all_settings(), pill_name, entry), extras))
+    Ok((layout::with_service(loaded_settings.config.all_settings(), pill_name, entry), extras))
 }
 
 fn has_extra(folders: &Folders, pill: &str, id: &str) -> bool {

@@ -15,9 +15,9 @@ use calendars::{Calendar, CalendarColors};
 use change::{Change, ChangeError, EventData};
 use jiff::{ToSpan, civil::Date};
 use ostrobar_pill::{
-    Bar, Clock, GeoAddress, Hello, Program, SentViews, Settings, Start, Texts, Units, Work, date_of,
+    Bar, DateTimeFormat, GeoUri, Hello, Program, SentViews, Settings, Start, Texts, Units, Work, date_of,
     first_settings, home::expand, load_texts, minutes_of_day, notice, now, number_setting, places, run,
-    setup::set_up, text_setting, time_on_date,
+    setup::run_setup_if_asked, text_setting, time_on_date,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill},
@@ -167,11 +167,14 @@ struct Pill {
 const NO_TITLE_KEY: &str = "it_needs_a_title";
 
 fn main() -> ExitCode {
-    set_up(&setup::SET_UP).unwrap_or_else(run::<Pill>)
+    run_setup_if_asked(&setup::SET_UP).unwrap_or_else(run::<Pill>)
 }
 
 impl Program for Pill {
-    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+    fn start(
+        bar: &Bar,
+        Start { instances, surroundings, state_folder: folder, waker }: Start,
+    ) -> io::Result<Self> {
         let today = date_of(now());
         let pill = Self {
             texts: load_texts(&surroundings),
@@ -401,13 +404,13 @@ impl Pill {
         first_settings(&self.instances)
     }
 
-    fn clock(&self) -> Clock {
-        Clock::new(&self.surroundings, self.settings())
+    fn date_time_format(&self) -> DateTimeFormat {
+        DateTimeFormat::new(&self.surroundings, self.settings())
     }
 
     /// Returns the first and the last day that are shown for the month.
     fn shown_days(&self) -> (Date, Date) {
-        let days = month::shown_days(self.month, self.clock().week_start);
+        let days = month::shown_days(self.month, self.date_time_format().week_start);
         (days[0], days[days.len() - 1])
     }
 
@@ -509,7 +512,7 @@ impl Pill {
         {
             return Ok(());
         }
-        let home_address = GeoAddress { lat: home.lat, lon: home.lon, name: String::new() };
+        let home_address = GeoUri { lat: home.lat, lon: home.lon, name: String::new() };
         let travel_mode =
             self.settings().get("travelBy").and_then(Json::as_str).unwrap_or("transit").to_owned();
         let data = json!({ "to": destination.to_uri(), "from": home_address.to_uri(), "arrive": starts_at, "modes": [travel_mode] });
@@ -733,8 +736,9 @@ impl Pill {
     /// the event replaces the one before. The pill gets its answer when the event is saved. Returns false if
     /// it isn't an event or if there is no calendar for it.
     fn add_received_event(&mut self, request: u64, id: &str, parcel: &Parcel) -> bool {
-        let event =
-            (parcel.kind == EVENT_TYPE).then(|| ostrobar_pill::Event::from_ical(&parcel.data)).flatten();
+        let event = (parcel.kind == EVENT_TYPE)
+            .then(|| ostrobar_pill::CalendarEvent::from_ical(&parcel.data))
+            .flatten();
         let calendars_folder = calendars_folder(self.settings());
         let calendars = calendars::read_calendars(&calendars_folder);
         let (Some(event), Some(calendar)) = (event, self.default_calendar(&calendars)) else { return false };
@@ -903,7 +907,8 @@ impl Pill {
             "dayView" => self.page = Page::Day,
             "weekView" => self.page = Page::Week,
             "weekFirst" | "weekLast" => {
-                let first_day = month::first_day_of_week(self.selected_day, self.clock().week_start);
+                let first_day =
+                    month::first_day_of_week(self.selected_day, self.date_time_format().week_start);
                 self.go_to_day(if action == "weekFirst" {
                     first_day
                 } else {
@@ -961,7 +966,7 @@ impl Pill {
         for (instance, settings) in &self.instances {
             let view_data = view::ViewData {
                 texts: &self.texts,
-                clock: Clock::new(&self.surroundings, settings),
+                date_time_format: DateTimeFormat::new(&self.surroundings, settings),
                 units: Units::new(&self.surroundings, settings),
                 settings,
                 agenda: &self.agenda,

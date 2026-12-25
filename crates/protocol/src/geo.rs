@@ -2,13 +2,13 @@
 //! `q`.
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct GeoAddress {
+pub struct GeoUri {
     pub lat: f64,
     pub lon: f64,
     pub name: String,
 }
 
-impl GeoAddress {
+impl GeoUri {
     /// Returns `None` if the text isn't a `geo:` address, or if it only has a street address and no position.
     pub fn parse(text: &str) -> Option<Self> {
         let text = text.trim();
@@ -86,19 +86,19 @@ mod tests {
 
     #[test]
     fn a_place_thats_written_is_read_again() {
-        let place = GeoAddress { lat: 59.33, lon: -18.1, name: "Söder & (malm)+1%".into() };
-        assert_eq!(GeoAddress::parse(&place.to_uri()), Some(place.clone()));
-        assert_eq!(GeoAddress::parse(&place.to_uri_for_apps()), Some(place));
-        let old_cafe = GeoAddress { lat: 59.33, lon: 18.1, name: "Café (old)".into() };
+        let place = GeoUri { lat: 59.33, lon: -18.1, name: "Söder & (malm)+1%".into() };
+        assert_eq!(GeoUri::parse(&place.to_uri()), Some(place.clone()));
+        assert_eq!(GeoUri::parse(&place.to_uri_for_apps()), Some(place));
+        let old_cafe = GeoUri { lat: 59.33, lon: 18.1, name: "Café (old)".into() };
         assert_eq!(old_cafe.to_uri_for_apps(), "geo:59.33,18.1?q=59.33,18.1(Caf%C3%A9%20%28old%29)");
-        assert_eq!(GeoAddress::parse(&old_cafe.to_uri_for_apps()), Some(old_cafe));
-        let unnamed = GeoAddress { lat: 59.33, lon: 18.1, name: String::new() };
+        assert_eq!(GeoUri::parse(&old_cafe.to_uri_for_apps()), Some(old_cafe));
+        let unnamed = GeoUri { lat: 59.33, lon: 18.1, name: String::new() };
         assert_eq!(unnamed.to_uri_for_apps(), "geo:59.33,18.1?q=59.33,18.1");
     }
 
     #[test]
     fn a_place_is_read() {
-        let parse = |text| GeoAddress::parse(text).map(|address| (address.lat, address.lon, address.name));
+        let parse = |text| GeoUri::parse(text).map(|address| (address.lat, address.lon, address.name));
         assert_eq!(parse("geo:59.3,18.1"), Some((59.3, 18.1, String::new())));
         assert_eq!(parse("GEO:-1,2.5,30;u=9?z=3&q=S%C3%B6der+malm"), Some((-1.0, 2.5, "Söder malm".into())));
         assert_eq!(parse("geo:0,0?q=59.3,18.1(Home)"), Some((59.3, 18.1, "Home".into())));

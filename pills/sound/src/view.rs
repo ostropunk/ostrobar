@@ -3,7 +3,7 @@
 use crate::pipewire::{Graph, NodeKind, SoundNode as Sound};
 use ostrobar_pill::{
     Texts,
-    parts::{button, column, column_aligned, glyph, line, scrollable, small_text, text},
+    parts::{button, column, column_aligned, glyph, line, scrollable, small_wrapped_text, text},
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -95,7 +95,7 @@ pub fn card(graph: &Graph, texts: &Texts, microphone_level: f64) -> View {
         let message = texts.t("microphone_in_use_2", &[("recorder_names", recorders.join(", ").into())]);
         nodes.push(line(
             1.5,
-            vec![glyph("mic", TextSize::Small, "error"), small_text(message, "error").grow()],
+            vec![glyph("mic", TextSize::Small, "error"), small_wrapped_text(message, "error").grow()],
         ));
     }
     if let Some(input) = graph.input() {
@@ -110,7 +110,7 @@ pub fn card(graph: &Graph, texts: &Texts, microphone_level: f64) -> View {
     let apps: Vec<_> =
         apps.iter().zip(spoken_app_names(&apps)).map(|(app, name)| app_volume(texts, app, &name)).collect();
     if apps.is_empty() {
-        nodes.push(small_text(texts.t("no_apps_are_playing_sound", &[]), "textFaint"));
+        nodes.push(small_wrapped_text(texts.t("no_apps_are_playing_sound", &[]), "textFaint"));
     } else if apps.len() > MAX_UNSCROLLED_APPS {
         let child = column(1.5, apps);
         nodes.push(scrollable(APP_LIST_ROWS, child).id("apps"));

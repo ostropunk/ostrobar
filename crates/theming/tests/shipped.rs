@@ -1,7 +1,7 @@
 //! Tests that the bar's own themes work in all of the bar's own templates.
 #![allow(clippy::unwrap_used)]
 
-use ostrobar_core::{folders::Folders, setup::Setup};
+use ostrobar_core::{folders::Folders, setup::LoadedSettings};
 use ostrobar_theming::order::Order;
 use std::{fs, path::Path};
 
@@ -11,14 +11,14 @@ fn every_theme_fills_every_template() {
     let fake_environment = |name: &str| (name == "HOME").then(|| "/nonexistent".to_owned());
     let folders = Folders::new(repo.clone(), repo, fake_environment).unwrap();
     let (themes, templates) = (folders.theme_names(), folders.theme_templates_folder());
-    let mut setup = Setup::read(folders);
+    let mut loaded_settings = LoadedSettings::read(folders);
     assert!(themes.len() > 5);
     // Names that hyprlock's template uses, but which don't come from the theme.
     let lock_values = ["password", "layout", "date"].map(|name| (name, "x"));
     for theme in themes {
-        setup.choose_theme_for_now(&theme).unwrap();
-        let order: Order = serde_json::from_value(setup.theme_for_apps(None)).unwrap();
-        assert_eq!((order.theme.as_str(), order.light), (theme.as_str(), setup.theme.is_light));
+        loaded_settings.choose_theme_for_now(&theme).unwrap();
+        let order: Order = serde_json::from_value(loaded_settings.theme_for_apps(None)).unwrap();
+        assert_eq!((order.theme.as_str(), order.light), (theme.as_str(), loaded_settings.theme.is_light));
         assert_eq!((order.password.as_str(), order.long_date.as_str()), ("Password", "dddd, d MMMM yyyy"));
         assert!(order.wallpaper.theme["url"].is_string() || theme.starts_with("highcontrast"), "{theme}");
         assert_eq!(

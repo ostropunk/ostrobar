@@ -104,7 +104,7 @@ pub fn row(label: &str, value: String, icon: &str, action: &str) -> Node {
 /// Shows "Send to" and a button for each pill that can receive the thing. The button's action is `action` and
 /// the receiver's id, such as "send:phone.send".
 pub fn send_to_line(label: String, action: &str, receivers: &[Receiver]) -> Node {
-    let mut children = vec![small_text(label.as_str(), "textSoft")];
+    let mut children = vec![small_wrapped_text(label.as_str(), "textSoft")];
     children.extend(receivers.iter().map(|receiver| {
         let action = format!("{action}:{}", receiver.id);
         let (receiver_label, icon) = (receiver.label.clone(), receiver.icon.clone());
@@ -132,7 +132,7 @@ pub fn bold_text(text: impl Into<String>, size: TextSize, color: &str) -> Node {
 }
 
 /// Creates small text that can take several lines.
-pub fn small_text(text: impl Into<String>, color: &str) -> Node {
+pub fn small_wrapped_text(text: impl Into<String>, color: &str) -> Node {
     let color = Some(Color::theme(color));
     Kind::Text { text: text.into(), size: TextSize::Small, color, bold: false, wrap: true }.into()
 }

@@ -45,7 +45,10 @@ fn main() -> ExitCode {
 }
 
 impl Program for Cava {
-    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+    fn start(
+        bar: &Bar,
+        Start { instances, surroundings, state_folder: folder, waker }: Start,
+    ) -> io::Result<Self> {
         bar.send_hello(&[], Vec::new())?;
         Ok(Self {
             name: load_texts(&surroundings).t("audio_bars", &[]),

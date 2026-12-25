@@ -6,7 +6,7 @@ use gtk::{gio, glib};
 use gtk4 as gtk;
 use ostrobar_core::{
     Object,
-    about::{self, ActivePill},
+    about::{self, ActiveEntry},
     keyring::{self, KeyringError},
     location::{self, LocationKind, LocationSetting, Locations},
 };
@@ -105,8 +105,8 @@ impl App {
         if self.told_locations.borrow().is_empty() && !automations_need_it {
             return;
         }
-        let setup = self.setup.borrow();
-        let places = Locations::new(setup.config.all_settings());
+        let loaded_settings = self.loaded_settings.borrow();
+        let places = Locations::new(loaded_settings.config.all_settings());
         let needed_kinds = places.kinds_in_keyring();
         let mut known_locations = self.known_locations.borrow_mut();
         known_locations.retain(|kind, _| needed_kinds.contains(kind));
@@ -119,7 +119,7 @@ impl App {
         if known_locations.values().any(Option::is_none) {
             return;
         }
-        let location = places.location_for_pills(&setup.language.t("home", &[]), |kind| {
+        let location = places.location_for_pills(&loaded_settings.language.t("home", &[]), |kind| {
             known_locations.get(&kind).cloned().flatten().flatten()
         });
         for (pill, told_location) in self.told_locations.borrow_mut().iter_mut() {
@@ -128,7 +128,7 @@ impl App {
                 *told_location = Some(location.clone());
             }
         }
-        drop((setup, known_locations));
+        drop((loaded_settings, known_locations));
         if automations_need_it {
             self.set_automations_location(location);
         }
@@ -139,9 +139,9 @@ impl App {
     pub(super) fn hide_home(&self, message: &mut ToPill) {
         let known_locations = self.known_locations.borrow();
         let find_location = |kind| known_locations.get(&kind).cloned().flatten().flatten();
-        let setup = self.setup.borrow();
-        Locations::new(setup.config.all_settings()).hide_home_in_message(
-            &setup.language.t("home", &[]),
+        let loaded_settings = self.loaded_settings.borrow();
+        Locations::new(loaded_settings.config.all_settings()).hide_home_in_message(
+            &loaded_settings.language.t("home", &[]),
             message,
             find_location,
         );
@@ -363,7 +363,7 @@ impl App {
 
     /// Removes the pill's secrets from the keyring when their settings are taken out of the config. A secret
     /// that another entry of the pill still uses stays.
-    pub(super) fn remove_unused_secrets(self: &Rc<Self>, entry: &ActivePill, change: &Object) {
+    pub(super) fn remove_unused_secrets(self: &Rc<Self>, entry: &ActiveEntry, change: &Object) {
         for (key, _) in
             change.iter().filter(|(key, value)| value.is_null() && is_in_keyring(&entry.entry_settings, key))
         {
@@ -401,7 +401,7 @@ impl App {
                 let result = this.run_task(task).await;
                 this.end_keyring_wait();
                 // The next task needs the config that this one wrote, and so does whoever asked.
-                while this.is_setup_read_due.get() {
+                while this.is_settings_read_due.get() {
                     glib::timeout_future(Duration::from_millis(5)).await;
                 }
                 // The task stays first in the queue until it is done, so that the next one waits.
@@ -455,7 +455,7 @@ impl App {
                 for kind in LocationKind::ALL {
                     // Only what the user wrote is moved, not the default config's place.
                     let written_location =
-                        Locations::new(self.setup.borrow().config.user_settings()).setting(kind);
+                        Locations::new(self.loaded_settings.borrow().config.user_settings()).setting(kind);
                     if let LocationSetting::InConfig(location) = written_location {
                         answer = self.save_location(kind, location).await?;
                     }
@@ -507,11 +507,11 @@ impl App {
     }
 
     fn secret_settings(&self, pill: &str) -> Vec<String> {
-        about::secret_settings(&self.setup.borrow().folders, pill)
+        about::secret_settings(&self.loaded_settings.borrow().folders, pill)
     }
 
     fn with_places<T>(&self, read: impl FnOnce(Locations) -> T) -> T {
-        read(Locations::new(self.setup.borrow().config.all_settings()))
+        read(Locations::new(self.loaded_settings.borrow().config.all_settings()))
     }
 
     async fn find_location(&self, kind: LocationKind) -> Result<Option<Location>, String> {
@@ -593,12 +593,12 @@ impl App {
     ) -> Result<(), String> {
         self.change_config(|text| edit::set_value(text, kind.setting_name(), value.as_ref()))?;
         // The place can change even when the config still says the same.
-        self.after_setup_read(|this| this.send_location());
+        self.after_settings_read(|this| this.send_location());
         Ok(())
     }
 
     /// Calls `action` after the changes that were just written have been read.
-    fn after_setup_read(self: &Rc<Self>, action: impl FnOnce(&Rc<Self>) + 'static) {
+    fn after_settings_read(self: &Rc<Self>, action: impl FnOnce(&Rc<Self>) + 'static) {
         let this = Rc::downgrade(self);
         glib::idle_add_local_once(move || {
             if let Some(this) = this.upgrade() {
@@ -636,7 +636,7 @@ impl App {
         self.broker.borrow_mut().last_receivers.clear();
         self.save_last_receivers();
         // The pills learn first that the place has changed, so that they don't ask about the old one again.
-        self.after_setup_read(|this| {
+        self.after_settings_read(|this| {
             for pill in this.wanted_pills.borrow().keys() {
                 this.hub.borrow().send(pill, ToPill::Forget);
             }

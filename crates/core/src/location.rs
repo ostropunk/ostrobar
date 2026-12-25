@@ -7,7 +7,7 @@ use crate::{
     keyring::{self, KeyringError},
 };
 use ostrobar_protocol::{
-    geo::GeoAddress,
+    geo::GeoUri,
     message::{Location, ToPill},
 };
 use serde_json::{Value as Json, json};
@@ -188,11 +188,11 @@ impl<'a> Locations<'a> {
         };
         // Hides the place in a text, and returns whether it is the home.
         let hide_home_in_text = |text: &mut String| {
-            let Some(GeoAddress { lat, lon, name }) = GeoAddress::parse(text) else { return false };
+            let Some(GeoUri { lat, lon, name }) = GeoUri::parse(text) else { return false };
             let original = Location { name, lat, lon, home: false };
             let hidden = self.hide_home(home_word, original.clone(), home.clone());
             if hidden != original {
-                *text = GeoAddress { lat: hidden.lat, lon: hidden.lon, name: hidden.name }.to_uri();
+                *text = GeoUri { lat: hidden.lat, lon: hidden.lon, name: hidden.name }.to_uri();
             }
             hidden.home
         };
@@ -321,7 +321,7 @@ mod tests {
             }
             let config = json!({ "home": "keyring", "roundHome": rounds_home });
             let geo_text = |location: &Location| {
-                GeoAddress { lat: location.lat, lon: location.lon, name: location.name.clone() }.to_uri()
+                GeoUri { lat: location.lat, lon: location.lon, name: location.name.clone() }.to_uri()
             };
             let message_json = |location: &Location| {
                 let parcel = Parcel {

@@ -82,8 +82,8 @@ impl App {
         if self.follows_windows.get() && modes.windows().is_none() {
             return NextStep::Wait;
         }
-        let setup = self.setup.borrow();
-        let path = setup.folders.last_mode_file();
+        let loaded_settings = self.loaded_settings.borrow();
+        let path = loaded_settings.folders.last_mode_file();
         let last_mode: LastMode = read_json(&path).unwrap_or_default();
         if modes.current_name() == last_mode.mode.as_deref() {
             return NextStep::UpToDate;

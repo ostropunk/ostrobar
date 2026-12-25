@@ -13,10 +13,11 @@ mod view;
 
 use chart::{MapColors, Pane, Point, Scene, Viewpoint};
 use names::NamePlacement;
-use ostrobar_pill::setup::set_up;
+use ostrobar_pill::setup::run_setup_if_asked;
 use ostrobar_pill::{
-    Bar, Clock, GeoAddress, Hello, Program, RuntimeFolder, SentViews, Settings, SharedValues, Start, Texts,
-    Work, gpx, is_setting_on, list_setting, load_texts, notice, now, places, run, text_setting, web,
+    Bar, DateTimeFormat, GeoUri, Hello, Program, SentViews, Settings, Start, TemporaryFolder,
+    TemporaryValues, Texts, Work, gpx, is_not_turned_off, list_setting, load_texts, notice, now, places, run,
+    text_setting, web,
 };
 use ostrobar_protocol::{
     message::{ElementValue, FromPill, Location, Parcel, ParcelState, Place, Receiver, Surroundings, ToPill},
@@ -73,12 +74,12 @@ struct OpenMap {
 
 struct Pill {
     texts: Texts,
-    clock: Clock,
+    date_time_format: DateTimeFormat,
     surroundings: Surroundings,
     settings: Settings,
     instances: Vec<String>,
     /// The colour schemes that automations have set. A scheme from before is empty if there was none.
-    shared_schemes: SharedValues<String>,
+    temporary_schemes: TemporaryValues<String>,
     /// The bar's place, as the bar last reported it.
     bar_location: Option<Location>,
     /// Where geoclue found the computer. None until the user has asked for it.
@@ -108,7 +109,7 @@ struct Pill {
     name_placement: NamePlacement,
     open_maps: HashMap<(Place, bool), OpenMap>,
     last_drawn_at: i64,
-    runtime_folder: RuntimeFolder,
+    runtime_folder: TemporaryFolder,
     open_places: HashMap<Place, Part>,
     /// The pills that can receive a place, and those that can receive a route.
     place_receivers: Vec<Receiver>,
@@ -125,21 +126,24 @@ struct Pill {
 }
 
 fn main() -> ExitCode {
-    set_up(&setup::SET_UP).unwrap_or_else(run::<Pill>)
+    run_setup_if_asked(&setup::SET_UP).unwrap_or_else(run::<Pill>)
 }
 
 impl Program for Pill {
-    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
-        let shared_schemes = SharedValues::<String>::read(folder.join("atlas-share.json"));
+    fn start(
+        bar: &Bar,
+        Start { instances, surroundings, state_folder: folder, waker }: Start,
+    ) -> io::Result<Self> {
+        let shared_schemes = TemporaryValues::<String>::read(folder.join("atlas-share.json"));
         let mut pill = Self {
             texts: load_texts(&surroundings),
-            clock: Clock::new(&surroundings, &Settings::default()),
+            date_time_format: DateTimeFormat::new(&surroundings, &Settings::default()),
             surroundings,
             settings: Settings::default(),
             instances: Vec::new(),
             // What an automation has set still holds after a restart.
             chosen_scheme: shared_schemes.latest().and_then(|scheme| ColorScheme::from_id(scheme)),
-            shared_schemes,
+            temporary_schemes: shared_schemes,
             bar_location: None,
             computer_place: None,
             location_note: String::new(),
@@ -161,7 +165,7 @@ impl Program for Pill {
             name_placement: NamePlacement::default(),
             open_maps: HashMap::new(),
             last_drawn_at: 0,
-            runtime_folder: RuntimeFolder::new("atlas"),
+            runtime_folder: TemporaryFolder::new("atlas"),
             open_places: HashMap::new(),
             place_receivers: Vec::new(),
             route_receivers: Vec::new(),
@@ -188,7 +192,7 @@ impl Program for Pill {
                     self.tiles.clear();
                 }
                 self.texts = load_texts(&surroundings);
-                self.clock = Clock::new(&surroundings, &Settings::default());
+                self.date_time_format = DateTimeFormat::new(&surroundings, &Settings::default());
                 self.surroundings = surroundings;
                 self.request_redraw();
                 self.send_hello(bar)?;
@@ -241,12 +245,12 @@ impl Program for Pill {
                 bar.send(&FromPill::Receipt { request, info, why: String::new() })?;
             }
             ToPill::Withdraw { id, .. } => {
-                if let Some(previous_scheme) = self.shared_schemes.withdraw(&id) {
+                if let Some(previous_scheme) = self.temporary_schemes.withdraw(&id) {
                     self.set_scheme(ColorScheme::from_id(&previous_scheme));
                 }
             }
             ToPill::ParcelState { request, id, .. } => {
-                let state = if self.shared_schemes.contains(&id) {
+                let state = if self.temporary_schemes.contains(&id) {
                     ParcelState::Active
                 } else {
                     ParcelState::Unknown
@@ -388,7 +392,7 @@ impl Pill {
     fn apply_settings(&mut self, instances: BTreeMap<String, Settings>) {
         self.instances = instances.keys().cloned().collect();
         self.settings = instances.into_values().next().unwrap_or_default();
-        self.sent_views.clear();
+        self.sent_views.forget_all();
         if !self.layers().iter().any(|layer| layer.id == self.layer.id) {
             self.layer = &LAYERS[0];
         }
@@ -439,13 +443,13 @@ impl Pill {
         match self.scheme() {
             ColorScheme::Light => false,
             ColorScheme::Dark => true,
-            ColorScheme::Auto => !self.surroundings.light && is_setting_on(&self.settings, "darken"),
+            ColorScheme::Auto => !self.surroundings.light && is_not_turned_off(&self.settings, "darken"),
         }
     }
 
     /// Whether the layer is the standard one and is drawn here in the theme's colours.
     fn is_themed(&self) -> bool {
-        self.layer.id == "osm" && is_setting_on(&self.settings, "themed")
+        self.layer.id == "osm" && is_not_turned_off(&self.settings, "themed")
     }
 
     fn tile_style(&self, scale: f64) -> TileStyle {
@@ -552,7 +556,7 @@ impl Pill {
             }
             "send" => {
                 if let Some(place) = &self.chosen_place {
-                    let geo = GeoAddress { lat: place.point.0, lon: place.point.1, name: place.name.clone() };
+                    let geo = GeoUri { lat: place.point.0, lon: place.point.1, name: place.name.clone() };
                     self.send_to_receiver(bar, argument, GEO_TYPE, geo.to_uri(), place.name.clone())?;
                 }
             }
@@ -619,7 +623,7 @@ impl Pill {
             _ => {
                 let Some(scheme) = ColorScheme::from_id(&parcel.data) else { return Ok(false) };
                 let current_scheme = self.chosen_scheme.map_or("", ColorScheme::id).to_owned();
-                self.shared_schemes.set(id.into(), current_scheme, scheme.id().into());
+                self.temporary_schemes.set(id.into(), current_scheme, scheme.id().into());
                 self.set_scheme(Some(scheme));
                 Ok(true)
             }
@@ -714,7 +718,7 @@ impl Pill {
 
     /// Shows a place that came from another pill or from a command. Returns false if the text isn't a place.
     fn show_place(&mut self, bar: &Bar, text: &str, label: &str) -> io::Result<bool> {
-        let Some(geo) = GeoAddress::parse(text) else { return Ok(false) };
+        let Some(geo) = GeoUri::parse(text) else { return Ok(false) };
         let point = (geo.lat, geo.lon);
         let name = [geo.name.as_str(), label].into_iter().find(|name| !name.is_empty()).map(str::to_owned);
         if name.is_none() {
@@ -729,7 +733,7 @@ impl Pill {
     fn show_trip(&mut self, bar: &Bar, text: &str, label: &str) -> io::Result<bool> {
         let Some((name, legs)) = gpx::read_trip(text) else { return Ok(false) };
         let Some((point, destination)) =
-            legs.last().and_then(|last| Some((*last.shape.last()?, last.to.clone())))
+            legs.last().and_then(|last| Some((*last.points.last()?, last.to.clone())))
         else {
             return Ok(false);
         };
@@ -738,7 +742,7 @@ impl Pill {
         self.choose_place(FoundPlace { point, name, ..FoundPlace::default() });
         let start = legs.iter().find_map(|leg| leg.start);
         let end = legs.iter().rev().find_map(|leg| leg.end);
-        let shape = legs.iter().flat_map(|leg| leg.shape.iter().copied()).collect();
+        let shape = legs.iter().flat_map(|leg| leg.points.iter().copied()).collect();
         // Another way to travel than public transport only counts if it is used all the way.
         let mode =
             TravelMode::from_id(&legs[0].kind).filter(|_| legs.iter().all(|leg| leg.kind == legs[0].kind));
@@ -832,7 +836,7 @@ impl Pill {
     /// Finds out when to leave to arrive somewhere in time, for each way to travel. Returns false if the
     /// question can't be answered with a map.
     fn find_leave_by_routes(&self, request: u64, data: &Json) -> bool {
-        let place = |key: &str| data[key].as_str().and_then(GeoAddress::parse).map(|geo| (geo.lat, geo.lon));
+        let place = |key: &str| data[key].as_str().and_then(GeoUri::parse).map(|geo| (geo.lat, geo.lon));
         let modes: Vec<_> = data["modes"]
             .as_array()
             .into_iter()
@@ -1056,7 +1060,7 @@ impl Pill {
             (picture_and_pane(true), picture_and_pane(false));
         let mut view_data = ViewData {
             texts: &self.texts,
-            clock: &self.clock,
+            date_time_format: &self.date_time_format,
             search: &self.search,
             chosen_place: self.chosen_place.as_ref(),
             route_start: self.route_start.as_ref(),
@@ -1131,7 +1135,7 @@ fn route_to_gpx(route: &Route, mode: TravelMode, start_name: &str, destination: 
         to: &destination.name,
         start: route.starts_at,
         end,
-        shape: &shape,
+        points: &shape,
     };
     gpx::to_xml(&destination.name, &[leg])
 }
@@ -1149,8 +1153,8 @@ mod tests {
             gpx::read_trip(&route_to_gpx(&route, TravelMode::Bike, "Home", &destination)).expect("a trip");
         let leg = &legs[0];
         assert_eq!((name.as_str(), leg.kind.as_str(), leg.from.as_str()), ("Castle", "bike", "Home"));
-        assert_eq!((leg.shape[0], leg.shape.last()), ((59.0, 18.0), Some(&(60.0, 18.5))));
-        assert_eq!((leg.shape.len(), leg.end), (1001, Some(120_000)));
+        assert_eq!((leg.points[0], leg.points.last()), ((59.0, 18.0), Some(&(60.0, 18.5))));
+        assert_eq!((leg.points.len(), leg.end), (1001, Some(120_000)));
     }
 
     #[test]

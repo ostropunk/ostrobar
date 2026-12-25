@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use ostrobar_core::{config::Source, folders::Folders, setup::Setup, text};
+use ostrobar_core::{config::Source, folders::Folders, setup::LoadedSettings, text};
 use ostrobar_protocol::look::{COLORS, Color};
 use std::{
     fs,
@@ -41,8 +41,8 @@ impl Home {
         .unwrap()
     }
 
-    fn read(&self) -> Setup {
-        Setup::read(self.folders())
+    fn read(&self) -> LoadedSettings {
+        LoadedSettings::read(self.folders())
     }
 }
 
@@ -52,8 +52,8 @@ impl Drop for Home {
     }
 }
 
-fn problem_keys(setup: &Setup) -> Vec<&str> {
-    setup.problems.iter().map(|problem| problem.key).collect()
+fn problem_keys(loaded_settings: &LoadedSettings) -> Vec<&str> {
+    loaded_settings.problems.iter().map(|problem| problem.key).collect()
 }
 
 fn json_files(folder: &str) -> Vec<PathBuf> {
@@ -73,10 +73,13 @@ fn json_files(folder: &str) -> Vec<PathBuf> {
 #[test]
 fn a_new_user_gets_the_defaults() {
     let home = Home::new("new");
-    let setup = home.read();
-    assert_eq!((setup.config.source(), setup.theme.name.as_str()), (Source::Defaults, "everforest/dark"));
-    assert_eq!((setup.language.code.as_str(), problem_keys(&setup)), ("en", vec![]));
-    assert_eq!((setup.config.bars("DP-1").len(), setup.config_to_save()), (1, None));
+    let loaded_settings = home.read();
+    assert_eq!(
+        (loaded_settings.config.source(), loaded_settings.theme.name.as_str()),
+        (Source::Defaults, "everforest/dark")
+    );
+    assert_eq!((loaded_settings.language.code.as_str(), problem_keys(&loaded_settings)), ("en", vec![]));
+    assert_eq!((loaded_settings.config.bars("DP-1").len(), loaded_settings.config_to_save()), (1, None));
     assert_eq!(fs::read_dir(&home.0).unwrap().count(), 0, "nothing is written");
 }
 
@@ -154,25 +157,36 @@ fn a_theme_of_the_users_goes_first_and_may_inherit_any() {
 fn what_is_not_there_is_said_and_the_bar_goes_on() {
     let home = Home::new("missing");
     home.config("{\n \"theme\": \"nope/dark\",\n \"language\": \"xx\" }");
-    let mut setup = home.read();
-    assert_eq!(problem_keys(&setup), ["problem.no_language", "problem.no_theme"]);
+    let mut loaded_settings = home.read();
+    assert_eq!(problem_keys(&loaded_settings), ["problem.no_language", "problem.no_theme"]);
     assert_eq!(
-        (setup.problems[1].line, setup.theme.name.as_str(), setup.language.code.as_str()),
+        (
+            loaded_settings.problems[1].line,
+            loaded_settings.theme.name.as_str(),
+            loaded_settings.language.code.as_str()
+        ),
         (Some(2), "everforest/dark", "en")
     );
-    assert!(setup.language.describe_problem(&setup.problems[1]).contains("nope/dark"));
+    assert!(loaded_settings.language.describe_problem(&loaded_settings.problems[1]).contains("nope/dark"));
 
     home.config(r#"{ "theme": "nord/dark", "language": "sv" }"#);
-    setup.reload();
+    loaded_settings.reload();
     assert_eq!(
-        (setup.theme.name.as_str(), setup.language.code.as_str(), problem_keys(&setup)),
+        (
+            loaded_settings.theme.name.as_str(),
+            loaded_settings.language.code.as_str(),
+            problem_keys(&loaded_settings)
+        ),
         ("nord/dark", "sv", vec![])
     );
     // When the config has invalid names again, the current theme and language stay.
     home.config(r#"{ "theme": "../../etc/x", "language": "../en" }"#);
-    setup.reload();
-    assert_eq!((setup.theme.name.as_str(), setup.language.code.as_str()), ("nord/dark", "sv"));
-    assert_eq!(setup.language.t("close", &[]), "Stäng");
+    loaded_settings.reload();
+    assert_eq!(
+        (loaded_settings.theme.name.as_str(), loaded_settings.language.code.as_str()),
+        ("nord/dark", "sv")
+    );
+    assert_eq!(loaded_settings.language.t("close", &[]), "Stäng");
 }
 
 #[test]
@@ -181,11 +195,11 @@ fn a_broken_theme_keeps_its_look_and_a_circle_ends() {
     let path = ".config/ostrobar/themes/mine/dark.json";
     home.write(path, r##"{ "inherits": "base", "colors": { "bg": "#010203" } }"##);
     home.config(r#"{ "theme": "mine/dark" }"#);
-    let mut setup = home.read();
+    let mut loaded_settings = home.read();
     home.write(path, r##"{ "inherits": "base", "colors": { "bg": "##);
-    setup.reload();
+    loaded_settings.reload();
     assert_eq!(
-        (setup.theme.name.as_str(), setup.theme.color_named("bg").to_hex().as_str()),
+        (loaded_settings.theme.name.as_str(), loaded_settings.theme.color_named("bg").to_hex().as_str()),
         ("mine/dark", "#010203")
     );
     home.write(path, r#"{ "inherits": "mine/dark" }"#);
@@ -201,9 +215,13 @@ fn a_config_that_works_is_worth_keeping() {
     home.write(".local/state/ostrobar/config.last-good.json", working_config);
     assert_eq!(home.read().config_to_save(), None, "kept already");
     home.config("{ oops");
-    let setup = home.read();
+    let loaded_settings = home.read();
     assert_eq!(
-        (setup.config.source(), setup.theme.name.as_str(), setup.config_to_save()),
+        (
+            loaded_settings.config.source(),
+            loaded_settings.theme.name.as_str(),
+            loaded_settings.config_to_save()
+        ),
         (Source::LastGood, "nord/dark", None)
     );
 }
@@ -247,34 +265,40 @@ fn every_file_a_theme_comes_from_is_watched() {
 fn a_theme_for_now_holds_until_the_config_says_another() {
     let home = Home::new("now");
     home.config(r#"{ "theme": "gruvbox/dark", "language": "sv" }"#);
-    let mut setup = home.read();
-    let themes = setup.folders.theme_names();
+    let mut loaded_settings = home.read();
+    let themes = loaded_settings.folders.theme_names();
     assert!(
         themes.len() > 15
             && themes.iter().all(|theme| theme.contains('/'))
             && !themes.contains(&"nope".into())
     );
-    setup.choose_theme_for_now("nord").unwrap();
-    assert_eq!((setup.theme.name.split('/').next(), setup.theme.is_light), (Some("nord"), false));
-    setup.choose_theme_for_now("gruvbox/light").unwrap();
-    assert!(setup.choose_theme_for_now("nope").unwrap_err().contains("everforest/dark"));
-    setup.choose_variant_for_now(false).unwrap();
-    assert!(!setup.theme.is_light && setup.theme.name.starts_with("gruvbox/"));
-    setup.choose_theme_for_now("rosepine").unwrap();
-    setup.choose_language_for_now("fi").unwrap();
-    assert!(setup.choose_language_for_now("xx").is_err() && setup.choose_language_for_now("../sv").is_err());
-    assert_eq!(setup.language.code, "fi");
+    loaded_settings.choose_theme_for_now("nord").unwrap();
+    assert_eq!(
+        (loaded_settings.theme.name.split('/').next(), loaded_settings.theme.is_light),
+        (Some("nord"), false)
+    );
+    loaded_settings.choose_theme_for_now("gruvbox/light").unwrap();
+    assert!(loaded_settings.choose_theme_for_now("nope").unwrap_err().contains("everforest/dark"));
+    loaded_settings.choose_variant_for_now(false).unwrap();
+    assert!(!loaded_settings.theme.is_light && loaded_settings.theme.name.starts_with("gruvbox/"));
+    loaded_settings.choose_theme_for_now("rosepine").unwrap();
+    loaded_settings.choose_language_for_now("fi").unwrap();
+    assert!(
+        loaded_settings.choose_language_for_now("xx").is_err()
+            && loaded_settings.choose_language_for_now("../sv").is_err()
+    );
+    assert_eq!(loaded_settings.language.code, "fi");
 
     // The choices are kept after a restart.
-    home.write(".local/state/ostrobar/now.json", &setup.temporary_choices_json());
-    let theme_name = setup.theme.name.clone();
-    let mut setup = home.read();
-    assert_eq!((&setup.theme.name, setup.language.code.as_str()), (&theme_name, "fi"));
+    home.write(".local/state/ostrobar/now.json", &loaded_settings.temporary_choices_json());
+    let theme_name = loaded_settings.theme.name.clone();
+    let mut loaded_settings = home.read();
+    assert_eq!((&loaded_settings.theme.name, loaded_settings.language.code.as_str()), (&theme_name, "fi"));
     home.config(r#"{ "theme": "dracula/dark", "language": "sv" }"#);
-    setup.reload();
-    assert!(setup.theme.name.starts_with("dracula") || !setup.problems.is_empty());
-    assert_eq!(setup.language.code, "fi", "only the one that changed");
+    loaded_settings.reload();
+    assert!(loaded_settings.theme.name.starts_with("dracula") || !loaded_settings.problems.is_empty());
+    assert_eq!(loaded_settings.language.code, "fi", "only the one that changed");
     home.config(r#"{ "theme": "gruvbox/dark", "language": "sv" }"#);
-    setup.reload();
-    assert_eq!(setup.theme.name, "gruvbox/dark", "and it doesn't come back");
+    loaded_settings.reload();
+    assert_eq!(loaded_settings.theme.name, "gruvbox/dark", "and it doesn't come back");
 }

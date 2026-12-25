@@ -145,8 +145,10 @@ pub fn all_entries(config: &Object) -> Vec<(String, Object)> {
     let mut entries = Vec::new();
     for bar in all_bars(config) {
         for row in bar.rows {
-            let value = format!("{}/{row}", bar.row_path);
-            if let Some(row_value) = value.split('/').try_fold(&config_value, |object, key| object.get(key)) {
+            let row_path = format!("{}/{row}", bar.row_path);
+            if let Some(row_value) =
+                row_path.split('/').try_fold(&config_value, |object, key| object.get(key))
+            {
                 collect_entries(row_value, &mut entries);
             }
         }
@@ -176,10 +178,10 @@ pub fn rows_with_entry(config: &Object, name: &str, own_settings: &Object) -> Ve
     let mut row_paths = Vec::new();
     for bar in all_bars(config) {
         for row in bar.rows {
-            let value = format!("{}/{row}", bar.row_path);
-            let row_value = value.split('/').try_fold(&config_value, |row_path, key| row_path.get(key));
+            let row_path = format!("{}/{row}", bar.row_path);
+            let row_value = row_path.split('/').try_fold(&config_value, |object, key| object.get(key));
             if row_value.is_some_and(|row_value| without_entry(row_value, name, own_settings) != *row_value) {
-                row_paths.push(value);
+                row_paths.push(row_path);
             }
         }
     }

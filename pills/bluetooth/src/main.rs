@@ -4,7 +4,7 @@
 use ostrobar_bus::{self as bus, Objects, ServiceWatch, WatchedObjects};
 use ostrobar_pill::{
     Bar, Program, SentViews, Settings, Start, Texts, Work, keep_order, launch, load_texts, number_setting,
-    parts::{self, button, capitalize, column, glyph, line, small_text, text},
+    parts::{self, button, capitalize, column, glyph, line, small_wrapped_text, text},
     run, text_setting,
 };
 use ostrobar_protocol::{
@@ -321,7 +321,7 @@ impl Pill {
         let mut nodes = vec![line(1.5, controls)];
         if self.bluetooth.devices.is_empty() {
             let key = if self.bluetooth.is_on { "no_paired_devices_pair_one_in" } else { "bluetooth_is_off" };
-            nodes.push(small_text(self.texts.t(key, &[]), "textFaint"));
+            nodes.push(small_wrapped_text(self.texts.t(key, &[]), "textFaint"));
         }
         let devices =
             self.bluetooth.devices.iter().map(|device| self.device_row(manager_button, device)).collect();

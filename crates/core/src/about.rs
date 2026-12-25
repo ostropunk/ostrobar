@@ -17,7 +17,7 @@ use std::path::Path;
 /// A pill that is on the bar, or that only runs as a service. A pill with several entries has one of these
 /// for each different set of settings.
 #[derive(Debug, Clone)]
-pub struct ActivePill {
+pub struct ActiveEntry {
     pub pill: String,
     pub instance: String,
     /// What the user has written in the pill's entry.
@@ -112,7 +112,7 @@ pub fn pill_page(
     folders: &Folders,
     language: &str,
     config: &Object,
-    active_pill: &ActivePill,
+    active_pill: &ActiveEntry,
 ) -> Option<PillPage> {
     let pill_info = InstalledPill::new(folders, &active_pill.pill).ok()?;
     // The pill is listed in "services" but provides no service, so it doesn't run.
@@ -217,7 +217,7 @@ pub fn pill_page(
 }
 
 /// Returns the pills that the user can add, without those that are already there.
-pub fn inactive_pills(folders: &Folders, language: &str, active_pills: &[ActivePill]) -> Vec<InactivePill> {
+pub fn inactive_pills(folders: &Folders, language: &str, active_pills: &[ActiveEntry]) -> Vec<InactivePill> {
     let is_wanted = |name: &str| !active_pills.iter().any(|p| p.pill == name);
     let describe_pill = |pill: AvailablePill| InactivePill {
         pill: pill.name,
@@ -238,7 +238,7 @@ pub fn inactive_pills(folders: &Folders, language: &str, active_pills: &[ActiveP
 /// brings back the default.
 pub fn setting_changes(
     folders: &Folders,
-    active_pill: &ActivePill,
+    active_pill: &ActiveEntry,
     key: &str,
     value: Option<&Json>,
 ) -> Result<Object, String> {

@@ -90,7 +90,7 @@ impl SentViews {
     }
 
     /// Forgets everything, so that all of it is sent again.
-    pub fn clear(&mut self) {
+    pub fn forget_all(&mut self) {
         self.0.clear();
     }
 }

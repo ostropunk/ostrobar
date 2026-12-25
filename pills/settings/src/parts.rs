@@ -2,7 +2,7 @@
 
 use ostrobar_pill::Texts;
 use ostrobar_pill::parts::{TextField, bold_text, text};
-pub use ostrobar_pill::parts::{button, capitalize, column, line, line_aligned, small_text};
+pub use ostrobar_pill::parts::{button, capitalize, column, line, line_aligned, small_wrapped_text};
 use ostrobar_protocol::{
     drawing::{Fill, Paint, Shape},
     look::{Color, TextSize},
@@ -31,7 +31,7 @@ pub fn wrapped_label(name: String) -> Node {
 
 /// Builds the help text below a setting.
 pub fn help_text(text: String) -> Node {
-    small_text(text, "textFaint")
+    small_wrapped_text(text, "textFaint")
 }
 
 /// Builds a name and its state. The state is shown with a sign and a word, so that it doesn't depend on

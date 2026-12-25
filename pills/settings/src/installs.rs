@@ -7,7 +7,7 @@ use crate::{
     lens,
     parts::{button, heading, help_text, state_line, toggle, wrapped_label},
 };
-use ostrobar_pill::{TerminalWindow, Texts, launch_in_terminal, parts::small_text};
+use ostrobar_pill::{TerminalWindow, Texts, launch_in_terminal, parts::small_wrapped_text};
 use ostrobar_protocol::node::Node;
 use serde::Deserialize;
 
@@ -94,7 +94,7 @@ impl SetupState {
             Some(true) => parts.push(help_text(format!("✓ {}", t("the_capture_plugin_is_loaded_what")))),
             Some(false) => {
                 let color = if is_anything_hidden { "warning" } else { "textFaint" };
-                let warning = small_text(t("without_the_capture_plugin_what_s"), color);
+                let warning = small_wrapped_text(t("without_the_capture_plugin_what_s"), color);
                 parts.push(warning);
                 parts.push(button(t("install_the_capture_plugin"), "", "setUp:capture"));
             }

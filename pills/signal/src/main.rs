@@ -136,7 +136,8 @@ impl Signal {
         // window yet, and it would be started twice.
         let state = compositor.state()?;
         match signal_window(&state) {
-            None => compositor.send(Command::StartOnSpecial(&settings.workspace, &settings.command)),
+            None => compositor
+                .send(Command::StartOnSpecial { workspace: &settings.workspace, program: &settings.command }),
             Some(window) => {
                 match state.workspaces.iter().find(|workspace| workspace.id == window.workspace_id) {
                     Some(workspace) if workspace.is_special => {

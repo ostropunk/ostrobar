@@ -3,7 +3,7 @@
 
 use crate::{agenda::Agenda, change::EventData};
 use jiff::{ToSpan, civil::Date};
-use ostrobar_pill::{Event, date_of, file, minutes_of_day, time_on_date};
+use ostrobar_pill::{CalendarEvent, date_of, file, minutes_of_day, time_on_date};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 use std::{collections::BTreeMap, path::PathBuf};
@@ -49,7 +49,7 @@ impl ReceivedEvents {
 
 /// Turns an event from another pill into a filled-in form. The event is on the day it starts, and ends on
 /// that day or the next.
-pub fn form_from_event(event: &Event, no_title: String) -> EventData {
+pub fn form_from_event(event: &CalendarEvent, no_title: String) -> EventData {
     let title = if event.title.trim().is_empty() { no_title } else { event.title.clone() };
     let times = (!event.is_all_day)
         .then(|| (minutes_of_day(event.start), minutes_of_day(event.end.max(event.start))));

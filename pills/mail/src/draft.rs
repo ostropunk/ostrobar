@@ -7,7 +7,7 @@ use crate::{
 };
 use gio::glib;
 use mail_builder::{MessageBuilder, headers::address::Address};
-use ostrobar_pill::{Clock, Texts};
+use ostrobar_pill::{DateTimeFormat, Texts};
 use std::{fs, path::PathBuf};
 
 /// The largest total size of the attached files, in bytes. Most servers don't accept more.
@@ -84,10 +84,14 @@ impl Draft {
         original: &OriginalMail,
         own_address: &str,
         texts: &Texts,
-        clock: &Clock,
+        date_time_format: &DateTimeFormat,
     ) -> Self {
         let t = |key: &str| texts.t(key, &[]);
-        let sent_time = format!("{} {}", clock.date(original.sent_at), clock.time(original.sent_at));
+        let sent_time = format!(
+            "{} {}",
+            date_time_format.date_with_year_at(original.sent_at),
+            date_time_format.time(original.sent_at)
+        );
         if kind == DraftKind::Forward {
             let head = format!(
                 "\n\n---------- {} ----------\n{}: {}\n{}: {sent_time}\n{}: {}\n{}: {}\n\n",
@@ -321,8 +325,8 @@ mod tests {
         let english = serde_json::json!({"text": {"on_wrote": "On {when}, {who} wrote:", "forwarded_message": "Forwarded"}});
         let english = english.as_object().cloned().unwrap_or_default();
         let texts = Texts::new("en", &english, &english);
-        let clock = Clock::new(&Default::default(), &Default::default());
-        Draft::from_original(kind, &original(), "me@example.org", &texts, &clock)
+        let date_time_format = DateTimeFormat::new(&Default::default(), &Default::default());
+        Draft::from_original(kind, &original(), "me@example.org", &texts, &date_time_format)
     }
 
     #[test]

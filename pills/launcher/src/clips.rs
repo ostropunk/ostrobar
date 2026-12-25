@@ -2,7 +2,7 @@
 //! afterwards.
 
 use gdk_pixbuf::{Pixbuf, gio::Cancellable, gio::MemoryInputStream, glib::Bytes};
-use ostrobar_pill::{RuntimeFolder, launch};
+use ostrobar_pill::{TemporaryFolder, launch};
 use std::{
     collections::HashMap,
     fs,
@@ -172,7 +172,7 @@ impl Clip {
 /// number of times that the card has been opened, and makes the file names unique.
 pub fn save_pictures(
     clips: &[Clip],
-    runtime_folder: &RuntimeFolder,
+    runtime_folder: &TemporaryFolder,
     opening_count: u64,
 ) -> HashMap<String, PathBuf> {
     let newest = clips.iter().filter(|clip| clip.is_picture).take(MAX_PICTURES);

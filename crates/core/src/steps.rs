@@ -7,7 +7,7 @@ use crate::card::Rect;
 
 /// How a part of a card arranges what is in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Layout {
+pub enum Arrangement {
     /// The children are below each other.
     List,
     /// The children are side by side.
@@ -25,7 +25,7 @@ pub enum Layout {
 /// A part of a card.
 #[derive(Debug, Clone, Default)]
 pub struct CardPart {
-    pub layout: Layout,
+    pub layout: Arrangement,
     /// The part can have the keyboard focus.
     pub can_focus: bool,
     /// The whole part counts as one stop. The focus enters it at the child that is marked with
@@ -79,13 +79,13 @@ pub fn next_stop(root: &CardPart, from_path: &[usize], direction: Direction) -> 
                 let old_child = &container.children[from_path[depth]];
                 // When the focus moves up or down to another list, it doesn't keep its position from the list
                 // before.
-                let can_keep_position = direction.is_horizontal() || child.layout != Layout::List;
+                let can_keep_position = direction.is_horizontal() || child.layout != Arrangement::List;
                 let same_position = (can_keep_position && is_same_structure(old_child, child))
                     .then(|| child.same_path_to_stop(&from_path[depth + 1..]))
                     .flatten();
                 path.extend(match same_position {
                     Some(rest_of_path) => rest_of_path,
-                    None if container.layout == Layout::Panes => stop_at_same_height(child, origin_rect),
+                    None if container.layout == Arrangement::Panes => stop_at_same_height(child, origin_rect),
                     None => child.path_to_entry(direction, origin_rect),
                 });
                 return Some(path);
@@ -121,15 +121,15 @@ fn sibling_index(container: &CardPart, index: usize, direction: Direction) -> Op
     let index_after =
         |change: isize| index.checked_add_signed(change).filter(|new_index| *new_index < children.len());
     match container.layout {
-        Layout::List if !direction.is_horizontal() => index_after(direction.index_change()),
-        Layout::Row | Layout::Panes | Layout::Flow if direction.is_horizontal() => {
+        Arrangement::List if !direction.is_horizontal() => index_after(direction.index_change()),
+        Arrangement::Row | Arrangement::Panes | Arrangement::Flow if direction.is_horizontal() => {
             index_after(direction.index_change())
         }
-        Layout::Flow => index_on_next_line(children, index, direction),
-        Layout::Grid(columns) if direction.is_horizontal() => {
+        Arrangement::Flow => index_on_next_line(children, index, direction),
+        Arrangement::Grid(columns) if direction.is_horizontal() => {
             index_after(direction.index_change()).filter(|new_index| new_index / columns == index / columns)
         }
-        Layout::Grid(columns) => index_after(direction.index_change() * columns as isize),
+        Arrangement::Grid(columns) => index_after(direction.index_change() * columns as isize),
         _ => None,
     }
 }
@@ -233,15 +233,15 @@ impl CardPart {
         let (Some(first), Some(last)) = (children.first(), children.last()) else { return Vec::new() };
         let is_moving_up = direction == Direction::Up;
         let (index, child) = match self.layout {
-            Layout::List | Layout::Plain if is_moving_up => last,
-            Layout::Grid(columns) if is_moving_up => children
+            Arrangement::List | Arrangement::Plain if is_moving_up => last,
+            Arrangement::Grid(columns) if is_moving_up => children
                 .iter()
                 .find(|(child_index, _)| child_index / columns == last.0 / columns)
                 .unwrap_or(last),
-            Layout::Flow if is_moving_up => {
+            Arrangement::Flow if is_moving_up => {
                 children.iter().find(|(_, child)| child.rect.bottom() > last.1.rect.y).unwrap_or(last)
             }
-            Layout::Panes => {
+            Arrangement::Panes => {
                 // The pane that is right above or below where the focus came from.
                 let distance = |child: &CardPart| {
                     (child.rect.x - origin_rect.x).max(origin_rect.x - child.rect.right()).max(0.0)

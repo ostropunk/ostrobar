@@ -3,7 +3,7 @@
 
 use ostrobar_core::{
     problem::{Problem, TextValue},
-    setup::Setup,
+    setup::LoadedSettings,
 };
 use ostrobar_protocol::{
     look::{Align, CardWidth, Color, TextSize},
@@ -15,8 +15,8 @@ use ostrobar_protocol::{
 /// of all the problems.
 pub const FIX_ACTION: &str = "fix:";
 
-pub fn problems_card(problems: &[Problem], setup: &Setup) -> View {
-    let language = &setup.language;
+pub fn problems_card(problems: &[Problem], loaded_settings: &LoadedSettings) -> View {
+    let language = &loaded_settings.language;
     let home = std::env::var("HOME").unwrap_or_default();
     let mut elements: Vec<Node> = Vec::new();
     let mut fix_count = 0;
@@ -51,10 +51,10 @@ pub fn problems_card(problems: &[Problem], setup: &Setup) -> View {
     card(language.t("config_problems", &[]), elements)
 }
 
-pub fn stopped_card(name: &str, errors: &[String], setup: &Setup) -> View {
+pub fn stopped_card(name: &str, errors: &[String], loaded_settings: &LoadedSettings) -> View {
     let mut elements: Vec<_> =
         errors.iter().map(|e| text_node(e.clone(), TextSize::Small, "textDim")).collect();
-    elements.push(button_node(setup.language.t("restart", &[]), "restart"));
+    elements.push(button_node(loaded_settings.language.t("restart", &[]), "restart"));
     card(name.into(), elements)
 }
 

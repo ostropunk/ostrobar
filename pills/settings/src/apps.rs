@@ -5,7 +5,7 @@ use crate::{
     BarState,
     parts::{column, copy_button, help_text, line, toggle},
 };
-use ostrobar_pill::{Texts, parts::small_text};
+use ostrobar_pill::{Texts, parts::small_wrapped_text};
 use ostrobar_protocol::node::Node;
 use serde::Deserialize;
 
@@ -68,7 +68,10 @@ pub fn page(apps: &[ThemedApp], bar_state: &BarState, texts: &Texts, copied_app:
             let action = format!("copy:{}", app.app);
             let line_copy_button =
                 copy_button(texts, Some(&title), copied_app == Some(app.app.as_str()), &action);
-            nodes.push(line(1.0, vec![small_text(needs.line.clone(), "textSoft").grow(), line_copy_button]));
+            nodes.push(line(
+                1.0,
+                vec![small_wrapped_text(needs.line.clone(), "textSoft").grow(), line_copy_button],
+            ));
         }
         column(0.5, nodes).id(format!("app {}", app.app))
     }));

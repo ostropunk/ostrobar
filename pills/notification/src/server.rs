@@ -9,7 +9,7 @@ use gio::{
     DBusNodeInfo, glib,
 };
 use glib::{Variant, VariantDict, prelude::*};
-use ostrobar_pill::{RuntimeFolder, Waker, compositor::picture::Picture, keep_running, now};
+use ostrobar_pill::{TemporaryFolder, Waker, compositor::picture::Picture, keep_running, now};
 use std::{
     cell::Cell,
     fs, io,
@@ -73,7 +73,7 @@ pub struct Server {
 }
 
 impl Server {
-    pub fn start(waker: Waker, runtime_folder: RuntimeFolder) -> Self {
+    pub fn start(waker: Waker, runtime_folder: TemporaryFolder) -> Self {
         let events = Arc::new(Mutex::new(Vec::new()));
         let (message_sender, message_receiver) = async_channel::unbounded();
         let shared_events = events.clone();
@@ -101,7 +101,7 @@ impl Server {
 /// Runs until the bus is gone.
 fn run_server(
     send_event: Rc<dyn Fn(Event)>,
-    runtime_folder: RuntimeFolder,
+    runtime_folder: TemporaryFolder,
     message_receiver: async_channel::Receiver<AppMessage>,
     on_started: &mut dyn FnMut(),
 ) -> Result<(), glib::Error> {
@@ -168,7 +168,7 @@ fn run_server(
 fn register_methods(
     bus: &DBusConnection,
     send_event: Rc<dyn Fn(Event)>,
-    runtime_folder: RuntimeFolder,
+    runtime_folder: TemporaryFolder,
 ) -> Result<(), glib::Error> {
     let node_info = DBusNodeInfo::for_xml(INTERFACE_XML)?;
     let Some(interface_info) = node_info.lookup_interface(BUS_NAME) else { return Ok(()) };
@@ -216,7 +216,7 @@ fn register_methods(
 /// Reads what an app sent with `Notify`. Also returns the number of the sender's process, if the app gave it.
 fn read_notification(
     parameters: &Variant,
-    runtime_folder: &RuntimeFolder,
+    runtime_folder: &TemporaryFolder,
     last_id: &Cell<u32>,
 ) -> Option<(Note, Option<u32>)> {
     let read_text = |index| parameters.try_child_value(index)?.get::<String>();
@@ -290,7 +290,7 @@ fn path_of_address(address: &str) -> String {
 /// Saves a picture that was sent as pixels, and returns its path. The values are the width, the height, the
 /// length of a row in bytes, whether there is transparency, the bits for each colour, the number of colours,
 /// and the bytes.
-fn save_picture(picture_data: &Variant, note_id: u32, runtime_folder: &RuntimeFolder) -> Option<String> {
+fn save_picture(picture_data: &Variant, note_id: u32, runtime_folder: &TemporaryFolder) -> Option<String> {
     let read_number = |index| picture_data.try_child_value(index)?.get::<i32>();
     let (width, height, row_length, bits_per_color, color_count) =
         (read_number(0)?, read_number(1)?, read_number(2)?, read_number(4)?, read_number(5)?);
@@ -354,7 +354,7 @@ mod tests {
     #[test]
     fn an_apps_notification_is_read() {
         let count = Cell::new(4);
-        let runtime_folder = RuntimeFolder::new("notification-test");
+        let runtime_folder = TemporaryFolder::new("notification-test");
         let read_text =
             |text: &str| read_notification(&Variant::parse(None, text).unwrap(), &runtime_folder, &count);
         let text = "('App', uint32 3, 'file:///a%20b.png', ' Hi  there ', '<b>x</b>', ['default', 'Open', 'inline-reply', 'Reply', 'ok', 'OK'],

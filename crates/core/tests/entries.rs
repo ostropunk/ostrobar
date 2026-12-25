@@ -7,13 +7,13 @@ use ostrobar_core::{
     entries::{self, Fix},
     folders::Folders,
     problem::Problem,
-    setup::Setup,
+    setup::LoadedSettings,
 };
 use serde_json::{Value as Json, json};
 use std::{env, fs, path::Path, path::PathBuf};
 
 /// Returns the setup with this config, and its home folder.
-fn setup(name: &str, text: &str) -> (Setup, PathBuf) {
+fn settings_from_text(name: &str, text: &str) -> (LoadedSettings, PathBuf) {
     let home = env::temp_dir().join(format!("ostrobar-entries-{name}-{}", std::process::id()));
     fs::create_dir_all(home.join(".config/ostrobar")).unwrap();
     fs::write(home.join(".config/ostrobar/config.json"), text).unwrap();
@@ -22,14 +22,14 @@ fn setup(name: &str, text: &str) -> (Setup, PathBuf) {
     let folders = Folders::new(shipped, PathBuf::new(), move |name| {
         (name == "HOME").then(|| home_clone.display().to_string())
     });
-    (Setup::read(folders.unwrap()), home)
+    (LoadedSettings::read(folders.unwrap()), home)
 }
 
-fn setup_and_problems(name: &str, text: &str) -> (Setup, Vec<Problem>) {
-    let (setup, home) = setup(name, text);
-    let problems = entries::problems(&setup);
+fn settings_and_problems(name: &str, text: &str) -> (LoadedSettings, Vec<Problem>) {
+    let (loaded_settings, home) = settings_from_text(name, text);
+    let problems = entries::problems(&loaded_settings);
     fs::remove_dir_all(home).unwrap();
-    (setup, problems)
+    (loaded_settings, problems)
 }
 
 /// Returns the key and the line of each problem, and how many fixes it has.
@@ -37,8 +37,8 @@ fn problem_summaries(problems: &[Problem]) -> Vec<(&str, Option<usize>, usize)> 
     problems.iter().map(|problem| (problem.key, problem.line, problem.fixes.len())).collect()
 }
 
-fn apply_fix(setup: &Setup, text: &str, fix: &Fix) -> (String, Json) {
-    let fixed_text = fix.apply(text, "{}", setup.config.all_settings()).unwrap();
+fn apply_fix(loaded_settings: &LoadedSettings, text: &str, fix: &Fix) -> (String, Json) {
+    let fixed_text = fix.apply(text, "{}", loaded_settings.config.all_settings()).unwrap();
     let fixed_config = Json::Object(config::read_object(&fixed_text).unwrap());
     (fixed_text, fixed_config)
 }
@@ -49,8 +49,8 @@ fn good_entries_have_no_problems() {
         "left": ["workspaces", { "button": { "id": "a", "on": "x", "yields": true } }, { "button": { "id": "b" } }],
         "right": [{ "box": [{ "clock": { "sideText": true, "dateTime": { "clock": "12h" }, "units": {}, "optional": true } }], "grow": true }]
     } }"#;
-    assert!(problem_summaries(&setup_and_problems("well", text).1).is_empty());
-    assert!(problem_summaries(&setup_and_problems("nothing", "{}").1).is_empty());
+    assert!(problem_summaries(&settings_and_problems("well", text).1).is_empty());
+    assert!(problem_summaries(&settings_and_problems("nothing", "{}").1).is_empty());
 }
 
 #[test]
@@ -60,12 +60,12 @@ fn a_misspelled_setting_is_renamed() {
         { "button": { "id": "a", "chek": "true", "on": "x" } },
         { "button": { "id": "b", "somethingElse": 1 } }
     ] } }"#;
-    let (setup, problems) = setup_and_problems("misspelled", text);
+    let (loaded_settings, problems) = settings_and_problems("misspelled", text);
     assert_eq!(
         problem_summaries(&problems),
         [("problem.entry_unknown", Some(3), 1), ("problem.entry_unknown", Some(4), 0)]
     );
-    let (fixed_text, fixed_config) = apply_fix(&setup, text, &problems[0].fixes[0]);
+    let (fixed_text, fixed_config) = apply_fix(&loaded_settings, text, &problems[0].fixes[0]);
     assert_eq!(fixed_text, text.replace("chek", "check"), "nothing else is touched");
     assert_eq!(
         fixed_config["bar"]["left"][0],
@@ -81,7 +81,7 @@ fn missing_and_repeated_ids_are_fixed() {
         { "button": { "on": "z" } },
         "button"
     ] } }"#;
-    let (setup, problems) = setup_and_problems("ids", text);
+    let (loaded_settings, problems) = settings_and_problems("ids", text);
     let expected = [
         ("problem.entry_twice", Some(3), 1),
         ("problem.entry_without", Some(4), 1),
@@ -89,8 +89,9 @@ fn missing_and_repeated_ids_are_fixed() {
     ];
     assert_eq!(problem_summaries(&problems), expected);
     // All problems are fixed, one after the other.
-    let fixed_text =
-        problems.iter().fold(text.to_owned(), |text, problem| apply_fix(&setup, &text, &problem.fixes[0]).0);
+    let fixed_text = problems
+        .iter()
+        .fold(text.to_owned(), |text, problem| apply_fix(&loaded_settings, &text, &problem.fixes[0]).0);
     let ids = config::read_object(&fixed_text).unwrap()["bar"]["left"]
         .as_array()
         .unwrap()
@@ -106,21 +107,24 @@ fn a_pill_beside_the_bar_is_moved_or_removed() {
     "button": { "id": "a", "on": "x" },
     "bar": { "right": ["clock"] }
 }"#;
-    let (setup, problems) = setup_and_problems("beside", text);
+    let (loaded_settings, problems) = settings_and_problems("beside", text);
     let commented = "{\n    // mine\n    \"button\": {\n        // its id\n        \"id\": \"a\"\n    },\n    \"bar\": { \"right\": [\"clock\"] }\n}";
-    let (commented_setup, commented_problems) = setup_and_problems("commented", commented);
+    let (commented_setup, commented_problems) = settings_and_problems("commented", commented);
     let (fixed_text, fixed_config) = apply_fix(&commented_setup, commented, &commented_problems[0].fixes[0]);
     assert!(fixed_text.contains("// mine") && fixed_text.contains("// its id"), "{fixed_text}");
     assert_eq!(fixed_config, json!({ "bar": { "right": ["clock", { "button": { "id": "a" } }] } }));
     assert_eq!(problem_summaries(&problems), [("problem.pill_beside_the_bar", Some(2), 2)]);
-    let moved_config = apply_fix(&setup, text, &problems[0].fixes[0]).1;
+    let moved_config = apply_fix(&loaded_settings, text, &problems[0].fixes[0]).1;
     assert_eq!(
         moved_config,
         json!({ "bar": { "right": ["clock", { "button": { "id": "a", "on": "x" } }] } })
     );
-    assert_eq!(apply_fix(&setup, text, &problems[0].fixes[1]).1, json!({ "bar": { "right": ["clock"] } }));
     assert_eq!(
-        problem_summaries(&setup_and_problems("other", r#"{ "nope": 1 }"#).1),
+        apply_fix(&loaded_settings, text, &problems[0].fixes[1]).1,
+        json!({ "bar": { "right": ["clock"] } })
+    );
+    assert_eq!(
+        problem_summaries(&settings_and_problems("other", r#"{ "nope": 1 }"#).1),
         [("problem.unknown_setting", Some(1), 0)]
     );
 }
@@ -128,17 +132,17 @@ fn a_pill_beside_the_bar_is_moved_or_removed() {
 #[test]
 fn a_pill_already_on_the_bar_is_merged() {
     let text = r#"{ "clock": { "sideText": true }, "bar": { "right": ["power", "clock"] } }"#;
-    let (setup, problems) = setup_and_problems("already", text);
+    let (loaded_settings, problems) = settings_and_problems("already", text);
     assert!(
         matches!(problems[0].fixes[..], [Fix::MergeIntoEntry { .. }, Fix::RemovePill { .. }]),
         "{problems:?}"
     );
     let merged_config = json!({ "bar": { "right": ["power", { "clock": { "sideText": true } }] } });
-    assert_eq!(apply_fix(&setup, text, &problems[0].fixes[0]).1, merged_config);
+    assert_eq!(apply_fix(&loaded_settings, text, &problems[0].fixes[0]).1, merged_config);
     // Values that aren't settings are left for the user to fix.
     for value in [r#"["cava", "clock"]"#, "false", r#""x""#, "{}"] {
         let text = format!(r#"{{ "clock": {value}, "bar": {{ "right": ["power"] }} }}"#);
-        let problems = setup_and_problems("shape", &text).1;
+        let problems = settings_and_problems("shape", &text).1;
         assert_eq!(problem_summaries(&problems), [("problem.pill_beside_the_bar", Some(1), 0)], "{value}");
     }
 }

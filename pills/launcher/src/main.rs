@@ -14,7 +14,7 @@ mod web;
 use apps::App;
 use clips::Clip;
 use ostrobar_pill::{
-    Bar, Program, RuntimeFolder, SentViews, Settings, Start, Texts, Work, clipboard, file, load_texts, now,
+    Bar, Program, SentViews, Settings, Start, TemporaryFolder, Texts, Work, clipboard, file, load_texts, now,
     run, text_setting,
 };
 use ostrobar_protocol::{
@@ -116,7 +116,7 @@ struct Launcher {
     drop_symbols_at: Option<i64>,
     clips: Option<Vec<Clip>>,
     picture_files: HashMap<String, PathBuf>,
-    runtime_folder: RuntimeFolder,
+    runtime_folder: TemporaryFolder,
     opening_count: u64,
     open_card: Option<(Place, Part)>,
     tab: Tab,
@@ -140,7 +140,10 @@ fn main() -> ExitCode {
 }
 
 impl Program for Launcher {
-    fn start(bar: &Bar, Start { instances, surroundings, folder, waker }: Start) -> io::Result<Self> {
+    fn start(
+        bar: &Bar,
+        Start { instances, surroundings, state_folder: folder, waker }: Start,
+    ) -> io::Result<Self> {
         bar.send_hello(&["toggle", "mode", "search"], Vec::new())?;
         let history_file = folder.join("launcher.json");
         let mut pill = Self {
@@ -159,7 +162,7 @@ impl Program for Launcher {
             drop_symbols_at: None,
             clips: None,
             picture_files: HashMap::new(),
-            runtime_folder: RuntimeFolder::new("launcher"),
+            runtime_folder: TemporaryFolder::new("launcher"),
             opening_count: 0,
             open_card: None,
             tab: Tab::Apps,

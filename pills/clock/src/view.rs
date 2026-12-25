@@ -5,7 +5,7 @@ use crate::{
     timer::{Timer, TimerState},
 };
 use ostrobar_pill::{
-    Clock, Texts, days_ahead,
+    DateTimeFormat, Texts, days_ahead,
     parts::{bold_text, button, column, column_aligned, icon_chip, line, main_button, scrollable, text},
     texts::padded_minutes_and_seconds,
 };
@@ -62,27 +62,27 @@ impl ViewData<'_> {
         self.texts.t(key, &[])
     }
 
-    pub fn tab(&self, clock: &Clock) -> View {
-        let mut parts = vec![icon_and_text("clock", clock.time(self.now), None)];
+    pub fn tab(&self, date_time_format: &DateTimeFormat) -> View {
+        let mut parts = vec![icon_and_text("clock", date_time_format.time(self.now), None)];
         if self.timer.state != TimerState::Ready {
             let (color, icon) = timer_look(self.timer.state);
             let time_left = padded_minutes_and_seconds(self.timer.seconds_left(self.now));
-            let mut spoken = spoken_timer(self.texts, clock, self.timer, self.now);
+            let mut spoken = spoken_timer(self.texts, date_time_format, self.timer, self.now);
             if !matches!(self.timer.state, TimerState::Running { .. }) {
-                spoken = format!("{spoken}, {}", self.state_text(clock));
+                spoken = format!("{spoken}, {}", self.state_text(date_time_format));
             }
             let color = if self.is_dimmed { "textFaint" } else { color };
             parts.push(icon_and_text(icon, time_left, Some(color)).spoken(spoken));
         }
         let blinking_color = |color| if self.is_dimmed { "textFaint" } else { color };
         if let Some(alarm) = self.ringing_alarms.last() {
-            let time = clock.time_of_day(alarm.minutes);
+            let time = date_time_format.time_of_day(alarm.minutes);
             let spoken = format!("{}, {}", self.alarm_text(&time), self.t("ringing"));
             parts.push(icon_and_text("alarm", time, Some(blinking_color("error"))).spoken(spoken));
         } else if let Some((alarm, due_at)) =
             self.alarms.next_alarm().and_then(|next_alarm| Some((next_alarm, next_alarm.due_at()?)))
         {
-            let time = clock.time(due_at);
+            let time = date_time_format.time(due_at);
             let is_snoozed = alarm.snoozed.is_some();
             let (icon, color) = if is_snoozed { ("snooze", "warning") } else { ("alarm", "textDim") };
             let spoken = if is_snoozed {
@@ -101,16 +101,18 @@ impl ViewData<'_> {
     }
 
     /// Describes the timer's state in words.
-    fn state_text(&self, clock: &Clock) -> String {
+    fn state_text(&self, date_time_format: &DateTimeFormat) -> String {
         match self.timer.state {
             TimerState::Ready => self.t("scroll_on_the_minutes_or_seconds"),
-            TimerState::Running { ends } => self.texts.t("ends_at", &[("time", clock.time(ends).into())]),
+            TimerState::Running { ends } => {
+                self.texts.t("ends_at", &[("time", date_time_format.time(ends).into())])
+            }
             TimerState::Paused { .. } => self.t("paused"),
             TimerState::Rang => self.t("time_s_up"),
         }
     }
 
-    pub fn full_card(&self, clock: &Clock) -> View {
+    pub fn full_card(&self, date_time_format: &DateTimeFormat) -> View {
         let page_chip = |page, key: &str, icon: &str| {
             let action = format!("page:{key}");
             let chip = Kind::Chip {
@@ -129,10 +131,10 @@ impl ViewData<'_> {
         let mut rows = vec![page_chips];
         let mut rows_below = Vec::new();
         match self.page {
-            Page::Timer => rows.extend(self.timer_page(clock)),
+            Page::Timer => rows.extend(self.timer_page(date_time_format)),
             Page::Alarms => {
-                rows.extend(self.new_alarm_page(clock));
-                rows_below = self.alarm_list(clock);
+                rows.extend(self.new_alarm_page(date_time_format));
+                rows_below = self.alarm_list(date_time_format);
             }
         }
         let mut sections = vec![column_aligned(3.0, Align::Center, rows)];
@@ -149,7 +151,7 @@ impl ViewData<'_> {
         faint_text(format!("{text}  ·  {closes_in}")).spoken(text)
     }
 
-    fn timer_page(&self, clock: &Clock) -> Vec<Node> {
+    fn timer_page(&self, date_time_format: &DateTimeFormat) -> Vec<Node> {
         let seconds_left = self.timer.seconds_left(self.now);
         let (color, _) = timer_look(self.timer.state);
         // A screen reader reads the time as a whole, so only the first part has a spoken text.
@@ -157,11 +159,11 @@ impl ViewData<'_> {
             time_digits(format!("{:02}", seconds_left / 60), color)
                 .id("minutes")
                 .wheel("wheel:60")
-                .spoken(spoken_timer(self.texts, clock, self.timer, self.now)),
+                .spoken(spoken_timer(self.texts, date_time_format, self.timer, self.now)),
             time_digits(":".into(), color).spoken(""),
             time_digits(format!("{:02}", seconds_left % 60), color).id("seconds").wheel("wheel:1").spoken(""),
         ];
-        let state_text = self.state_text(clock);
+        let state_text = self.state_text(date_time_format);
         let state_line = if self.timer.state == TimerState::Rang {
             self.closing_text(state_text)
         } else {
@@ -201,7 +203,7 @@ impl ViewData<'_> {
             ]
         } else {
             // The card opens on this button, so a screen reader also says what it starts.
-            let spoken_timer = spoken_timer(self.texts, clock, self.timer, self.now);
+            let spoken_timer = spoken_timer(self.texts, date_time_format, self.timer, self.now);
             let start_button = main_button(self.t("start"), "play", "start").id("main").details(spoken_timer);
             vec![button(self.t("reset"), "restart", "reset"), start_button]
         };
@@ -228,11 +230,11 @@ impl ViewData<'_> {
         button(format!("{sign}{label}"), "", action).spoken(spoken)
     }
 
-    fn new_alarm_page(&self, clock: &Clock) -> Vec<Node> {
+    fn new_alarm_page(&self, date_time_format: &DateTimeFormat) -> Vec<Node> {
         let ringing_alarm = self.ringing_alarms.last();
         let minutes = ringing_alarm.map_or(self.new_alarm.minutes, |alarm| alarm.minutes);
         let color = if ringing_alarm.is_some() { "error" } else { "text" };
-        let time_text = clock.time_of_day(minutes);
+        let time_text = date_time_format.time_of_day(minutes);
         let (hours, after_hours) = time_text.split_once(':').unwrap_or((&time_text, ""));
         let (minutes_text, am_pm) = after_hours.split_once(' ').unwrap_or((after_hours, ""));
         let mut time_parts = vec![
@@ -260,7 +262,7 @@ impl ViewData<'_> {
             [-60, -5, 5, 60].map(|minutes| self.time_step_button(minutes, &format!("new:{minutes}")));
         let preset_chip = |minutes: u16| {
             let is_set = ringing_alarm.is_none() && self.new_alarm.minutes == minutes;
-            let (spoken, action) = (clock.time_of_day(minutes), format!("newTime:{minutes}"));
+            let (spoken, action) = (date_time_format.time_of_day(minutes), format!("newTime:{minutes}"));
             // The AM is left out, because all of these times are in the morning and five buttons with AM are
             // too wide.
             let label = spoken.split(' ').next().unwrap_or_default().to_owned();
@@ -301,19 +303,19 @@ impl ViewData<'_> {
         ]
     }
 
-    fn alarm_list(&self, clock: &Clock) -> Vec<Node> {
+    fn alarm_list(&self, date_time_format: &DateTimeFormat) -> Vec<Node> {
         let alarms = &self.alarms.0;
         if alarms.is_empty() {
             return vec![Kind::Separator.into(), faint_text(self.t("no_alarms_yet"))];
         }
         let alarm_row = |alarm: &Alarm| {
             let Alarm { id, daily, .. } = alarm;
-            let time = clock.time_of_day(alarm.minutes);
+            let time = date_time_format.time_of_day(alarm.minutes);
             let is_ringing = self.ringing_alarms.iter().any(|ringing_alarm| ringing_alarm.id == *id);
             let state_text =
-                if is_ringing { self.t("ringing") } else { self.describe_ring_time(alarm, clock) };
+                if is_ringing { self.t("ringing") } else { self.describe_ring_time(alarm, date_time_format) };
             let spoken_state =
-                if is_ringing { state_text.clone() } else { self.spoken_ring_time(alarm, clock) };
+                if is_ringing { state_text.clone() } else { self.spoken_ring_time(alarm, date_time_format) };
             let (name, description) = if alarm.label.is_empty() {
                 (time.clone(), state_text)
             } else {
@@ -347,14 +349,14 @@ impl ViewData<'_> {
     }
 
     /// Describes when an alarm rings, such as "tomorrow · in 8 h 5 min", "snoozed until 07:35" or "off".
-    fn describe_ring_time(&self, alarm: &Alarm, clock: &Clock) -> String {
+    fn describe_ring_time(&self, alarm: &Alarm, date_time_format: &DateTimeFormat) -> String {
         if let Some(snoozed_until) = alarm.snoozed {
-            return self.texts.t("snoozed_until", &[("time", clock.time(snoozed_until).into())]);
+            return self.texts.t("snoozed_until", &[("time", date_time_format.time(snoozed_until).into())]);
         }
         if !alarm.on {
             return self.t(if alarm.daily { "every_day_off" } else { "off" });
         }
-        let day_text = self.alarm_day(alarm, clock);
+        let day_text = self.alarm_day(alarm, date_time_format);
         // Counts from the start of this minute, because that is what the clock shows.
         let minutes_left = (alarm.at - self.now + 59_999).div_euclid(60_000).max(0) as usize;
         let time_left = if minutes_left < 60 {
@@ -367,21 +369,21 @@ impl ViewData<'_> {
     }
 
     /// Returns the day of an alarm, such as "tomorrow" or "every day".
-    fn alarm_day(&self, alarm: &Alarm, clock: &Clock) -> String {
+    fn alarm_day(&self, alarm: &Alarm, date_time_format: &DateTimeFormat) -> String {
         match days_ahead(alarm.at, self.now) {
             _ if alarm.daily => self.t("every_day"),
             0 => self.t("today"),
             1 => self.t("tomorrow"),
-            _ => clock.short_date(alarm.at),
+            _ => date_time_format.date_without_year_at(alarm.at),
         }
     }
 
     /// Describes when an alarm rings for a screen reader. It already says whether the alarm is on, and the
     /// time that is left would be read again every minute. It is empty for one that is off and rings once.
-    fn spoken_ring_time(&self, alarm: &Alarm, clock: &Clock) -> String {
+    fn spoken_ring_time(&self, alarm: &Alarm, date_time_format: &DateTimeFormat) -> String {
         match alarm.snoozed {
-            Some(_) => self.describe_ring_time(alarm, clock),
-            None if alarm.on || alarm.daily => self.alarm_day(alarm, clock),
+            Some(_) => self.describe_ring_time(alarm, date_time_format),
+            None if alarm.on || alarm.daily => self.alarm_day(alarm, date_time_format),
             None => String::new(),
         }
     }
@@ -399,11 +401,11 @@ impl ViewData<'_> {
 
 /// Returns what a screen reader says about the timer: when it ends while it runs, and otherwise its time. The
 /// time that is left would be read again every second.
-pub fn spoken_timer(texts: &Texts, clock: &Clock, timer: &Timer, now: i64) -> String {
+pub fn spoken_timer(texts: &Texts, date_time_format: &DateTimeFormat, timer: &Timer, now: i64) -> String {
     let name = texts.t("timer", &[]);
     match timer.state {
         TimerState::Running { ends } => {
-            format!("{name}, {}", texts.t("ends_at", &[("time", clock.time(ends).into())]))
+            format!("{name}, {}", texts.t("ends_at", &[("time", date_time_format.time(ends).into())]))
         }
         _ => format!("{name} {}", padded_minutes_and_seconds(timer.seconds_left(now))),
     }
@@ -434,8 +436,9 @@ mod tests {
     #[test]
     fn a_running_timer_isnt_read_every_second() {
         let surroundings = Surroundings { language: "en".into(), ..Surroundings::default() };
-        let (texts, clock) = (load_texts(&surroundings), Clock::new(&surroundings, &Settings::new()));
-        let spoken_at = |state, now| spoken_timer(&texts, &clock, &Timer { set: 300, state }, now);
+        let (texts, date_time_format) =
+            (load_texts(&surroundings), DateTimeFormat::new(&surroundings, &Settings::new()));
+        let spoken_at = |state, now| spoken_timer(&texts, &date_time_format, &Timer { set: 300, state }, now);
         let running = TimerState::Running { ends: 300_000 };
         assert_eq!(spoken_at(running, 1_000), spoken_at(running, 2_000));
         assert!(spoken_at(running, 1_000).starts_with("Timer, ends at "));

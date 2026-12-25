@@ -33,7 +33,7 @@ pub struct State {
     pub active_window_id: Option<String>,
     /// The current mode, such as "resize". It is empty in the normal mode, and always for a compositor
     /// without modes.
-    pub mode: String,
+    pub key_mode: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -123,15 +123,22 @@ pub enum Command<'a> {
     /// Goes to a workspace. A special workspace is shown, or hidden if it was already shown.
     ShowWorkspace(&'a Workspace),
     FocusWindow(&'a str),
-    /// Starts a program on a special workspace, and shows that workspace. The values are the name of the
-    /// workspace, and the program as a command line for a shell.
-    StartOnSpecial(&'a str, &'a str),
-    /// Presses a key in a window, whether it has the keyboard focus or not. The values are the window, the
-    /// modifier keys, such as "CTRL", and xkb's name for the key.
-    PressKey(&'a str, &'a str, &'a str),
+    /// Starts a program on a special workspace, and shows that workspace. The program is a command line for a
+    /// shell.
+    StartOnSpecial {
+        workspace: &'a str,
+        program: &'a str,
+    },
+    /// Presses a key in a window, whether it has the keyboard focus or not. The modifier keys are written as
+    /// "CTRL", and the key has xkb's name.
+    PressKey {
+        window: &'a str,
+        modifiers: &'a str,
+        key: &'a str,
+    },
     /// Sets whether a layer is visible in screenshots, recordings and screen sharing. The layer is given by
     /// its namespace.
-    SetCaptured(&'a str, bool),
+    SetLayerCaptured(&'a str, bool),
 }
 
 /// A shortcut in the compositor.
@@ -244,7 +251,7 @@ pub enum Change {
     Mode(String),
     /// A window asks for attention.
     UrgentWindow(String),
-    /// The compositor has read its config again. Everything that was set with [`Command::SetCaptured`] and
+    /// The compositor has read its config again. Everything that was set with [`Command::SetLayerCaptured`] and
     /// [`Compositor::configure_lens`] is lost.
     Reloaded,
     /// The lens was turned on or off, or its plugin was loaded or unloaded.
@@ -276,7 +283,7 @@ impl State {
                 newly_active.into_iter().for_each(|newly_active| newly_active.is_urgent = false);
                 self.active_window_id = window;
             }
-            Change::Mode(mode) => self.mode = mode,
+            Change::Mode(mode) => self.key_mode = mode,
             Change::UrgentWindow(window) => {
                 let Some(changed_window) = self.windows.iter_mut().find(|candidate| candidate.id == window)
                 else {

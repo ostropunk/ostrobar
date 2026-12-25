@@ -7,7 +7,7 @@ use gio::{
     SignalSubscription, glib,
 };
 use glib::{Variant, VariantDict, prelude::*};
-use ostrobar_pill::{RuntimeFolder, Waker, compositor::picture::Picture, keep_running};
+use ostrobar_pill::{TemporaryFolder, Waker, compositor::picture::Picture, keep_running};
 use std::{
     cell::{Cell, RefCell},
     collections::{BTreeSet, hash_map::DefaultHasher},
@@ -115,7 +115,7 @@ struct TrackedItem {
 
 struct ItemTracker {
     bus: DBusConnection,
-    picture_folder: RuntimeFolder,
+    picture_folder: TemporaryFolder,
     /// The files of the pictures that are in use.
     pictures: RefCell<BTreeSet<PathBuf>>,
     items: RefCell<Vec<Rc<TrackedItem>>>,
@@ -142,7 +142,7 @@ fn track_items(
         on_started();
         let tray = Rc::new(ItemTracker {
             bus: bus.clone(),
-            picture_folder: RuntimeFolder::new("tray"),
+            picture_folder: TemporaryFolder::new("tray"),
             pictures: RefCell::default(),
             items: RefCell::default(),
             item_count: Cell::default(),

@@ -3,7 +3,7 @@
 
 use crate::pages::page_sections;
 use crate::parts::{button, column, copy_button, heading, help_text, label_text, line};
-use ostrobar_pill::{Texts, parts::small_text};
+use ostrobar_pill::{Texts, parts::small_wrapped_text};
 use ostrobar_protocol::node::{Kind, Node};
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
@@ -106,7 +106,7 @@ impl Keys {
                 nodes.push(help_text(texts.t("add_to_file", &[("file", needs.file.as_str().into())])));
                 nodes.push(line(
                     1.0,
-                    vec![small_text(needs.line.clone(), "textSoft").grow(), line_copy_button],
+                    vec![small_wrapped_text(needs.line.clone(), "textSoft").grow(), line_copy_button],
                 ));
             }
             nodes.extend(
@@ -133,7 +133,7 @@ fn action_node(group_name: &str, action: &KeyAction, texts: &Texts, new_key_acti
     let name = format!("{group_name}/{}", action.action);
     let mut children = vec![label_text(action.label.clone()).grow()];
     if action.keys.is_empty() {
-        children.push(small_text(texts.t("no_key", &[]), "textFaint"));
+        children.push(small_wrapped_text(texts.t("no_key", &[]), "textFaint"));
     }
     children.extend(action.keys.iter().map(|key| {
         let spoken_key = if is_required_key(group_name, action) { "the_only_key" } else { "remove_the_key" };
@@ -154,7 +154,7 @@ fn action_node(group_name: &str, action: &KeyAction, texts: &Texts, new_key_acti
     children.push(Node::from(add_button).spoken(spoken).id(add_action));
     let mut nodes = vec![line(1.0, children).id(format!("keys {name}"))];
     nodes.extend(action.wrong.iter().map(|problem| {
-        let mut problem_node = small_text(format!("⚠ {problem}"), "warning").spoken(problem.as_str());
+        let mut problem_node = small_wrapped_text(format!("⚠ {problem}"), "warning").spoken(problem.as_str());
         problem_node.announce = new_key_action == Some(name.as_str());
         problem_node
     }));
@@ -173,8 +173,8 @@ fn other_key_node(other_key: &OtherKey, texts: &Texts) -> Node {
     };
     let description =
         if other_key.note.is_empty() { effect } else { format!("{effect}  ·  {}", other_key.note) };
-    let keys = small_text(other_key.keys.clone(), "accent");
-    line(2.0, vec![small_text(description.clone(), "textSoft").grow(), keys])
+    let keys = small_wrapped_text(other_key.keys.clone(), "accent");
+    line(2.0, vec![small_wrapped_text(description.clone(), "textSoft").grow(), keys])
         .spoken(format!("{}: {description}", other_key.keys))
         .id(format!("other {}", other_key.keys))
 }

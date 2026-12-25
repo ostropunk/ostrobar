@@ -24,7 +24,7 @@ pub fn list_setting<'a>(settings: &'a Settings, key: &str) -> impl Iterator<Item
 }
 
 /// Whether something is turned on. Only `false` turns it off.
-pub fn is_setting_on(settings: &Settings, key: &str) -> bool {
+pub fn is_not_turned_off(settings: &Settings, key: &str) -> bool {
     settings.get(key) != Some(&Json::Bool(false))
 }
 
@@ -50,7 +50,7 @@ mod tests {
         );
         assert_eq!((text_setting(&settings, "name"), text_setting(&settings, "most")), (" a ", ""));
         assert_eq!(
-            ["off", "on", "odd", "gone"].map(|key| is_setting_on(&settings, key)),
+            ["off", "on", "odd", "gone"].map(|key| is_not_turned_off(&settings, key)),
             [false, true, true, true]
         );
         assert_eq!(list_setting(&settings, "all").collect::<Vec<_>>(), ["a", "b"]);

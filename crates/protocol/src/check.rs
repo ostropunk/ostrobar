@@ -63,8 +63,8 @@ impl Report {
 pub fn check_view(view: &View) -> Report {
     let mut checker = ViewChecker::default();
     checker.check_node(&view.root, 1);
-    let ViewChecker { mut report, ids, picked_ids: picks, .. } = checker;
-    for id in picks.into_iter().filter(|id| !ids.contains(id)) {
+    let ViewChecker { mut report, ids, picked_ids, .. } = checker;
+    for id in picked_ids.into_iter().filter(|id| !ids.contains(id)) {
         if report.is_accepted() {
             report.add_warning(format!("picks: no \"{id}\" in the view"));
         }

@@ -16,13 +16,13 @@ use std::{
 /// The parts of a set-up that each pill writes itself.
 pub struct SetupSteps {
     /// Describes in one line what is set up. `None` means that nothing is.
-    pub status: fn(&Terminal) -> Option<String>,
-    pub run: fn(&mut Terminal) -> Result<(), String>,
+    pub status: fn(&SetupSession) -> Option<String>,
+    pub run: fn(&mut SetupSession) -> Result<(), String>,
     /// Removes what `run` changed outside the bar.
-    pub undo: Option<fn(&Terminal)>,
+    pub undo: Option<fn(&SetupSession)>,
 }
 
-pub struct Terminal {
+pub struct SetupSession {
     texts: Language,
     bar_texts: Language,
     /// Only show what would be done, without changing anything.
@@ -34,19 +34,19 @@ pub struct Terminal {
 }
 
 /// Runs the set-up if the program was started for it. Otherwise returns `None`.
-pub fn set_up(steps: &SetupSteps) -> Option<ExitCode> {
+pub fn run_setup_if_asked(steps: &SetupSteps) -> Option<ExitCode> {
     let arguments: Vec<_> = env::args().skip(1).collect();
     let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
     let ["setup", options @ ..] = &arguments[..] else { return None };
-    let mut terminal = match Terminal::new(options == ["--dry-run"]) {
-        Ok(terminal) => terminal,
+    let mut session = match SetupSession::new(options == ["--dry-run"]) {
+        Ok(session) => session,
         Err(reason) => {
             eprintln!("{reason}");
             return Some(ExitCode::FAILURE);
         }
     };
     Some(match (options, steps.undo) {
-        (["--status"], _) => match (steps.status)(&terminal) {
+        (["--status"], _) => match (steps.status)(&session) {
             Some(status) => {
                 println!("{status}");
                 ExitCode::SUCCESS
@@ -54,10 +54,10 @@ pub fn set_up(steps: &SetupSteps) -> Option<ExitCode> {
             None => ExitCode::FAILURE,
         },
         (["--undo"], Some(undo)) => {
-            undo(&terminal);
+            undo(&session);
             ExitCode::SUCCESS
         }
-        ([] | ["--dry-run"], _) => match (steps.run)(&mut terminal).and_then(|()| terminal.save_changes()) {
+        ([] | ["--dry-run"], _) => match (steps.run)(&mut session).and_then(|()| session.save_changes()) {
             Ok(()) => ExitCode::SUCCESS,
             Err(reason) => {
                 eprintln!("{reason}");
@@ -71,7 +71,7 @@ pub fn set_up(steps: &SetupSteps) -> Option<ExitCode> {
     })
 }
 
-impl Terminal {
+impl SetupSession {
     fn new(is_dry_run: bool) -> Result<Self, String> {
         let language = env::var(pills::LANGUAGE_VARIABLE).unwrap_or_default();
         let settings = env::var(pills::SETTINGS_VARIABLE).unwrap_or_default();
