@@ -192,6 +192,7 @@
         "captures_show_it": "Näkyy",
         "captures_leave_it_out": "Piilotettu",
         "captures_show_a_black_box": "Musta alue",
+        "menus_and_titles_can_show": "Avoimen valikon reuna voi silti näkyä, vaikka sovellus on piilotettu tai musta alue. Ikkunaryhmässä myös piilotettujen ikkunoiden otsikot voivat näkyä.",
         "some_programs_show_everything": "Jotkin ohjelmat näyttävät silti kaiken, esimerkiksi jotkin etäohjausohjelmat. Niin tekee myös projektori, joka peilaa näyttösi.",
         "without_the_capture_plugin_what_s": "Piilottamasi näkyy mustana alueena, joka voi peittää koko näytön. Asenna kaappausliitännäinen, jos haluat näyttää sen sijaan, mitä takana on.",
         "install_the_capture_plugin": "Asenna kaappausliitännäinen…",

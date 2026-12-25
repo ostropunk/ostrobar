@@ -192,6 +192,7 @@
         "captures_show_it": "Visibile",
         "captures_leave_it_out": "Nascosto",
         "captures_show_a_black_box": "Riquadro nero",
+        "menus_and_titles_can_show": "Il bordo di un menu aperto può vedersi comunque, anche se l’app è nascosta o è un riquadro nero. In un gruppo di finestre possono vedersi anche i titoli delle finestre nascoste.",
         "some_programs_show_everything": "Alcuni programmi mostrano comunque tutto, per esempio alcuni per il controllo remoto. Lo fa anche un proiettore che duplica il tuo schermo.",
         "without_the_capture_plugin_what_s": "Quello che nascondi appare come un’area nera, che può coprire tutto lo schermo. Installa il plugin di cattura per mostrare invece quello che c’è dietro.",
         "install_the_capture_plugin": "Installa il plugin di cattura…",

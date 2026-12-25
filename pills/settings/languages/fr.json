@@ -192,6 +192,7 @@
         "captures_show_it": "Visible",
         "captures_leave_it_out": "Masqué",
         "captures_show_a_black_box": "Rectangle noir",
+        "menus_and_titles_can_show": "Le bord d’un menu ouvert peut rester visible, même si l’application est masquée ou remplacée par un rectangle noir. Dans un groupe de fenêtres, les titres des fenêtres masquées peuvent aussi être visibles.",
         "some_programs_show_everything": "Certains programmes montrent tout malgré cela, par exemple certains outils de contrôle à distance. Un projecteur qui duplique votre écran aussi.",
         "without_the_capture_plugin_what_s": "Ce que vous masquez apparaît comme une zone noire, qui peut couvrir tout l’écran. Installez le greffon de capture pour montrer plutôt ce qui se trouve derrière.",
         "install_the_capture_plugin": "Installer le greffon de capture…",

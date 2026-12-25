@@ -192,6 +192,7 @@
         "captures_show_it": "Vises",
         "captures_leave_it_out": "Skjules",
         "captures_show_a_black_box": "Svart felt",
+        "menus_and_titles_can_show": "Kanten av en åpen meny kan likevel synes, selv om appen er skjult eller et svart felt. I en gruppe av vinduer kan også titlene på de skjulte vinduene synes.",
         "some_programs_show_everything": "Noen programmer viser alt likevel, for eksempel noen for fjernstyring. Det gjør også en projektor som speiler skjermen din.",
         "without_the_capture_plugin_what_s": "Det du skjuler, vises som et svart område som kan dekke hele skjermen. Installer opptakstillegget for å vise det som er bak, i stedet.",
         "install_the_capture_plugin": "Installer opptakstillegget…",

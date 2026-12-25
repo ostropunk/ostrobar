@@ -148,6 +148,9 @@ impl SetupState {
             let action = format!("capturedApp:{}", app.name);
             drop_down(name_with_suggestion(app), options.into(), app.visibility.name(), &action)
         }));
+        if summary.apps.iter().any(|app| is_hidden(app.visibility)) {
+            parts.push(help_text(t("menus_and_titles_can_show")).id("menusCanShow"));
+        }
         if summary.leaves_something_out {
             if !missing_line.is_empty() {
                 parts.push(
@@ -236,7 +239,8 @@ mod tests {
         assert!(root.find("hideSuggested").is_some() && root.find("hiddenAgain").is_none());
         assert!(root.find("captures:bar").is_some() && root.find("barIsLocked").is_none());
         let says = |root: &Node, text: &str| serde_json::to_string(root).unwrap().contains(text);
-        assert!(root.find("notFound").is_none());
+        assert!(root.find("notFound").is_none() && root.find("menusCanShow").is_some());
+        assert!(page("shown", "shown").find("menusCanShow").is_none());
         assert!(says(&root, "among the windows open now: Windows that ask for a password."));
         let root = page("leftOut", "blackBox");
         assert!(says(&root, "installed app called org.exmple.Notes, so"));

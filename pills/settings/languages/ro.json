@@ -192,6 +192,7 @@
         "captures_show_it": "Vizibil",
         "captures_leave_it_out": "Ascuns",
         "captures_show_a_black_box": "Dreptunghi negru",
+        "menus_and_titles_can_show": "Marginea unui meniu deschis se poate vedea în continuare, chiar dacă aplicația este ascunsă sau este un dreptunghi negru. Într-un grup de ferestre se pot vedea și titlurile ferestrelor ascunse.",
         "some_programs_show_everything": "Unele programe arată totuși totul, de exemplu unele pentru control de la distanță. La fel și un proiector care îți oglindește ecranul.",
         "without_the_capture_plugin_what_s": "Ce ascunzi apare ca o zonă neagră, care poate acoperi tot ecranul. Instalează pluginul de captură ca să se vadă în schimb ce este în spate.",
         "install_the_capture_plugin": "Instalează pluginul de captură…",

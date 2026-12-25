@@ -192,6 +192,7 @@
         "captures_show_it": "Sést",
         "captures_leave_it_out": "Falið",
         "captures_show_a_black_box": "Svartur flötur",
+        "menus_and_titles_can_show": "Brún opinnar valmyndar getur samt sést þótt forritið sé falið eða svartur flötur. Í gluggahópi geta titlar falinna glugga líka sést.",
         "some_programs_show_everything": "Sum forrit sýna samt allt, til dæmis sum fyrir fjarstýringu. Það gerir líka skjávarpi sem speglar skjáinn þinn.",
         "without_the_capture_plugin_what_s": "Það sem þú felur sést sem svartur flötur sem getur þakið allan skjáinn. Settu upp upptökuviðbótina til að sýna í staðinn það sem er á bak við.",
         "install_the_capture_plugin": "Setja upp upptökuviðbótina…",
