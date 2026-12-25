@@ -308,7 +308,8 @@ impl Program for Pill {
             self.next_board_fetch_at(now),
             next_change_at,
             self.search.due_at,
-            self.trip.due_at,
+            // Without a stop to start from, the trip waits until the user has chosen one.
+            self.trip.due_at.filter(|_| self.current_stop().is_some()),
             self.choices.reminders.next_due_at(self.walk_ms()),
         ]
         .into_iter()
@@ -853,5 +854,27 @@ impl Pill {
         };
         let views_by_place: Vec<_> = self.instances.iter().map(build_views).collect();
         views_by_place.into_iter().try_for_each(|(place, views)| self.sent_views.show(bar, &place, views))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_trip_without_a_stop_to_start_from_wakes_nobody() {
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "departures", json!({ "provider": "sl" })).expect("a start");
+        let mut pill = Pill::start(&bar, start).expect("a pill");
+        let parcel = Parcel {
+            kind: "geo".into(),
+            data: "geo:59.3,18.1?q=The%20park".into(),
+            label: String::new(),
+            key: None,
+        };
+        pill.plan_trip_to_received_place(&bar, 1, &parcel).expect("sent");
+        pill.update(&bar).expect("updated");
+        assert!(pill.trip.due_at.is_some(), "the trip waits for a stop");
+        assert_eq!(pill.next_wake(), None);
     }
 }
