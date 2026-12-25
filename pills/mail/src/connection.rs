@@ -22,6 +22,11 @@ pub enum ConnectionProblem {
     Lost(String),
     /// The server refused. The text is the server's own.
     Refused(String),
+    /// The server refused the user name or the password. The text is the server's own.
+    LoginRefused(String),
+    /// The connection was lost after the password had been sent, before the server had answered. Some servers do this
+    /// instead of refusing a wrong password, so the password mustn't be sent again and again.
+    LoginLost(String),
     /// Something that the pill has a text of its own for. This is its key in the language files.
     Explained(&'static str),
 }
@@ -29,9 +34,19 @@ pub enum ConnectionProblem {
 impl fmt::Display for ConnectionProblem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Lost(problem) | Self::Refused(problem) => f.write_str(problem),
+            Self::Lost(problem)
+            | Self::Refused(problem)
+            | Self::LoginRefused(problem)
+            | Self::LoginLost(problem) => f.write_str(problem),
             Self::Explained(key) => f.write_str(key),
         }
+    }
+}
+
+impl ConnectionProblem {
+    /// Whether the password was sent and wasn't accepted. If it is sent too often, the server may lock the account.
+    pub fn is_failed_login(&self) -> bool {
+        matches!(self, Self::LoginRefused(_) | Self::LoginLost(_))
     }
 }
 

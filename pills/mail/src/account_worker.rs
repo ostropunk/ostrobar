@@ -35,9 +35,11 @@ const KEEP_ALIVE_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const POLL_INTERVAL: Duration = Duration::from_secs(120);
 /// How long to wait before connecting again after the connection was lost.
 const RECONNECT_DELAY: Duration = Duration::from_secs(30);
-/// The longest wait before connecting again when the server refuses. Many servers lock an account after too many
-/// wrong passwords.
-const MAX_REFUSED_DELAY: Duration = Duration::from_secs(60 * 60);
+/// The longest wait before logging in again when the server hasn't accepted the password. Many servers lock an account
+/// after too many wrong passwords.
+const MAX_LOGIN_DELAY: Duration = Duration::from_secs(60 * 60);
+/// How many times in a row the pill sends a password by itself that the server doesn't accept. It takes about two hours.
+const MAX_FAILED_LOGINS: u32 = 8;
 /// The most new mails that the user is told about when many come at once.
 const MAX_NOTIFIED_MAILS: usize = 5;
 /// The number of mails that are kept whole in memory, so that they don't have to be fetched again.
@@ -290,6 +292,7 @@ impl AccountWorker {
                 account,
                 password: None,
                 untried_password: None,
+                inbox_watcher: None,
                 imap: None,
                 folders: Vec::new(),
                 cached_mails: VecDeque::new(),
@@ -327,6 +330,8 @@ struct MailWorker {
     password: Option<String>,
     /// The password from a try to connect when the server couldn't be reached. The user shouldn't have to give it again.
     untried_password: Option<String>,
+    /// The thread that waits for new mail.
+    inbox_watcher: Option<thread::JoinHandle<()>>,
     imap: Option<Imap>,
     folders: Vec<Folder>,
     /// The mails that were opened last, by folder and number, as the server sent them.
@@ -355,7 +360,11 @@ impl MailWorker {
                 Ok(None) => {}
                 Err(e) => self.event_sender.send(MailEvent::Problem(e)),
             }
-            if affects_unread && let Ok(unread_event) = self.read_unread() {
+            // Without a connection, this would send the password again by itself.
+            if affects_unread
+                && self.imap.is_some()
+                && let Ok(unread_event) = self.read_unread()
+            {
                 self.event_sender.send(unread_event);
             }
         }
@@ -420,30 +429,54 @@ impl MailWorker {
     }
 
     fn unlock_and_connect(&mut self, prompt: bool) -> Option<MailEvent> {
-        if self.password.is_some() {
+        // The thread ends when the server no longer accepts the password. Then a password is needed again.
+        if self.inbox_watcher.as_ref().is_some_and(|watcher| !watcher.is_finished()) {
             return None;
         }
+        (self.imap, self.password) = (None, None);
         if prompt {
             self.event_sender.send(MailEvent::Unlocking);
         }
-        let password =
-            match self.untried_password.take().map_or_else(|| self.account.read_password(prompt), Ok) {
-                Ok(password) => password,
-                Err(problem) => return Some(MailEvent::UnlockFailed(problem)),
-            };
+        let account = self.account.clone();
+        let password = match self.password_to_try(prompt, || account.read_password(prompt)) {
+            Ok(password) => password,
+            Err(problem) => return Some(MailEvent::UnlockFailed(problem)),
+        };
         let imap = match Imap::connect(&self.account.imap, &password, ANSWER_TIME_LIMIT_SECONDS) {
             Ok(imap) => imap,
-            Err(ConnectionProblem::Lost(e)) => {
-                self.untried_password = Some(password);
-                return Some(MailEvent::UnlockFailed(UnlockProblem::NoConnection(e)));
+            Err(problem) => {
+                return Some(MailEvent::UnlockFailed(self.handle_connection_problem(password, problem)));
             }
-            Err(e) => return Some(MailEvent::UnlockFailed(UnlockProblem::Failed(e.to_string()))),
         };
         (self.imap, self.password) = (Some(imap), Some(password.clone()));
         let (account, contacts, event_sender) =
             (self.account.clone(), self.contacts.clone(), self.event_sender.clone());
-        thread::spawn(move || watch_inbox(&account, &password, &contacts, &event_sender));
+        self.inbox_watcher =
+            Some(thread::spawn(move || watch_inbox(&account, &password, &contacts, &event_sender)));
         Some(MailEvent::Connected)
+    }
+
+    /// Returns the password to log in with. One that hasn't been sent yet is used again, so that the pill can go on by
+    /// itself. If the user has asked for a new try (`prompt`), it is always read again, because they may have corrected
+    /// it.
+    fn password_to_try(
+        &mut self,
+        prompt: bool,
+        read_password: impl FnOnce() -> Result<String, UnlockProblem>,
+    ) -> Result<String, UnlockProblem> {
+        self.untried_password.take().filter(|_| !prompt).map_or_else(read_password, Ok)
+    }
+
+    /// Returns what a failed connection means for the user. The password is only kept if it hasn't been sent. If it has,
+    /// the user has to ask for a new try.
+    fn handle_connection_problem(&mut self, password: String, problem: ConnectionProblem) -> UnlockProblem {
+        match problem {
+            ConnectionProblem::Lost(text) => {
+                self.untried_password = Some(password);
+                UnlockProblem::NoConnection(text)
+            }
+            problem => UnlockProblem::Failed(problem.to_string()),
+        }
     }
 
     /// Does something with the connection. If the connection has been lost, it connects and tries once more.
@@ -881,35 +914,56 @@ fn read_summaries(
     Ok((mails, people))
 }
 
-/// Waits for new mail as long as the pill runs.
-fn watch_inbox(account: &Account, password: &str, contacts: &SharedContacts, event_sender: &EventSender) {
-    let (mut last_seen_uid, mut refused_tries) = (None, 0);
-    loop {
-        let result = watch_until_lost(account, password, contacts, event_sender, &mut last_seen_uid);
-        if let Err(e) = &result {
-            eprintln!("the connection that waits for new mail: {e}");
+/// Counts the times in a row that the server hasn't accepted the password.
+#[derive(Debug, Default)]
+struct LoginTries {
+    failed_logins: u32,
+}
+
+impl LoginTries {
+    /// The server has accepted the password.
+    fn note_success(&mut self) {
+        self.failed_logins = 0;
+    }
+
+    /// Returns how long to wait before trying again. Returns `None` if the password mustn't be sent again until the user
+    /// has done something about it.
+    fn delay_after(&mut self, problem: &ConnectionProblem) -> Option<Duration> {
+        if !problem.is_failed_login() {
+            return Some(RECONNECT_DELAY);
         }
-        let is_refused = matches!(result, Err(ConnectionProblem::Refused(_)));
-        refused_tries = if is_refused { refused_tries + 1 } else { 0 };
-        thread::sleep(reconnect_delay(refused_tries));
+        self.failed_logins += 1;
+        (self.failed_logins < MAX_FAILED_LOGINS)
+            .then(|| (RECONNECT_DELAY * (1 << self.failed_logins)).min(MAX_LOGIN_DELAY))
     }
 }
 
-/// Returns how long to wait before connecting again. `refused_tries` is how many times in a row the server has
-/// refused, such as when the password is no longer right.
-fn reconnect_delay(refused_tries: u32) -> Duration {
-    // After this many doublings it is longer than an hour.
-    (RECONNECT_DELAY * (1 << refused_tries.min(7))).min(MAX_REFUSED_DELAY)
+/// Waits for new mail as long as the pill runs and the server accepts the password.
+fn watch_inbox(account: &Account, password: &str, contacts: &SharedContacts, event_sender: &EventSender) {
+    let (mut last_seen_uid, mut login_tries) = (None, LoginTries::default());
+    loop {
+        let connection = Imap::connect(&account.imap, password, ANSWER_TIME_LIMIT_SECONDS);
+        if connection.is_ok() {
+            login_tries.note_success();
+        }
+        let result =
+            connection.and_then(|imap| watch_until_lost(imap, contacts, event_sender, &mut last_seen_uid));
+        let Err(problem) = result else { continue };
+        eprintln!("the connection that waits for new mail: {problem}");
+        let Some(delay) = login_tries.delay_after(&problem) else {
+            event_sender.send(MailEvent::UnlockFailed(UnlockProblem::Failed(problem.to_string())));
+            return;
+        };
+        thread::sleep(delay);
+    }
 }
 
 fn watch_until_lost(
-    account: &Account,
-    password: &str,
+    mut imap: Imap,
     contacts: &SharedContacts,
     event_sender: &EventSender,
     last_seen_uid: &mut Option<u32>,
 ) -> Result<(), ConnectionProblem> {
-    let mut imap = Imap::connect(&account.imap, password, ANSWER_TIME_LIMIT_SECONDS)?;
     imap.select_folder(INBOX, false)?;
     loop {
         imap.has_new_mail = false;
@@ -967,21 +1021,62 @@ mod tests {
     }
 
     #[test]
-    fn a_server_that_refuses_is_asked_more_and_more_seldom() {
-        let delays_minutes = [1, 2, 6, 7, u32::MAX].map(|tries| reconnect_delay(tries).as_secs() / 60);
-        assert_eq!(delays_minutes, [1, 2, 32, 60, 60]);
-        assert_eq!(reconnect_delay(0), RECONNECT_DELAY, "the connection was only lost");
+    fn a_password_that_isnt_accepted_is_sent_more_and_more_seldom_and_not_forever() {
+        let refused = ConnectionProblem::LoginRefused("wrong password".into());
+        let lost_at_login = ConnectionProblem::LoginLost("the server closed the connection".into());
+        let lost = ConnectionProblem::Lost("no route".into());
+        for problem in [&refused, &lost_at_login] {
+            let mut login_tries = LoginTries::default();
+            let delays_minutes: Vec<_> = std::iter::from_fn(|| login_tries.delay_after(problem))
+                .map(|delay| delay.as_secs() / 60)
+                .collect();
+            assert_eq!(delays_minutes, [1, 2, 4, 8, 16, 32, 60], "{problem:?}");
+        }
+        let mut login_tries = LoginTries::default();
+        login_tries.delay_after(&refused);
+        login_tries.delay_after(&refused);
+        assert_eq!(login_tries.delay_after(&lost), Some(RECONNECT_DELAY), "no password was sent");
+        assert_eq!(login_tries.delay_after(&refused), Some(RECONNECT_DELAY * 8), "the count goes on");
+    }
+
+    #[test]
+    fn a_login_that_works_ends_the_long_pauses() {
+        let refused_login = ConnectionProblem::LoginRefused("too busy".into());
+        let mut login_tries = LoginTries::default();
+        login_tries.delay_after(&refused_login);
+        login_tries.delay_after(&refused_login);
+        login_tries.note_success();
+        for _ in 0..20 {
+            let refused_idle = ConnectionProblem::Refused("no IDLE now".into());
+            assert_eq!(login_tries.delay_after(&refused_idle), Some(RECONNECT_DELAY), "only a login counts");
+        }
+        assert_eq!(login_tries.delay_after(&refused_login), Some(RECONNECT_DELAY * 2));
+    }
+
+    #[test]
+    fn a_password_that_has_been_sent_isnt_kept_for_another_try() {
+        let mut worker = test_worker(made_up_account());
+        let problem =
+            worker.handle_connection_problem("made up".into(), ConnectionProblem::LoginLost("gone".into()));
+        assert!(matches!(problem, UnlockProblem::Failed(_)), "{problem:?}");
+        assert_eq!(worker.untried_password, None);
+        worker.handle_connection_problem("made up".into(), ConnectionProblem::Lost("no route".into()));
+        assert_eq!(worker.untried_password.as_deref(), Some("made up"));
+    }
+
+    #[test]
+    fn the_password_is_read_again_when_the_user_asks_for_a_new_try() {
+        let mut worker = test_worker(made_up_account());
+        for (prompt, expected_password) in [(false, "old"), (true, "corrected")] {
+            worker.untried_password = Some("old".into());
+            let password = worker.password_to_try(prompt, || Ok("corrected".into())).expect("a password");
+            assert_eq!(password, expected_password);
+        }
     }
 
     #[test]
     fn a_password_isnt_asked_for_again_when_the_server_cant_be_reached() {
-        let server = || Server {
-            host: "127.0.0.1".into(),
-            port: closed_port(),
-            user: "me".into(),
-            starts_with_tls: false,
-        };
-        let mut worker = test_worker(Account::made_up_account("me@example.org", server(), server()));
+        let mut worker = test_worker(made_up_account());
         worker.untried_password = Some("made up".into());
         for _ in 0..2 {
             let event = worker.unlock_and_connect(false);
@@ -993,12 +1088,24 @@ mod tests {
         assert_eq!(worker.untried_password.as_deref(), Some("made up"));
     }
 
+    /// Returns an account on a server that can't be reached.
+    fn made_up_account() -> Account {
+        let server = || Server {
+            host: "127.0.0.1".into(),
+            port: closed_port(),
+            user: "me".into(),
+            starts_with_tls: false,
+        };
+        Account::made_up_account("me@example.org", server(), server())
+    }
+
     fn test_worker(account: Account) -> MailWorker {
         let (sender, _) = channel();
         MailWorker {
             account,
             password: None,
             untried_password: None,
+            inbox_watcher: None,
             imap: None,
             folders: Vec::new(),
             cached_mails: VecDeque::new(),

@@ -84,15 +84,24 @@ impl Imap {
             imap.run("STARTTLS")?;
             imap.connection = imap.connection.upgrade_to_tls(server)?;
         }
-        imap.run_parts(&[
-            CommandPart::Plain("LOGIN "),
-            CommandPart::Literal(server.user.as_bytes()),
-            CommandPart::Plain(" "),
-            CommandPart::Literal(password.as_bytes()),
-        ])?;
+        imap.log_in(&server.user, password)?;
         let capabilities = imap.run("CAPABILITY")?;
         imap.capabilities = capabilities.iter().flatten().map(|part| part.text().to_uppercase()).collect();
         Ok(imap)
+    }
+
+    fn log_in(&mut self, user: &str, password: &str) -> Result<(), ConnectionProblem> {
+        let result = self.run_parts(&[
+            CommandPart::Plain("LOGIN "),
+            CommandPart::Literal(user.as_bytes()),
+            CommandPart::Plain(" "),
+            CommandPart::Literal(password.as_bytes()),
+        ]);
+        result.map(drop).map_err(|problem| match problem {
+            ConnectionProblem::Lost(text) => ConnectionProblem::LoginLost(text),
+            ConnectionProblem::Refused(text) => ConnectionProblem::LoginRefused(text),
+            other_problem => other_problem,
+        })
     }
 
     /// Starts with a connection that has been made, before the login.
@@ -270,9 +279,7 @@ impl Imap {
             Ok(uids) if !uids.is_empty() => Ok(()),
             Err(ConnectionProblem::Lost(problem)) => Err(ConnectionProblem::Lost(problem)),
             // A server that can't look for it must still get the mail. Twice is better than not at all.
-            Ok(_) | Err(ConnectionProblem::Refused(_) | ConnectionProblem::Explained(_)) => {
-                self.save_mail(folder, flags, mail)
-            }
+            Ok(_) | Err(_) => self.save_mail(folder, flags, mail),
         }
     }
 
@@ -472,6 +479,22 @@ mod tests {
     fn start_test_server(answers: &'static [&'static str]) -> (Imap, thread::JoinHandle<Vec<String>>) {
         let (connection, server_thread) = test_server::start(answers);
         (Imap::on_connection(connection), server_thread)
+    }
+
+    #[test]
+    fn a_password_that_isnt_accepted_is_known_from_a_lost_connection() {
+        const USER: &str = "+ user\r\n";
+        const PASSWORD: &str = "+ password\r\n";
+        let log_in = |answers| start_test_server(answers).0.log_in("me", "made up");
+        assert!(log_in(&[USER, PASSWORD, "a1 OK\r\n"]).is_ok());
+        let refused = log_in(&[USER, PASSWORD, "a1 NO wrong password\r\n"]);
+        assert!(matches!(&refused, Err(ConnectionProblem::LoginRefused(text)) if text == "wrong password"));
+        // Some servers say goodbye instead, and others say nothing.
+        for last_answer in ["* BYE too many tries\r\n", ""] {
+            let answers: &'static [&'static str] = Vec::leak(vec![USER, PASSWORD, last_answer]);
+            let result = log_in(answers);
+            assert!(matches!(result, Err(ConnectionProblem::LoginLost(_))), "{result:?}");
+        }
     }
 
     #[test]

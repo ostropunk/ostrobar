@@ -1295,8 +1295,8 @@ impl Pill {
 
     fn connection_problem_text(&self, problem: ConnectionProblem) -> String {
         match problem {
-            ConnectionProblem::Lost(text) | ConnectionProblem::Refused(text) => text,
             ConnectionProblem::Explained(key) => self.t(key),
+            problem => problem.to_string(),
         }
     }
 
