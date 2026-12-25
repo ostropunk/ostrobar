@@ -81,7 +81,7 @@ something more in ⚙. A
 The bar writes what is hidden to a file that Hyprland loads together with [the shortcuts](keys.md#if-they-dont-work). `ostrobar setup` adds the line for it to your
 `hyprland.lua`. Without that line, what is hidden can show for a moment each time Hyprland reads its config. ⚙ says so if the line is missing.
 
-Hyprland paints what is hidden black. Without the plugin below, hiding the bar can make the whole screen black.
+Hyprland paints what is hidden black. Without the plugin below, hiding the bar can make the whole screen black. Lists that open from the bar, such as the choices in ⚙, can still be seen.
 
 With the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture), the picture shows what is behind the bar instead. A hidden app is still a black box. The
 set-up can build the plugin for you. The bar builds it again after each Hyprland update.
