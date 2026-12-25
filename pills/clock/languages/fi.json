@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "Hälytys",
-        "now": "nyt",
         "snoozed_until": "torkussa klo {time} asti",
         "every_day_off": "joka päivä · pois",
         "off": "pois",

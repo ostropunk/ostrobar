@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "Vekjari",
-        "now": "núna",
         "snoozed_until": "blundar til kl. {time}",
         "every_day_off": "alla daga · slökkt",
         "off": "slökkt",

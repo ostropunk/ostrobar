@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "Alarm",
-        "now": "nu",
         "snoozed_until": "snoozer til {time}",
         "every_day_off": "hver dag · fra",
         "off": "fra",

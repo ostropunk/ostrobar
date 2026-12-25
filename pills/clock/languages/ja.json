@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "アラーム",
-        "now": "今",
         "snoozed_until": "{time} までスヌーズ",
         "every_day_off": "毎日 · オフ",
         "off": "オフ",

@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "Wecker",
-        "now": "jetzt",
         "snoozed_until": "schlummert bis {time}",
         "every_day_off": "jeden Tag · aus",
         "off": "aus",

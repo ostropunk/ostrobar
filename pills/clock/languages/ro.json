@@ -2,7 +2,6 @@
 {
     "text": {
         "alarm": "Alarmă",
-        "now": "acum",
         "snoozed_until": "amânată până la {time}",
         "every_day_off": "în fiecare zi · oprită",
         "off": "oprită",

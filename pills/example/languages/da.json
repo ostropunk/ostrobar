@@ -1,8 +1,6 @@
 // The example pill's text in Dansk. Missing or "": the English (en.json).
 {
     "text": {
-        "example": "Eksempel",
-        "a_template_for_a_new_pill": "En skabelon til en ny pille",
         "pill_name": "Eksempel",
         "description": "En skabelon til en ny pille. Sæt \"example\" i en række i config.json for at se den på bjælken.",
         "setting.text": "Tekst",

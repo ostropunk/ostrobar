@@ -1,8 +1,6 @@
 // The example pill's text in 日本語. Missing or "": the English (en.json).
 {
     "text": {
-        "example": "例",
-        "a_template_for_a_new_pill": "新しいピルのテンプレート",
         "pill_name": "サンプル",
         "description": "新しいピルのひな形。config.json の行に \"example\" を入れるとバーに表示されます。",
         "setting.text": "テキスト",

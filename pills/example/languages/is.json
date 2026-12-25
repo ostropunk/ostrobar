@@ -1,8 +1,6 @@
 // The example pill's text in Íslenska. Missing or "": the English (en.json).
 {
     "text": {
-        "example": "Dæmi",
-        "a_template_for_a_new_pill": "Sniðmát fyrir nýja pillu",
         "pill_name": "Dæmi",
         "description": "Sniðmát fyrir nýja pillu. Settu \"example\" í röð í config.json til að sjá hana á stikunni.",
         "setting.text": "Texti",
