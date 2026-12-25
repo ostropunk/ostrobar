@@ -472,7 +472,10 @@ impl MailWorker {
             Ok(imap) => self.imap = Some(imap),
             Err(problem) => return MailEvent::UnlockFailed(self.unlock_problem(problem)),
         }
-        if !self.is_watching_inbox {
+        if self.is_watching_inbox {
+            // The other connection tries too, or says again why it can't.
+            self.login.end_pause();
+        } else {
             self.is_watching_inbox = true;
             let watcher = InboxWatcher {
                 connector: self.connector.clone(),

@@ -77,12 +77,13 @@ Many servers lock an account after too many wrong passwords. So the pill sends y
 
 | What happens | How often your password is sent |
 |---|---|
-| Everything works | Twice at the start: one connection does what you ask for, and one waits for new mail. Once more when one of them has been lost |
+| Everything works | Twice at the start, 10 seconds apart: one connection does what you ask for, and one waits for new mail. Once more when one of them has been lost |
 | You send a mail | Once each time, to the server that sends mail |
 | The server refuses the password at the first login, or when you click **Unlock** | Once. Then not until you click **Unlock** |
 | The server starts to refuse it later | At most 8 times in about two hours, whatever you click. Then not until you click **Unlock** |
 | The server is busy, or hangs up during the login | After 1, 2, 4, 8, 16 and 32 minutes, and then once an hour |
 | The server can't be reached | Never |
+| Anything else goes wrong | At most once in 10 seconds and 60 times in an hour, unless you click **Unlock** or **Try again** |
 
 **Unlock** and **Try again** end a pause at once. So does a network that comes back, or a computer that wakes up, but never within 30 seconds of the last try.
 

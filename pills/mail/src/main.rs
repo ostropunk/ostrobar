@@ -1162,8 +1162,8 @@ impl Pill {
         match event {
             MailEvent::Unlocking => self.account_state = AccountState::Connecting,
             MailEvent::Connected => {
+                // The connection that waits for new mail says itself when it works again.
                 self.account_state = AccountState::Connected;
-                self.new_mail_problem = None;
                 (self.is_unlocking, self.failed_connections) = (false, 0);
                 self.send_job(Job::ReadUnread);
                 if self.is_open() {
@@ -1655,6 +1655,8 @@ mod tests {
         assert!(sent_view(&mut pill, &bar, Part::Tab).contains("mailError"));
         let card = sent_view(&mut pill, &bar, Part::Full);
         assert!(card.contains("Try again") && card.contains("\"list\""), "mail can still be read: {card}");
+        pill.handle_mail_event(&bar, MailEvent::Connected).expect("handled");
+        assert_eq!(shows_problem(&mut pill), [true; 3], "only the other connection works again");
         pill.handle_mail_event(&bar, MailEvent::NewMailDelayed(None)).expect("handled");
         assert_eq!(shows_problem(&mut pill), [false; 3]);
     }

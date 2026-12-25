@@ -219,6 +219,7 @@ used here are explained [there too](../developing.md#how-it-fits-together).
   number and only touches free memory.
 - **The mail pill stops sending a password only when the server refuses it** (2026-12-25), after 8 times in a row. A server that is busy or hangs up says nothing about the password, so then the pill goes on for
   ever, at most once an hour. All its connections share one count, so that no click sends a wrong password once more.
+  Whatever goes wrong, it never logs in by itself more than once in 10 seconds and 60 times in an hour. That limit is in the one place where all logins to the server are made.
 - **A pill with a password protects its memory** (2026-12-19), with `ostrobar_pill::private()`, before it reads the password. Encrypting it there wouldn't help, as the key would be next to it. The desktop's file chooser
   refuses such a program, so the pill starts itself once more, without the password, to choose files.
 - **Pictures made by others aren't in the source** (2026-12-19). The cursor's drawings and the themes' paintings are downloaded when first used. The source stays small and under one licence. A local copy is used

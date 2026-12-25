@@ -4,7 +4,9 @@
 use crate::connection::ConnectionProblem;
 use ostrobar_pill::now;
 use std::{
+    collections::VecDeque,
     sync::{Condvar, Mutex, MutexGuard, PoisonError},
+    thread,
     time::Duration,
 };
 
@@ -15,6 +17,12 @@ pub const RECONNECT_DELAY: Duration = Duration::from_secs(30);
 const MAX_PAUSE_FACTOR: u32 = 120;
 /// How many times in a row the pill sends a password by itself that the server refuses. It takes about two hours.
 pub const MAX_REFUSED_LOGINS: u32 = 8;
+/// The pill never logs in by itself more often than this, whatever the reason is. It is a last safety net, because a
+/// provider may lock an account that logs in all the time, even with the right password.
+const MAX_LOGINS_PER_HOUR: usize = 60;
+/// The shortest time between two logins that the pill makes by itself is [`RECONNECT_DELAY`] divided by this: 10 s.
+const LOGIN_GAP_DIVISOR: u32 = 3;
+const TOO_MANY_LOGINS: &str = "too many logins in an hour";
 /// How often a waiting thread looks at the clock. A wait doesn't count the time that the computer is asleep, but a
 /// pause does.
 const CLOCK_CHECK_INTERVAL: Duration = Duration::from_secs(60);
@@ -45,6 +53,8 @@ struct LoginState {
     next_try_at: i64,
     /// How many times something has happened that makes it worth trying at once.
     interruptions: u64,
+    /// When the password was sent the last times, at most [`MAX_LOGINS_PER_HOUR`] of them.
+    login_times: VecDeque<i64>,
 }
 
 /// Who wants to log in, before the pill has connected or after it has given up.
@@ -90,14 +100,15 @@ impl Login {
         state.password.clone().ok_or(ConnectionProblem::KEYRING_IS_LOCKED)
     }
 
-    /// Whether the last login failed.
+    /// Whether the last login failed, or the pill has to wait because it has logged in too often.
     pub fn has_problem(&self) -> bool {
         let state = self.lock_state();
-        state.password.is_none() || state.failed_logins > 0
+        state.password.is_none() || state.failed_logins > 0 || self.ms_until_hour_has_room(&state) > 0
     }
 
     pub fn next_try_at(&self) -> i64 {
-        self.lock_state().next_try_at
+        let state = self.lock_state();
+        state.next_try_at.max(now() + self.ms_until_hour_has_room(&state))
     }
 
     /// Makes a new connection with the password that is known. If there is a pause, nothing is sent.
@@ -114,7 +125,7 @@ impl Login {
             }
             password
         };
-        self.connect_and_count(&password, MAX_REFUSED_LOGINS, connect)
+        self.connect_and_count(&password, LoginReason::ByItself, MAX_REFUSED_LOGINS, connect)
     }
 
     /// Logs in with a password that may be a new one. If the server refuses it, it isn't sent again by itself. Only a
@@ -141,19 +152,32 @@ impl Login {
                 (state.password, state.refused_logins) = (Some(password.to_owned()), 0);
             }
         }
-        self.connect_and_count(password, 1, connect)
+        self.connect_and_count(password, reason, 1, connect)
     }
 
     /// Connects, and counts how it went. When the server has refused the password `max_refused_logins` times in a row, the
-    /// pill gives up.
+    /// pill gives up. All logins to the server that has the mail are made here.
     fn connect_and_count<T>(
         &self,
         password: &str,
+        reason: LoginReason,
         max_refused_logins: u32,
         connect: impl FnOnce(&str) -> Result<T, ConnectionProblem>,
     ) -> Result<T, ConnectionProblem> {
+        if reason == LoginReason::ByItself {
+            self.wait_for_room()?;
+        }
         let result = connect(password);
         let mut state = self.lock_state();
+        if matches!(
+            result,
+            Ok(_) | Err(ConnectionProblem::LoginRefused(_) | ConnectionProblem::LoginUndecided(_))
+        ) {
+            if state.login_times.len() == MAX_LOGINS_PER_HOUR {
+                state.login_times.pop_front();
+            }
+            state.login_times.push_back(now());
+        }
         let is_refused = match &result {
             Ok(_) => {
                 state.note_success();
@@ -175,6 +199,37 @@ impl Login {
             state.problem = problem.to_string();
             if state.has_given_up { ConnectionProblem::LoginGivenUp(state.problem.clone()) } else { problem }
         })
+    }
+
+    /// Waits until the last login is long enough ago. If there have been too many in an hour, it returns a problem
+    /// instead, as that wait can be long.
+    fn wait_for_room(&self) -> Result<(), ConnectionProblem> {
+        let (gap_left, hour_left) = {
+            let state = self.lock_state();
+            let gap = ms(self.reconnect_delay / LOGIN_GAP_DIVISOR);
+            let last_login_at = state.login_times.back();
+            let gap_left = last_login_at.map_or(0, |last_login_at| last_login_at + gap - now());
+            (gap_left.clamp(0, gap), self.ms_until_hour_has_room(&state))
+        };
+        if hour_left > 0 {
+            let minutes = (hour_left + 59_999) / 60_000;
+            eprintln!("{MAX_LOGINS_PER_HOUR} logins in an hour: the next one waits for {minutes} min");
+            return Err(ConnectionProblem::LoginPaused(TOO_MANY_LOGINS.into()));
+        }
+        if gap_left > 0 {
+            eprintln!("the last login was just now: the next one waits for {gap_left} ms");
+            thread::sleep(Duration::from_millis(gap_left.unsigned_abs()));
+        }
+        Ok(())
+    }
+
+    /// Returns how long it is until there have been fewer than [`MAX_LOGINS_PER_HOUR`] in an hour, in milliseconds.
+    fn ms_until_hour_has_room(&self, state: &LoginState) -> i64 {
+        // The longest pause is an hour.
+        let hour = self.max_pause_ms();
+        let oldest_login_at =
+            state.login_times.front().filter(|_| state.login_times.len() == MAX_LOGINS_PER_HOUR);
+        oldest_login_at.map_or(0, |oldest_login_at| (oldest_login_at + hour - now()).clamp(0, hour))
     }
 
     fn pause_after(&self, failed_logins: u32) -> Duration {
@@ -215,7 +270,9 @@ impl Login {
             }
             let mut ms_left = state.time_left(self.max_pause_ms());
             if !has_been_interrupted {
-                ms_left = ms_left.max((reconnect_at - now()).min(ms(self.reconnect_delay)));
+                ms_left = ms_left
+                    .max((reconnect_at - now()).min(ms(self.reconnect_delay)))
+                    .max(self.ms_until_hour_has_room(&state));
             }
             let time_left = Duration::from_millis(u64::try_from(ms_left).unwrap_or(0));
             if time_left.is_zero() || state.failed_logins > failed_logins_before {
@@ -273,6 +330,44 @@ mod tests {
         assert!(!login.has_problem());
         login.log_in(|_| refused()).expect_err("refused");
         assert_eq!(minutes(&login), 1, "a login that works ends the long pauses");
+    }
+
+    #[test]
+    fn the_pill_never_logs_in_more_than_sixty_times_in_an_hour() {
+        // An hour is 2.4 s, and 10 s are 6 ms.
+        let login = Login::with_reconnect_delay(Duration::from_millis(20));
+        let (started_at, mut login_count) = (std::time::Instant::now(), 0);
+        let mut log_in = |reason| {
+            let result = login.log_in_with("made up", reason, |_| {
+                login_count += 1;
+                Ok(())
+            });
+            (result, login_count)
+        };
+        // Nothing has failed, so there are no pauses.
+        while log_in(LoginReason::ByItself).0.is_ok() {
+            assert!(started_at.elapsed() < Duration::from_secs(30), "it goes on for ever");
+        }
+        assert!(started_at.elapsed() >= Duration::from_millis(59 * 6), "{:?}", started_at.elapsed());
+        let (result, login_count) = log_in(LoginReason::ByItself);
+        assert!(matches!(&result, Err(ConnectionProblem::LoginPaused(text)) if text == TOO_MANY_LOGINS));
+        assert_eq!(login_count, 60);
+        assert!(login.has_problem() && login.next_try_at() > now());
+        assert!(log_in(LoginReason::UserAsked).0.is_ok(), "a user who clicks isn't stopped");
+
+        login.wait_for_next_try(login.interruption_count());
+        assert!(started_at.elapsed() >= Duration::from_millis(2_400), "{:?}", started_at.elapsed());
+        assert!(log_in(LoginReason::ByItself).0.is_ok(), "it goes on when the hour has passed");
+    }
+
+    #[test]
+    fn tries_that_never_reach_the_login_arent_counted() {
+        let login = Login::with_reconnect_delay(Duration::from_millis(20));
+        let lost = |_: &str| Err::<(), _>(ConnectionProblem::Lost("no route".into()));
+        for _ in 0..100 {
+            login.log_in_with("made up", LoginReason::ByItself, lost).expect_err("no route");
+        }
+        assert!(!login.has_problem() && login.log_in(|_| Ok(())).is_ok());
     }
 
     #[test]
