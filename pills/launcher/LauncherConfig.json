@@ -15,8 +15,8 @@
         "launcher.removeClip": ["Shift+Delete"]
     },
     // Shortcuts that work anywhere on the desktop, and the command that each one runs. "locked" ones also work on the lock
-    // screen, and "repeating" ones run again while the key is held down. "opensAppMenu" means that the command opens the apps, so the set-up
-    // uses it for the menu key in Hyprland's example config. See docs/reference/keys.md.
+    // screen, and "repeating" ones run again while the key is held down. "opensAppMenu" means that the command opens the apps, so
+    // the set-up uses it for the menu key in Hyprland's example config. See docs/reference/keys.md.
     "hyprland": {
         "launcher.toggle": { "keys": ["Super+Space"], "call": "launcher toggle", "opensAppMenu": true }
     },

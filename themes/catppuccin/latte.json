@@ -24,7 +24,7 @@
     "colors": {
         "bg": "base",             // pills and cards
         "bgRaised": "mantle",     // rows, tabs, fields on a card
-        "bgHigh": "crust",        // raised things under the pointer, chips, separators
+        "bgHigh": "crust",        // raised things under the cursor, chips, separators
         "border": "surface0",     // card borders, selected chips
         "bgSelect": "surface1",   // text selection
 
@@ -41,7 +41,7 @@
         "blue": "blue",
         "purple": "mauve",
 
-        "buttonText": "text",     // workspace names, an icon under the pointer
+        "buttonText": "text",     // workspace names, an icon under the cursor
         "buttonHover": "mauve",
         "focused": "surface0",    // the focused workspace, a visible special workspace
         "urgent": "urgentBg",

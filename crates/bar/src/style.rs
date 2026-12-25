@@ -84,7 +84,7 @@ fn open_box_tabs_css(theme: &Theme) -> String {
     )
 }
 
-/// The ordinary icons on a tab, and how they light up under the pointer and while the tab's card is open.
+/// The ordinary icons on a tab, and how they light up under the cursor and while the tab's card is open.
 /// What is folded out from a side bar is lit all the time.
 fn tab_icons_css(theme: &Theme) -> String {
     let ms = fade_ms(theme);

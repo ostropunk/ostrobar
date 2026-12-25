@@ -84,7 +84,7 @@ pub struct CardContext {
     /// Called when a drawing that the pill makes itself has got its space, with its action and the size. This
     /// is separate from `on_used`, because the user hasn't done anything.
     pub on_resized: ResizedHandler,
-    /// The keys for a button's action, shown when the pointer rests on the button. They come from
+    /// The keys for a button's action, shown when the cursor rests on the button. They come from
     /// `Keys::tips`.
     pub key_tips: BTreeMap<String, Vec<String>>,
 }
@@ -502,8 +502,8 @@ impl Element {
     fn update_container(&mut self, new_kind: &Kind) {
         self.update_children(new_kind);
         if let Kind::Group { current, arrow_action, .. } = new_kind {
-            // Without `arrow_action`, the bar moves the keyboard focus in the group by itself, and the pill isn't
-            // told where it is. So the focus stays on the element that the user pressed.
+            // Without `arrow_action`, the bar moves the keyboard focus in the group by itself, and the pill
+            // isn't told where it is. So the focus stays on the element that the user pressed.
             let focused_widget = self.focused_widget().filter(|_| arrow_action.is_none());
             match focused_widget {
                 Some(focused_widget) => {
@@ -727,7 +727,7 @@ impl Element {
         }
     }
 
-    /// Whether the user is dragging something in it with the pointer.
+    /// Whether the user is dragging something in it with the cursor.
     pub fn is_dragged(&self) -> bool {
         let control = &self.control;
         (control.is::<gtk::Scale>() || control.is::<Canvas>())
@@ -802,7 +802,8 @@ impl Element {
         if is_usable { Some(&self.control) } else { self.children.iter().find_map(Self::first_usable) }
     }
 
-    /// Returns the action that Esc sends when the keyboard focus is on `focus`: the nearest `on_escape` around it.
+    /// Returns the action that Esc sends when the keyboard focus is on `focus`: the nearest `on_escape`
+    /// around it.
     pub fn back_action(&self, focus: &gtk::Widget) -> Option<&str> {
         self.find_outward(focus, &|node| node.on_escape.as_deref())
     }
@@ -1056,7 +1057,7 @@ fn set_meter_value(meter: &Pane, value: f64, value_text: &str) {
     ]);
 }
 
-/// Sends the slider's value when it has rested and the pointer has let go of it. It waits, because the value
+/// Sends the slider's value when it has rested and the cursor has let go of it. It waits, because the value
 /// may change the bar itself, and the card with it.
 fn send_when_rested(scale: &gtk::Scale, context: &Rc<CardContext>, actions: &Rc<Actions>) {
     actions.rest_timer.start(
@@ -1163,7 +1164,7 @@ fn stay_at_end(adjustment: &gtk::Adjustment) {
     });
 }
 
-/// Returns the action of the link that is under the pointer.
+/// Returns the action of the link that is under the cursor.
 fn link_at(container: &gtk::Widget, x: f64, y: f64) -> Option<String> {
     let label = container.pick(x, y, gtk::PickFlags::DEFAULT)?.downcast::<gtk::Label>().ok()?;
     label.current_uri().map(Into::into)

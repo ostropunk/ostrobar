@@ -30,7 +30,7 @@ pub enum PopupPlace {
 /// How long a popup stays.
 struct PopupTimer {
     seconds: Cell<Option<f64>>,
-    /// Whether the pointer is on the popup. The popup doesn't go away meanwhile.
+    /// Whether the cursor is on the popup. The popup doesn't go away meanwhile.
     is_hovered: Cell<bool>,
     /// The timer that is running.
     timer: Timer,
@@ -384,7 +384,8 @@ impl Popups {
         self.order_popups(margins[0].0 == LayerEdge::Bottom);
     }
 
-    /// Puts the first popup nearest the edge of the screen that they are at, and `more_content` after the last one.
+    /// Puts the first popup nearest the edge of the screen that they are at, and `more_content` after the
+    /// last one.
     fn order_popups(&self, from_bottom: bool) {
         let mut widgets: Vec<gtk::Widget> =
             self.shown_popups.iter().map(|shown_popup| shown_popup.frame.clone().upcast()).collect();

@@ -151,8 +151,9 @@ pub fn read_travel_options(answer: &Json, receiver_name: &str, now: i64) -> Vec<
 /// Prepares an event to be sent to another pill, with a reminder `alarm_minutes` minutes before it. Returns `None`
 /// for an event that lasts all day, because it has no time to give a reminder at.
 ///
-/// `purpose` says what is sent if it isn't the event itself, such as "leave". If the same purpose is sent again,
-/// the receiver moves what it already has. Each day of a repeating event is sent as an event of its own.
+/// `purpose` says what is sent if it isn't the event itself, such as "leave". If the same purpose is sent
+/// again, the receiver moves what it already has. Each day of a repeating event is sent as an event of its
+/// own.
 pub fn event_parcel(event: &Event, alarm_minutes: i64, purpose: Option<&str>) -> Option<Parcel> {
     let (start, end) = event.times?;
     let mut uid =

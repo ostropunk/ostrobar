@@ -108,7 +108,7 @@ impl TabLook {
     }
 
     /// Returns the colour role of an icon that only has an ordinary text colour. The CSS then gives it that
-    /// colour, and another one under the pointer. A colour that means something never changes, and neither
+    /// colour, and another one under the cursor. A colour that means something never changes, and neither
     /// does what is on a tab with its own background.
     fn plain_role(&self, color: Option<&Color>) -> Option<&'static str> {
         match color {

@@ -98,8 +98,8 @@ struct Pill {
     card: CardState,
     open_places: HashMap<Place, Part>,
     screen_rows: u16,
-    /// The number of the last request. `last_list_request` and `last_mail_request` are the numbers of the last request for a list and
-    /// for a mail, so that answers to older ones can be ignored.
+    /// The number of the last request. `last_list_request` and `last_mail_request` are the numbers of the
+    /// last request for a list and for a mail, so that answers to older ones can be ignored.
     last_request: u64,
     last_list_request: u64,
     last_mail_request: u64,

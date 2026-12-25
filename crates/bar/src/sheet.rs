@@ -121,7 +121,7 @@ impl Sheet {
         *self.context.theme == *theme
     }
 
-    /// Whether the user is dragging something in the card with the pointer. That would be lost if the card
+    /// Whether the user is dragging something in the card with the cursor. That would be lost if the card
     /// was built again.
     pub fn is_dragging(&self) -> bool {
         self.content.is_dragged()

@@ -52,7 +52,7 @@ impl BarWindow {
         Self { window, bar, monitor: monitor.clone(), edge }
     }
 
-    /// If `is_yielded` is true, what is open gives up the keyboard and the pointer to a window that needs an answer
+    /// If `is_yielded` is true, what is open gives up the keyboard and the cursor to a window that needs an answer
     /// now. If it is false, it takes them back.
     pub fn set_input_yielded(&self, is_yielded: bool) {
         self.bar.set_input_yielded(is_yielded);
@@ -167,8 +167,8 @@ fn handle_keyboard_loss(window: &gtk::ApplicationWindow, bar: &ScreenBar, keyboa
     );
 }
 
-/// Makes a pinned card take the keyboard. It holds the keyboard firmly until the pointer comes onto the bar.
-/// If it let go before that, Hyprland would give the keyboard to the window under the pointer. After that, a
+/// Makes a pinned card take the keyboard. It holds the keyboard firmly until the cursor comes onto the bar.
+/// If it let go before that, Hyprland would give the keyboard to the window under the cursor. After that, a
 /// click elsewhere takes the keyboard, and the card closes when it loses it.
 fn connect_keyboard_handlers(window: &gtk::ApplicationWindow, bar: &ScreenBar) {
     bar.connect_keyboard_change(glib::clone!(

@@ -242,7 +242,7 @@ pub struct TextRun {
     /// Makes the piece a link that sends this action.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub action: Option<String>,
-    /// Shown while the pointer is on the link, to say where it goes.
+    /// Shown while the cursor is on the link, to say where it goes.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub hint: String,
 }
@@ -324,8 +324,8 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "is_false")]
         faint: bool,
     },
-    /// A button with a label, an icon or both. One with only an icon must have `spoken`. If `key_prompt` has a
-    /// text, the button waits for the next key and sends it, and shows that text meanwhile.
+    /// A button with a label, an icon or both. One with only an icon must have `spoken`. If `key_prompt` has
+    /// a text, the button waits for the next key and sends it, and shows that text meanwhile.
     Button {
         #[serde(default, skip_serializing_if = "String::is_empty")]
         label: String,
@@ -458,7 +458,7 @@ pub enum Kind {
         marked: String,
         /// Sent with the id of the item that the user chose.
         action: String,
-        /// Sent with the id of the item that the user moved to with the keys. Among tiles, the pointer counts
+        /// Sent with the id of the item that the user moved to with the keys. Among tiles, the cursor counts
         /// too.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         mark_moved: Option<String>,
@@ -632,7 +632,7 @@ pub enum Kind {
         areas: Vec<Area>,
     },
     /// A drawing where the user picks a point, such as a colour. The bar marks the point, and the user moves
-    /// it with the pointer or the arrow keys. All the while, `action` is sent with a text such as "0.25 0.8":
+    /// it with the cursor or the arrow keys. All the while, `action` is sent with a text such as "0.25 0.8":
     /// how far across and how far down the point is, from 0 to 1. `spoken` is required.
     Pad {
         width: f32,
@@ -656,7 +656,7 @@ pub enum Kind {
     /// `action` is sent with one of these texts. All but the first are left out if it is `view_only`:
     /// - "size 800 600 1": the space in pixels, and how many of them there are to one of the layout's
     /// - "drag -4 10"
-    /// - "zoom 1 300 200": the steps of the wheel, and where the pointer is
+    /// - "zoom 1 300 200": the steps of the wheel, and where the cursor is
     /// - "press 300 200": a click with the right button
     /// - "key left"
     Surface {

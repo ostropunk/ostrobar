@@ -148,7 +148,7 @@ impl App {
     }
 
     /// Counts one more wait for the keyring, and makes room for its window. The user may be asked to unlock
-    /// the keyring there, but a pinned card has the keyboard and the pointer on every screen, so they
+    /// the keyring there, but a pinned card has the keyboard and the cursor on every screen, so they
     /// couldn't answer.
     async fn begin_keyring_wait(&self) {
         // A keyring that is already unlocked asks nothing, so the card can keep the keyboard.

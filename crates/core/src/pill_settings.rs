@@ -48,8 +48,8 @@ pub struct PillPage {
     pub extras: Vec<Extra>,
     /// Whether the pill is told the bar's geographic location.
     pub knows_location: bool,
-    /// What the pill stores about the user, in the user's language. It comes from `"storedData"`, and is empty if
-    /// the pill stores nothing.
+    /// What the pill stores about the user, in the user's language. It comes from `"storedData"`, and is
+    /// empty if the pill stores nothing.
     pub stored_data: String,
     /// What the pill provides without being on the bar. It is empty if it provides nothing.
     pub service_text: String,

@@ -144,8 +144,8 @@ impl NotificationList {
         }
     }
 
-    /// With `frozen_notifications`, nothing in the card changes places from now on. Without it, everything is put back in
-    /// its right order.
+    /// With `frozen_notifications`, nothing in the card changes places from now on. Without it, everything is
+    /// put back in its right order.
     pub fn set_frozen(&mut self, is_frozen: bool) {
         self.frozen_notifications = is_frozen.then(|| {
             self.frozen_notifications

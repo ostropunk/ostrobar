@@ -1,7 +1,7 @@
 //! `ostrobar-theming <folder to write in> <folder of templates>` gives the other apps the bar's theme. It
-//! reads the request as JSON from its standard input. With `--apps` before the folders, it changes nothing and
-//! only prints which apps are installed and what they need. `ostrobar-theming fetch` is the same as `ostrobar
-//! fetch`.
+//! reads the request as JSON from its standard input. With `--apps` before the folders, it changes nothing
+//! and only prints which apps are installed and what they need. `ostrobar-theming fetch` is the same as
+//! `ostrobar fetch`.
 
 use ostrobar_theming::{apply_theme, desk::Desk, fetch, reach, theme_request::ThemeRequest};
 use std::{env, io, process::ExitCode};

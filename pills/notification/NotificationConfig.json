@@ -9,7 +9,8 @@
     "takes": ["org.freedesktop.Notifications"],
     // What the pill can do without being on the bar. Turn it on in "services" in config.json.
     "serviceText": "Shows new notifications on the screen, but not when do not disturb is on. To see earlier ones, you need the pill on the bar.",
-    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "notification.doNotDisturb": true } }
+    // What the pill does together with other pills. Turn it on in config.json: { "extras": { "notification.doNotDisturb": true }
+    // }
     "extras": {
         "notification.doNotDisturb": "Your automations can turn do not disturb on and off."
     },

@@ -61,9 +61,9 @@ impl Alarms {
         }
     }
 
-    /// Adds an alarm that rings once, for something that another pill calls `event_id`. If there already is an
-    /// alarm for it, that alarm is moved. If another alarm has the same label and the same time, the two are
-    /// the same thing under different names, and share that alarm.
+    /// Adds an alarm that rings once, for something that another pill calls `event_id`. If there already is
+    /// an alarm for it, that alarm is moved. If another alarm has the same label and the same time, the two
+    /// are the same thing under different names, and share that alarm.
     pub fn add_for_event(&mut self, event_id: &str, label: &str, rings_at: i64, now: i64) {
         let is_same = |alarm: &Alarm| !alarm.daily && alarm.label == label && alarm.at == rings_at;
         let index = match self.0.iter().position(|alarm| alarm.event_ids.iter().any(|id| id == event_id)) {

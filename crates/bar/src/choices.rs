@@ -55,7 +55,7 @@ mod imp {
         pub hovered_id: RefCell<Option<String>>,
         pub height: Cell<i32>,
         pub on_choose: RefCell<Option<ItemCallback>>,
-        /// Called with an item's id when the keys or the pointer come to it.
+        /// Called with an item's id when the keys or the cursor come to it.
         pub on_move: RefCell<Option<ItemCallback>>,
     }
 
@@ -124,7 +124,7 @@ glib::wrapper! {
 impl Choices {
     /// `height` is in pixels. `min_tile_width` is the least width of a tile, or 0 for a list. `make_widget` makes the widget
     /// for an item, `take` is called with the id of an item that is chosen, and `on_move` with the id of the item
-    /// that the keys or the pointer come to.
+    /// that the keys or the cursor come to.
     pub fn new(
         height: i32,
         min_tile_width: i32,

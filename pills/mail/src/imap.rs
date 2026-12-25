@@ -269,8 +269,9 @@ impl Imap {
     }
 
     /// Waits until something changes in the open folder, or until the time `max_wait` has passed. If
-    /// `has_new_mail` is already true, it doesn't wait. After each `keep_alive_interval`, the server has to answer, because a
-    /// lost connection isn't noticed otherwise, for example after the computer has been asleep.
+    /// `has_new_mail` is already true, it doesn't wait. After each `keep_alive_interval`, the server has to
+    /// answer, because a lost connection isn't noticed otherwise, for example after the computer has been
+    /// asleep.
     pub fn wait_for_change(
         &mut self,
         max_wait: Duration,

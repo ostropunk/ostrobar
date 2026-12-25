@@ -251,7 +251,8 @@ impl CenteredText {
     }
 
     /// Creates a line that moves along when it is longer than its room. `max_width` is the most width it asks for,
-    /// in pixels, or 0 to take the width it gets. If `ignores_input` is true, the line is cut instead of moving.
+    /// in pixels, or 0 to take the width it gets. If `ignores_input` is true, the line is cut instead of
+    /// moving.
     pub fn rolling(
         text: &str,
         font_size: f32,

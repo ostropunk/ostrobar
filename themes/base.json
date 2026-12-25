@@ -58,7 +58,7 @@
     // The colours for different meanings. Each is the name of one of the theme's colours, a name from its palette, or "#rrggbb".
     // A theme can choose others in its own "colors", such as "accent": "blue".
     "colors": {
-        "accent": "aqua",       // focus, links, and what is open, selected or under the pointer
+        "accent": "aqua",       // focus, links, and what is open, selected or under the cursor
         "highlight": "green",   // what is current: today, the playing track, progress, and switches that are on
         "success": "green",     // something runs, is finished or works
         "warning": "yellow",    // something is new, paused, snoozed or limited

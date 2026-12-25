@@ -41,7 +41,7 @@
 
     // ── How the bar behaves ──
 
-    // true: a pill's small card opens when the pointer rests on it. false: only when you click.
+    // true: a pill's small card opens when the cursor rests on it. false: only when you click.
     "hoverPeek": true,
     // Milliseconds before a card opens and closes, for its content to fade in and out, and for the volume on the screen.
     "cardTimes": { "opens": 180, "closes": 400, "fadeIn": 200, "fadeOut": 80, "indicator": 1500 },

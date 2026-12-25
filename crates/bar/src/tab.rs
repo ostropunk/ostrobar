@@ -31,7 +31,7 @@ use std::{
 pub enum TabEvent {
     /// A click on a tab that has no card to open.
     Click(PointerButton),
-    /// The pointer has come to the tab, so a card may open soon.
+    /// The cursor has come to the tab, so a card may open soon.
     Prepare,
     /// A card has opened, with the number of text rows that a panel has room for.
     Opened(Part, u16),
@@ -50,7 +50,7 @@ pub enum TabEvent {
 /// The cards that open from a pill.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Cards {
-    /// The card that opens when the pointer rests on the tab.
+    /// The card that opens when the cursor rests on the tab.
     pub peek: Option<View>,
     /// The card that opens on a click.
     pub full: Option<View>,

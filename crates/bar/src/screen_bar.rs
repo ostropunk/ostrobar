@@ -1,7 +1,7 @@
 //! The single widget that a whole bar consists of: the boxes along it with their tabs, and the card or panel
-//! that is open. It places them, draws what is around them, and knows what the pointer is on.
+//! that is open. It places them, draws what is around them, and knows what the cursor is on.
 //!
-//! When the pointer rests on a tab, its card opens as a peek, and closes again when the pointer leaves. A
+//! When the cursor rests on a tab, its card opens as a peek, and closes again when the cursor leaves. A
 //! click pins the card: it then has the keyboard focus, and stays open until the user clicks elsewhere or on
 //! its tab again, or presses Esc.
 
@@ -181,8 +181,8 @@ impl TabPlacer<'_> {
 /// A tab, by its row, its box and its place in the box.
 pub type TabPosition = (usize, usize, usize);
 
-/// What all the bars share. Only one card can be pinned at a time. While one is, the bars get the pointer on
-/// every screen, so that a click elsewhere closes the card, and so that a window that the pointer passes over
+/// What all the bars share. Only one card can be pinned at a time. While one is, the bars get the cursor on
+/// every screen, so that a click elsewhere closes the card, and so that a window that the cursor passes over
 /// doesn't take the keyboard from it.
 #[derive(Default)]
 pub struct SharedBars {
@@ -215,7 +215,7 @@ impl SharedBars {
     }
 }
 
-/// How long the pointer rests on a tab before its card opens, how long it is away before the card closes, and
+/// How long the cursor rests on a tab before its card opens, how long it is away before the card closes, and
 /// how long the content of a card takes to fade in and out. The time for the frame's movement comes from the
 /// theme.
 #[derive(Debug, Clone, Copy, Default)]
@@ -230,7 +230,7 @@ pub struct CardTimings {
 #[derive(Clone)]
 pub struct BarSettings {
     pub theme: Rc<Theme>,
-    /// Whether a peek opens when the pointer rests on a tab.
+    /// Whether a peek opens when the cursor rests on a tab.
     pub peeks_on_hover: bool,
     /// The keys that control the bar.
     pub keys: Rc<Keys>,
@@ -273,15 +273,15 @@ pub(crate) mod imp {
         pub is_rebuild_pending: Cell<bool>,
         /// The cards that are closing, which are still drawn until they are gone.
         pub closing_sheets: RefCell<Vec<Sheet>>,
-        /// A peek that is already built for the tab the pointer is on, but not shown yet.
+        /// A peek that is already built for the tab the cursor is on, but not shown yet.
         pub prepared_peek: RefCell<Option<Sheet>>,
-        /// The tab that the pointer is on.
+        /// The tab that the cursor is on.
         pub hovered_tab: Cell<Option<TabPosition>>,
-        /// Where the pointer is. None if it is outside the bar and its cards.
+        /// Where the cursor is. None if it is outside the bar and its cards.
         pub pointer_position: Cell<Option<(f32, f32)>>,
-        /// Whether a card was just closed while the pointer was on the bar or the card. While this is set, no
-        /// peek opens, because the card would otherwise open again at once under a pointer that hasn't moved.
-        /// It is cleared when the pointer moves to another tab or off the tab.
+        /// Whether a card was just closed while the cursor was on the bar or the card. While this is set, no
+        /// peek opens, because the card would otherwise open again at once under a cursor that hasn't moved.
+        /// It is cleared when the cursor moves to another tab or off the tab.
         pub is_peek_blocked: Cell<bool>,
         /// The value of [`super::ScreenBar::has_yielded_input`].
         pub has_yielded_input: Cell<bool>,
@@ -311,18 +311,18 @@ pub(crate) mod imp {
         pub second_row_area: Cell<Option<Rect>>,
         /// Whether a click on ⋯ keeps the second row open.
         pub is_second_row_pinned: Cell<bool>,
-        /// Whether the pointer keeps the second row open.
+        /// Whether the cursor keeps the second row open.
         pub is_second_row_hovered: Cell<bool>,
-        /// The timer that closes the second row when the pointer has left it.
+        /// The timer that closes the second row when the cursor has left it.
         pub second_row_close_timer: Timer,
         /// How far the bar is scrolled, and the most it can be, in pixels.
         pub scroll_offset_and_max: Cell<(f32, f32)>,
         /// On a side bar: the tab that is folded out over the screen, the widget with its content, and its
         /// length in pixels.
         pub unfolded_tab: RefCell<Option<(TabPosition, gtk::Widget, f32)>>,
-        /// The timer that opens a peek when the pointer has rested on a tab.
+        /// The timer that opens a peek when the cursor has rested on a tab.
         pub peek_open_timer: Timer,
-        /// The timer that closes the peek when the pointer has left it.
+        /// The timer that closes the peek when the cursor has left it.
         pub peek_close_timer: Timer,
         /// Whether something is moving, so that the bar is drawn again at each frame.
         pub is_animating: Cell<bool>,
@@ -601,7 +601,7 @@ impl ScreenBar {
     }
 
     /// Whether another window, such as the one from the keyring, is asking the user for something. What is
-    /// open here then stays open, but it gives up the keyboard, and it only gets the pointer where it is on
+    /// open here then stays open, but it gives up the keyboard, and it only gets the cursor where it is on
     /// the screen.
     pub fn has_yielded_input(&self) -> bool {
         self.imp().has_yielded_input.get()
@@ -623,13 +623,13 @@ impl ScreenBar {
     }
 
     /// Whether a card is pinned here, or the user is controlling this bar with the keyboard. The keyboard and
-    /// the pointer then belong to this bar.
+    /// the cursor then belong to this bar.
     pub fn holds_keyboard(&self) -> bool {
         self.imp().keyboard_tab.get().is_some() || self.has_pinned_card()
     }
 
     /// Whether a peek is open with a field that is ready to type in. The field has the keyboard, but the card
-    /// still closes when the pointer leaves.
+    /// still closes when the cursor leaves.
     pub fn is_ready_for_typing(&self) -> bool {
         let is_ready_peek = |sheet: &Sheet| sheet.part == Part::Peek && sheet.has_autofocus_field();
         !self.holds_keyboard() && self.imp().open_sheet.borrow().as_ref().is_some_and(is_ready_peek)
@@ -768,7 +768,7 @@ impl ScreenBar {
         Some(Sheet::new(self, position, part, (kind, grows_from_pill), view, Rc::new(context)))
     }
 
-    /// Builds the peek that the pointer is about to open, while the pointer rests on the tab.
+    /// Builds the peek that the cursor is about to open, while the cursor rests on the tab.
     fn prepare_peek(&self) {
         let imp = self.imp();
         imp.prepared_peek.take().iter().for_each(Sheet::remove_from_parent);
@@ -889,7 +889,7 @@ impl ScreenBar {
     pub fn close_card_for(&self, pill: &str, place: &Place, gives_up_keyboard: bool) {
         let open_position = self.imp().open_sheet.borrow().as_ref().map(|s| s.tab_position);
         if open_position.and_then(|position| self.tab(position)).is_some_and(|t| t.is_at(pill, place)) {
-            // The peek must not open again just because the pointer is still on the tab.
+            // The peek must not open again just because the cursor is still on the tab.
             self.imp().is_peek_blocked.set(self.imp().pointer_position.get().is_some());
             if gives_up_keyboard { self.close_and_release_keyboard() } else { self.close_card() }
         }
@@ -1040,7 +1040,7 @@ impl ScreenBar {
         }
     }
 
-    // ── the pointer ──
+    // ── the cursor ──
 
     /// Lets the mouse wheel scroll the bar when it is longer than its screen.
     fn add_scroll_handler(&self) {
@@ -1284,7 +1284,7 @@ impl ScreenBar {
             .map(|(position, _)| *position)
     }
 
-    /// Returns the part of a tab under the pointer that can be clicked by itself, and its action.
+    /// Returns the part of a tab under the cursor that can be clicked by itself, and its action.
     fn clickable_under_pointer(&self) -> Option<(TabPosition, String)> {
         let (x, y) = self.imp().pointer_position.get()?;
         let position = self.tab_at_point(x, y)?;
@@ -1369,7 +1369,7 @@ impl ScreenBar {
                 pill_offset,
             );
         }
-        // The area starts on the bar itself, so there is no gap that the pointer has to cross.
+        // The area starts on the bar itself, so there is no gap that the cursor has to cross.
         let second_row_area = self.is_second_row_open().then(|| {
             let bottom =
                 tab_placer.place_second_row(&in_second_row, room, imp.thickness.get() + theme.scaled_px(2.0));
@@ -1494,7 +1494,7 @@ impl ScreenBar {
 
     // ── the second row ──
 
-    /// Whether the second row is open. It is while ⋯ has been clicked, while the pointer is on ⋯ or on the
+    /// Whether the second row is open. It is while ⋯ has been clicked, while the cursor is on ⋯ or on the
     /// row, while the keyboard controls the bar, and while a card from the row is open.
     fn is_second_row_open(&self) -> bool {
         let imp = self.imp();
@@ -1506,9 +1506,9 @@ impl ScreenBar {
             || imp.open_sheet.borrow().as_ref().is_some_and(|s| is_in_second_row(s.tab_position))
     }
 
-    /// Opens the second row when the pointer comes to ⋯, and keeps it open while the pointer is on ⋯ or on
-    /// the row. When the pointer has left both, the row closes after a moment.
-    fn update_second_row_hover(&self, hovered_tab: Option<TabPosition>, pointer: Option<(f32, f32)>) {
+    /// Opens the second row when the cursor comes to ⋯, and keeps it open while the cursor is on ⋯ or on
+    /// the row. When the cursor has left both, the row closes after a moment.
+    fn update_second_row_hover(&self, hovered_tab: Option<TabPosition>, cursor: Option<(f32, f32)>) {
         let imp = self.imp();
         let is_on_more =
             hovered_tab.and_then(|hovered_tab| self.tab(hovered_tab)).is_some_and(|t| t.pill == MORE_PILL);
@@ -1516,7 +1516,7 @@ impl ScreenBar {
         let is_on_second_row = |(x, y): (f32, f32)| {
             y >= thickness && imp.second_row_area.get().is_some_and(|area| area.contains(x, y))
         };
-        if is_on_more || imp.is_second_row_hovered.get() && pointer.is_some_and(is_on_second_row) {
+        if is_on_more || imp.is_second_row_hovered.get() && cursor.is_some_and(is_on_second_row) {
             imp.second_row_close_timer.stop();
             if !imp.is_second_row_hovered.replace(true) {
                 self.queue_allocate();
@@ -1607,10 +1607,10 @@ impl ScreenBar {
         };
         // The tab already gives a screen reader the same text.
         content.update_state(&[gtk::accessible::State::Hidden(true)]);
-        // The bar itself handles the pointer here, and never this content, because the content may be removed
-        // while the pointer is on it.
+        // The bar itself handles the cursor here, and never this content, because the content may be removed
+        // while the cursor is on it.
         content.set_can_target(false);
-        // It is lit up as if the pointer was on it, for as long as it is shown.
+        // It is lit up as if the cursor was on it, for as long as it is shown.
         content.add_css_class("lit");
         content.set_parent(self);
         let inset = imp.settings.borrow().as_ref().map_or(0, |settings| settings.theme.tab_padding());
@@ -1860,9 +1860,9 @@ impl ScreenBar {
         frame
     }
 
-    /// Sets where the bar gets the pointer: on the bar itself, on what is open, and on the way between them.
+    /// Sets where the bar gets the cursor: on the bar itself, on what is open, and on the way between them.
     /// Clicks on the rest of the window go through it to what is below. While a card is pinned on any bar,
-    /// the whole window gets the pointer.
+    /// the whole window gets the cursor.
     fn update_input_region(&self) {
         let Some(surface) = self.native().and_then(|n| n.surface()) else { return };
         let imp = self.imp();

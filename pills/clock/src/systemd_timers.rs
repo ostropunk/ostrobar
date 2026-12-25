@@ -1,7 +1,7 @@
 //! Makes a systemd timer for the timer and for each alarm, so that they ring even when the bar isn't running.
-//! The systemd timer runs this same program, as `ostrobar-clock ringFromTimer <which> <due> <seconds> <title> <text>
-//! <rang>`. It asks the bar to ring. Only if the bar can't, this program rings by itself, and writes in the
-//! file `<rang>` that it did. The units are gone after a logout, and the pill makes them again when it
+//! The systemd timer runs this same program, as `ostrobar-clock ringFromTimer <which> <due> <seconds> <title>
+//! <text> <rang>`. It asks the bar to ring. Only if the bar can't, this program rings by itself, and writes
+//! in the file `<rang>` that it did. The units are gone after a logout, and the pill makes them again when it
 //! starts.
 //!
 //! `systemctl --user list-timers 'ostrobar-*'` shows them.

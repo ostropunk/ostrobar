@@ -40,7 +40,7 @@ pub struct Popup {
     /// What the popup shows. If the view has a `focus`, the popup gets the keyboard, so that the user can
     /// type in it. When the user goes somewhere else, the view's `on_escape` action is sent.
     pub view: View,
-    /// How long the popup stays, in seconds. The time stands still while the pointer is on the popup or the
+    /// How long the popup stays, in seconds. The time stands still while the cursor is on the popup or the
     /// popup is waiting. When the time is up, the pill gets [`ToPill::PopupGone`]. With `None`, the popup
     /// stays until the pill removes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -271,7 +271,7 @@ pub enum ToPill {
     Seen {
         seen: bool,
     },
-    /// The pointer or the keyboard has come to the tab, so a card may open soon.
+    /// The cursor or the keyboard has come to the tab, so a card may open soon.
     Prepare {
         place: Place,
     },

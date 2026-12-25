@@ -1,5 +1,5 @@
 //! Pixels that a pill draws itself, such as a map. The pixels come in a file, and the pill is told what the
-//! user does over them with the pointer and the keys.
+//! user does over them with the cursor and the keys.
 
 use gtk::{gdk, gio, glib, graphene, gsk, prelude::*, subclass::prelude::*};
 use gtk4 as gtk;
@@ -179,12 +179,12 @@ impl Surface {
         ));
         self.add_controller(right_click);
 
-        let pointer = Rc::new(Cell::new((0.0, 0.0)));
+        let cursor_position = Rc::new(Cell::new((0.0, 0.0)));
         let motion = gtk::EventControllerMotion::new();
         motion.connect_motion(glib::clone!(
             #[strong]
-            pointer,
-            move |_, x, y| pointer.set((x, y))
+            cursor_position,
+            move |_, x, y| cursor_position.set((x, y))
         ));
         self.add_controller(motion);
         let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
@@ -194,7 +194,7 @@ impl Surface {
             #[upgrade_or]
             glib::Propagation::Proceed,
             move |_, _, steps| {
-                let (x, y) = pointer.get();
+                let (x, y) = cursor_position.get();
                 surface.send_at(&format!("zoom {}", -steps), x, y);
                 glib::Propagation::Stop
             }

@@ -1,4 +1,4 @@
-//! The three parts of a pill: the tab on the bar, the peek that opens under the pointer, and the full card
+//! The three parts of a pill: the tab on the bar, the peek that opens under the cursor, and the full card
 //! that stays open.
 
 use crate::{look::CardWidth, node::Node};

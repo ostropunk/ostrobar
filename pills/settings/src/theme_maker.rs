@@ -19,9 +19,9 @@ const MIN_LIGHTNESS_DIFFERENCE: f64 = 0.1;
 /// `monochrome` has a single hue, and its colours differ in lightness alone (after Ostwald).
 pub const HARMONIES: [&str; 7] =
     ["complementary", "analogous", "triadic", "split", "monochrome", "chord", "chordMirror"];
-/// How far the named hues are moved towards the harmony's hues when `has_matching_colors` is true, as a share of the
-/// way. Robert Henri's students laid out their palettes like that. `MEANING_HUE_SHIFT` is for error, success and
-/// warning, which move less, so that red still looks red.
+/// How far the named hues are moved towards the harmony's hues when `has_matching_colors` is true, as a share
+/// of the way. Robert Henri's students laid out their palettes like that. `MEANING_HUE_SHIFT` is for error,
+/// success and warning, which move less, so that red still looks red.
 const HUE_SHIFT: f64 = 0.5;
 const MEANING_HUE_SHIFT: f64 = 0.25;
 /// The hues that have a name in the theme, in degrees.

@@ -205,8 +205,8 @@ impl LoadedSettings {
     }
 
     /// Returns the wallpaper that is shown, which `ostrobar-theming` has a link to, and whose it is.
-    /// `isFromTheme` is true if it is the theme's own wallpaper. `pictureKey` is the entry in the user's "pictures" that applies
-    /// to this theme, where the most exact one comes first.
+    /// `isFromTheme` is true if it is the theme's own wallpaper. `pictureKey` is the entry in the user's
+    /// "pictures" that applies to this theme, where the most exact one comes first.
     pub fn wallpaper_info(&self) -> Json {
         let shown_path =
             std::fs::canonicalize(self.folders.app_themes_folder().join("wallpaper")).unwrap_or_default();
@@ -235,7 +235,7 @@ impl LoadedSettings {
         })
     }
 
-    /// Returns the mouse pointer's colour, outline and theme. For each of them, the user's setting comes
+    /// Returns the mouse cursor's colour, outline and theme. For each of them, the user's setting comes
     /// before the theme's.
     fn cursor_settings(&self) -> Json {
         let cursor_setting = |setting: &str, key: &str| {

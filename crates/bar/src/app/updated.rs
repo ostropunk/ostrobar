@@ -102,8 +102,8 @@ impl App {
         self.restart_if_allowed();
     }
 
-    /// Restarts the updated bar if the setting `"afterUpdate"` is "restart". With any other value, that is left to
-    /// the user.
+    /// Restarts the updated bar if the setting `"afterUpdate"` is "restart". With any other value, that is
+    /// left to the user.
     fn restart_if_allowed(&self) {
         if self.loaded_settings.borrow().config.text_setting("afterUpdate") != "restart" {
             return;

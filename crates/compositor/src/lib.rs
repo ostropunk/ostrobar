@@ -258,8 +258,8 @@ pub enum Change {
     Mode(String),
     /// A window asks for attention.
     UrgentWindow(String),
-    /// The compositor has read its config again. Everything that was set with [`Command::SetLayerCaptured`] and
-    /// [`Compositor::configure_lens`] is lost.
+    /// The compositor has read its config again. Everything that was set with [`Command::SetLayerCaptured`]
+    /// and [`Compositor::configure_lens`] is lost.
     Reloaded,
     /// The lens was turned on or off, or its plugin was loaded or unloaded.
     Lens,

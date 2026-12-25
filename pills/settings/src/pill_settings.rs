@@ -27,8 +27,8 @@ pub struct Pill {
     pub knows_location: bool,
     /// What the pill stores about the user, in words. Empty if it stores nothing.
     pub stored_data: String,
-    /// The services that the pill gives without being on the bar, or empty if it has none. `runs_in_background`
-    /// is whether it is kept running for them.
+    /// The services that the pill gives without being on the bar, or empty if it has none.
+    /// `runs_in_background` is whether it is kept running for them.
     service_text: String,
     runs_in_background: bool,
     on_the_bar: bool,

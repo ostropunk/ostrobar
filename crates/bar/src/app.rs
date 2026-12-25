@@ -177,8 +177,8 @@ pub struct App {
     theming: Theming,
 }
 
-/// Returns how long there must be no input before the user counts as away. The setting `"awayAfterMinutes"` is in
-/// minutes, and 0 means never.
+/// Returns how long there must be no input before the user counts as away. The setting `"awayAfterMinutes"`
+/// is in minutes, and 0 means never.
 fn away_after(loaded_settings: &LoadedSettings) -> Option<Duration> {
     let minutes = loaded_settings
         .config
@@ -1041,8 +1041,8 @@ impl App {
 
     /// Moves a pill's entry to another row, removes it from the config, or adds a new one.
     ///
-    /// The settings that the pill sends as the entry's `identifyingSettings` must still match the config. An instance's name
-    /// depends on the order of the entries, which may have changed since the pill read them.
+    /// The settings that the pill sends as the entry's `identifyingSettings` must still match the config. An
+    /// instance's name depends on the order of the entries, which may have changed since the pill read them.
     fn add_move_or_remove_entry(self: &Rc<Self>, data: &Json) -> Result<(), String> {
         let text_field = |key: &str| data.get(key).and_then(Json::as_str);
         let pill = text_field("pill").ok_or("which pill?")?;

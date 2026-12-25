@@ -4,8 +4,8 @@ use crate::{notification::Notification, popup_groups};
 use ostrobar_protocol::message::BarMode;
 use serde_json::Value as Json;
 
-/// The rules of a mode. `popup_apps` and `bell_apps` are patterns for the apps that are let through, and `popup_groups` are
-/// names of groups. With `None`, all of them are.
+/// The rules of a mode. `popup_apps` and `bell_apps` are patterns for the apps that are let through, and
+/// `popup_groups` are names of groups. With `None`, all of them are.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ModeRules {
     popup_apps: Option<Vec<String>>,

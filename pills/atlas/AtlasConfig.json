@@ -23,14 +23,15 @@
         // Where the standard layer is fetched from. The number of the tile (z/x/y.png) is added to the address. The default is
         // OpenStreetMap's own server, which is fine for one person's use.
         "tileServer": "https://tile.openstreetmap.org/",
-        // Draws the standard layer in the theme's colours, with data from OpenFreeMap. With false, the pictures from "tileServer" are shown.
+        // Draws the standard layer in the theme's colours, with data from OpenFreeMap. With false, the pictures from "tileServer"
+        // are shown.
         "themed": true,
         // Makes layers with colours of their own darker when the theme is dark. With false, they are shown as they are.
         "darken": true,
         // How close the map is when it starts, from 1 (the whole world) to 19 (a house).
         "zoom": 14,
-        // Where you are. "auto" asks the computer (geoclue), and uses the bar's place if there is no answer. "bar" always uses the
-        // bar's place.
+        // Where you are. "auto" asks the computer (geoclue), and uses the bar's place if there is no answer. "bar" always uses
+        // the bar's place.
         "locate": "auto",
         // The layers that you can choose above the map. With one or none, there is nothing to choose. "osm" is the standard map,
         // "topo" is terrain (OpenTopoMap), "cycle" is cycling (CyclOSM), "transit" is public transport (ÖPNVKarte) and "hot" is

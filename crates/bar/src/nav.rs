@@ -270,7 +270,7 @@ impl ScreenBar {
         match position.filter(|_| opens_card) {
             Some(position) => self.open_card(position, Part::Full),
             None => {
-                // The peek must not open again just because the pointer is still on the tab.
+                // The peek must not open again just because the cursor is still on the tab.
                 self.imp().is_peek_blocked.set(true);
                 self.close_card();
             }

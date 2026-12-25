@@ -582,8 +582,8 @@ impl ViewData<'_> {
         column(1.5, nodes).id("back")
     }
 
-    /// Asks whether to save a mail that the user is about to leave. `remembers_answer` is whether the answer is used from
-    /// now on.
+    /// Asks whether to save a mail that the user is about to leave. `remembers_answer` is whether the answer
+    /// is used from now on.
     fn save_question(&self, remembers_answer: bool) -> [Node; 3] {
         let save_button = main_button(self.t("save_draft"), "folderDrafts", &format!("leave:{SAVE}"));
         // It is a switch, so that it doesn't look like one more answer.
