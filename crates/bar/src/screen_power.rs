@@ -36,6 +36,33 @@ mod wlr_output_power {
     wayland_scanner::generate_client_code!("protocols/wlr-output-power-management-unstable-v1.xml");
 }
 
+/// The screens that count as off. A screen that somebody uses counts as on, even if the compositor has said that it is
+/// off, because nothing else would put it right if the compositor never said that it had come on.
+#[derive(Debug, Default)]
+pub struct DarkScreens {
+    /// The screens that the compositor says are off.
+    told: BTreeSet<String>,
+    /// Those of them that have been used since they went off.
+    used: BTreeSet<String>,
+}
+
+impl DarkScreens {
+    /// Takes in what the compositor says.
+    pub fn set_told(&mut self, told: BTreeSet<String>) {
+        self.used.retain(|screen| told.contains(screen));
+        self.told = told;
+    }
+
+    /// Notes that somebody uses the bar on a screen. Returns whether the screen counted as off until now.
+    pub fn note_use(&mut self, screen: &str) -> bool {
+        self.told.contains(screen) && self.used.insert(screen.to_owned())
+    }
+
+    pub fn contains(&self, screen: &str) -> bool {
+        self.told.contains(screen) && !self.used.contains(screen)
+    }
+}
+
 /// Sends the names of the screens that are off, each time they change.
 pub fn watch(sender: async_channel::Sender<BTreeSet<String>>) {
     let result = Connection::connect_to_env().map_err(Into::into).and_then(|connection| {
@@ -322,6 +349,24 @@ mod tests {
             }
         });
         receiver
+    }
+
+    #[test]
+    fn a_screen_that_is_used_counts_as_on() {
+        let told = |screens: &[&str]| screens.iter().map(ToString::to_string).collect();
+        let mut dark_screens = DarkScreens::default();
+        assert!(!dark_screens.note_use("DP-1"), "it is on");
+        dark_screens.set_told(told(&["DP-1"]));
+        assert!(dark_screens.contains("DP-1"), "a use before it went off doesn't count");
+        assert!(dark_screens.note_use("DP-1"));
+        assert!(!dark_screens.contains("DP-1"));
+        assert!(!dark_screens.note_use("DP-1"), "nothing has changed");
+        dark_screens.set_told(told(&["DP-1", "DP-2"]));
+        let are_dark = |dark_screens: &DarkScreens| ["DP-1", "DP-2"].map(|s| dark_screens.contains(s));
+        assert_eq!(are_dark(&dark_screens), [false, true], "the other screen says nothing about it");
+        dark_screens.set_told(told(&["DP-2"]));
+        dark_screens.set_told(told(&["DP-1", "DP-2"]));
+        assert_eq!(are_dark(&dark_screens), [true, true], "it has been on, and is off again");
     }
 
     #[test]

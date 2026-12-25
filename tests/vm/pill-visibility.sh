@@ -24,6 +24,8 @@ ostrobar clock timer start 10 >/dev/null; sleep 1; before=$(clock_picture); set_
 expect_visibility_told "a pill on a screen that is off is hidden" hidden; sleep 3; expect_visibility_told "and isn't told again" ""
 set_screen_power on; sleep 0.3; after=$(clock_picture); expect "the screen is on" "$(screens_on)" Virtual-1; expect_visibility_told "it is shown when the screen comes on" shown
 expect "the countdown is right at once" "$([ -n "$before" ] && [ "$before" != "$after" ] && echo yes)" yes; ostrobar clock timer reset >/dev/null
+set_screen_power off; sleep 1; expect_visibility_told "off again" hidden; ostrobar bar focusPill clock >/dev/null; press_key $TAB; expect "the screen is still off" "$(screens_on)" ""; expect_visibility_told "a screen counts as on when its bar is used" shown
+set_screen_power on; sleep 0.5; press_key $ESC; expect_visibility_told "and nothing more is told when it comes on" ""
 
 echo "== no room"
 add_screen small 200x600 3000x0

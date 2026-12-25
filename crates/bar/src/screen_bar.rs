@@ -333,6 +333,7 @@ pub(crate) mod imp {
         pub hidden_tabs: RefCell<BTreeSet<TabKey>>,
         /// Called when `hidden_tabs` changes.
         pub on_hidden_tabs_change: RefCell<Option<Rc<dyn Fn()>>>,
+        pub on_use: RefCell<Option<Rc<dyn Fn()>>>,
     }
 
     #[glib::object_subclass]
@@ -414,6 +415,17 @@ impl ScreenBar {
     /// Calls `callback` when the set of tabs that are hidden for lack of room changes.
     pub fn connect_hidden_tabs_change(&self, callback: impl Fn() + 'static) {
         self.imp().on_hidden_tabs_change.replace(Some(Rc::new(callback)));
+    }
+
+    /// Calls `callback` when the pointer enters the bar, a key is pressed there or a card opens.
+    pub fn connect_use(&self, callback: impl Fn() + 'static) {
+        self.imp().on_use.replace(Some(Rc::new(callback)));
+    }
+
+    pub fn report_use(&self) {
+        if let Some(callback) = self.imp().on_use.borrow().clone() {
+            callback();
+        }
     }
 
     /// Whether an instance has a tab on this bar that isn't hidden for lack of room, or an open card.
@@ -856,6 +868,7 @@ impl ScreenBar {
         // If a card is pinned on another bar, this closes it first.
         self.update_keyboard_hold();
         tab.send_event(TabEvent::Opened(part, self.panel_row_count()));
+        self.report_use();
         self.report_card_change();
         self.report_typing_readiness_change();
         let is_typing = self.is_ready_for_typing();
@@ -1071,7 +1084,10 @@ impl ScreenBar {
         motion.connect_enter(glib::clone!(
             #[weak(rename_to = bar)]
             self,
-            move |_, x, y| bar.update_pointer(Some((x, y)))
+            move |_, x, y| {
+                bar.report_use();
+                bar.update_pointer(Some((x, y)));
+            }
         ));
         motion.connect_motion(glib::clone!(
             #[weak(rename_to = bar)]

@@ -505,7 +505,7 @@ It works as usual, but `visible` is always `false`, and what it shows isn't show
 
 | Field | What it means |
 |---|---|
-| `visible` | The pill is shown on a screen that is on: a tab or an open card. It is `false` if there is no room for it, if the screens that show it are off to save power, or if it only runs as a [background service](#without-being-on-the-bar) |
+| `visible` | The pill is shown on a screen that is on: a tab or an open card. It is `false` if there is no room for it, if the screens that show it are off to save power and nobody uses the bar there, or if it only runs as a [background service](#without-being-on-the-bar) |
 | `userAway` | The mouse and the keyboard haven't been used for a while (`awayAfterMinutes`). The screen is usually still on |
 
 | | What to do |

@@ -16,7 +16,8 @@ use crate::{
     own_cards,
     popups::{PopupPlace, Popups},
     screen_bar::{BarSettings, CardTimings, MORE_PILL, ScreenBar, SharedBars, TabBox},
-    screen_power, screen_reader, style,
+    screen_power::{self, DarkScreens},
+    screen_reader, style,
     tab::{Cards, Tab, TabEvent},
     timer::Timer,
     watch::FileWatcher,
@@ -173,7 +174,7 @@ pub struct App {
     /// still on, so what the bar shows must be right.
     is_away: Cell<bool>,
     /// The names of the screens that are off to save power. Nobody can see the bars on them.
-    dark_screens: RefCell<BTreeSet<String>>,
+    dark_screens: RefCell<DarkScreens>,
     /// Whether a screen reader is running.
     has_screen_reader: Cell<bool>,
     theming: Theming,
@@ -382,11 +383,20 @@ impl App {
             let this = self.clone();
             async move {
                 while let Ok(dark_screens) = receiver.recv().await {
-                    this.dark_screens.replace(dark_screens);
+                    this.dark_screens.borrow_mut().set_told(dark_screens);
                     this.tell_pills_if_visible();
                 }
             }
         });
+    }
+
+    /// If a screen that counts as off is used, it counts as on, and the pills are told a moment later. The function that
+    /// calls this may be in the middle of something.
+    fn note_screen_use(self: &Rc<Self>, screen: &str) {
+        if self.dark_screens.borrow_mut().note_use(screen) {
+            let this = self.clone();
+            glib::idle_add_local_once(move || this.tell_pills_if_visible());
+        }
     }
 
     /// Loads the bar's plugins for the compositor. Gives the compositor the bar's keys, what captures leave out
@@ -1753,6 +1763,12 @@ impl App {
                     window.bar.connect_hidden_tabs_change(move || {
                         if let Some(this) = this.upgrade() {
                             this.tell_pills_if_visible();
+                        }
+                    });
+                    let (this, screen) = (Rc::downgrade(self), name.clone());
+                    window.bar.connect_use(move || {
+                        if let Some(this) = this.upgrade() {
+                            this.note_screen_use(&screen);
                         }
                     });
                     window
