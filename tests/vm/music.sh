@@ -62,7 +62,7 @@ move_cursor 900 600; click $TITLE_POINT 0xC2; expect "the middle button" "$(wait
 move_cursor $TITLE_POINT; expect "resting on it: its card" "$(wait_until music_card_state peek)" peek; sleep 0.6; screenshot Virtual-1 music-peek
 timeout 5 ydotool click 0xC2 >/dev/null; expect "the middle button on that too" "$(wait_until 'mpd_status state' play)" play
 move_cursor 900 600; expect "the small card closes when the mouse leaves it" "$(wait_until music_card_state None)" None; sleep 0.5
-for i in 1 2 3 4; do :; done; click $TITLE_POINT; for i in 1 2 3 4; do screenshot Virtual-1 "music-grows-$i"; done
+click $TITLE_POINT; for i in 1 2 3 4; do screenshot Virtual-1 "music-grows-$i"; done
 expect "a click: the player" "$(wait_until music_card_state full)" full; sleep 0.8; screenshot Virtual-1 music-full
 
 echo "== its keys"

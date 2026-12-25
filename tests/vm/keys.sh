@@ -11,7 +11,7 @@ configure_bar() { write_config <<<"{ \"bar\": { $bar_rows }, \"keyboardStart\": 
 toggle_bar_focus() { timeout 3 "$BIN" bar nav; sleep 0.5; }
 expect_focused() { expect "$1" "$(focused)" "$2"; }
 take_messages() { grep -v prepare "$MESSAGE_LOG" | sed -E 's/^recorded ([23]) \S+ /\1 /; s/^recorded \S+ /1 /; s/^simple /s /; s/[{}"'"'"']//g; s/(msg|part|event): //g; s/  +/ /g' | paste -sd';'; : >"$MESSAGE_LOG"; }
-ESC=1 TAB=15 SHIFT=42 ENTER=28 SPACE=57 LEFT=105 RIGHT=106 UP=103 DOWN=108 F6=64
+F6=64
 kitty --class under sh -c "cat >$TEST_DIR/under" >/dev/null 2>&1 & WINDOW_PID=$!
 : >"$MESSAGE_LOG"; write_config <<<"{ \"bar\": { $bar_rows }, \"keyboardStart\": \"left\" }"; timeout 3 "$BIN" bar nav; expect "a command with no bar says so" $? 1; "$BIN" bar fly 2>/dev/null; expect "whatever it is" $? 1
 start_bar; record_focus

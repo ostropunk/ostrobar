@@ -6,7 +6,7 @@ trap 'stop_bar; kill $FOCUS_RECORDER_PID 2>/dev/null; systemctl --user stop "ost
 focused_again() { press_key $TAB; ydotool key 42:1 $TAB:1 $TAB:0 42:0; sleep 0.4; focused; }
 # Prints "dateTime" in the config
 date_settings() { grep -o '"dateTime": {[^}]*}' "$CONFIG"; }
-TAB=15 SPACE=57 ENTER=28 UP=103 DOWN=108 HOME_KEY=102 ESC=1
+HOME_KEY=102
 cat >"$CONFIG" <<'C'
 // mine
 {

@@ -104,13 +104,13 @@ expect "a place from another pill is taken" "$(ostrobar giver send departures.tr
 leave_answer=$(ostrobar giver ask leave-by "{\"to\": \"geo:59.3,18.1\", \"arrive\": $(($(date +%s%3N) + 7200000)), \"modes\": [\"transit\"]}"); echo "     $leave_answer"; expect "when to leave" "$(echo "$leave_answer" | grep -c '"mode": "transit"')" 1
 
 echo "== time to go"
-python3 - "$(find "$TEST_DIR/state" -name departures.json)" <<'P'
+python3 - "$(find "$TEST_DIR/state" -name departures.json)" "$TEST_DIR/reminder-due" <<'P'
 import json, sys, time
 saved = json.load(open(sys.argv[1])); saved["walk"] = 5
 saved["reminders"] = [{"key": "x", "depart": int(time.time() * 1000) + 5 * 60000 + 5000, "label": "19 towards There", "receipts": []}]
-json.dump(saved, open("/tmp/kept", "w"))
+json.dump(saved, open(sys.argv[2], "w"))
 P
-stop_bar; cp /tmp/kept "$(find "$TEST_DIR/state" -name departures.json)"; rm /tmp/kept; start_bar; sleep 5; expect "a notification says that it's time to go" "$(grep -c 'critical.*Time to go 19 towards There leaves .*(in 5 min)' "$TEST_DIR/notifications")" 1; expect "the reminder is shown only once, and then removed from the saved ones" "$(wc -l <"$TEST_DIR/notifications") $(saved_value reminders)" "1 []"; record_focus
+stop_bar; cp "$TEST_DIR/reminder-due" "$(find "$TEST_DIR/state" -name departures.json)"; start_bar; sleep 5; expect "a notification says that it's time to go" "$(grep -c 'critical.*Time to go 19 towards There leaves .*(in 5 min)' "$TEST_DIR/notifications")" 1; expect "the reminder is shown only once, and then removed from the saved ones" "$(wc -l <"$TEST_DIR/notifications") $(saved_value reminders)" "1 []"; record_focus
 
 echo "== with no answer"
 echo away >"$TEST_DIR/mode"; ostrobar departures refresh; sleep 0.8; press_key $ESC $ESC; ostrobar departures toggle; sleep 0.5; move_focus_to "Departures" "42+15" >/dev/null; press_key $SPACE; sleep 0.4; screenshot Virtual-1 departures-offline; expect "the departures from before are still listed" "$(move_focus_to "Bålsta" | grep -c Bålsta)" 1

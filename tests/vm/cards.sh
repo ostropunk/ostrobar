@@ -11,7 +11,6 @@ configure_cards() { write_config <<<"{ \"bar\": { $bar_rows }, \"reduceMotion\":
 clear_messages() { : >"$MESSAGE_LOG"; }
 messages() { sed -E 's/^(recorded[ 0-9]*|simple) ([A-Za-z]+-?[0-9]* )?/\1 /' "$MESSAGE_LOG" | grep -v prepare | sed -E 's/recorded /1 /; s/^(1 )?([23]) /\2 /; s/[{}"'"'"']//g; s/(msg|part): //g; s/, rows: [0-9]+//g; s/  +/ /g' | paste -sd';'; }
 expect_messages() { expect "$1" "$(messages)" "$2"; clear_messages; }
-ESC=1; TAB=15; ENTER=28; SPACE=57; RIGHT=106; DOWN=108
 compare_shots() { [ "$(magick "$SCREENSHOT_DIR/$1.png" -crop "$3" +repage rgb:- | md5sum)" = "$(magick "$SCREENSHOT_DIR/$2.png" -crop "$3" +repage rgb:- | md5sum)" ] && echo same || echo other; }
 
 kitty --class under sh -c "cat >$TEST_DIR/under" >/dev/null 2>&1 & WINDOW_PID=$!
@@ -71,8 +70,7 @@ move_cursor 1250 17; sleep 0.7; screenshot Virtual-1 problems; move_cursor $AWAY
 
 echo "== every edge, and two screens"
 for edge in bottom left right; do
-    case $edge in bottom) edge_bar="\"bottom\": { $bar_rows }"; tab_point="40 783";; left) edge_bar="\"side\": { \"left\": { \"top\": [$recorded_pills], \"bottom\": [\"simple\"] } }"; tab_point="17 30";; right) edge_bar="\"side\": { \"right\": { \"top\": [$recorded_pills], \"bottom\": [\"simple\"] } }"; tab_point="1263 30";; esac
-    [ $edge = bottom ] && tab_point="$LIST_X 783"
+    case $edge in bottom) edge_bar="\"bottom\": { $bar_rows }"; tab_point="$LIST_X 783";; left) edge_bar="\"side\": { \"left\": { \"top\": [$recorded_pills], \"bottom\": [\"simple\"] } }"; tab_point="17 30";; right) edge_bar="\"side\": { \"right\": { \"top\": [$recorded_pills], \"bottom\": [\"simple\"] } }"; tab_point="1263 30";; esac
     write_config <<<"{ \"bar\": { $edge_bar } }"; sleep 1.8; move_cursor 600 400; clear_messages; click $tab_point; sleep 0.6; screenshot Virtual-1 "$edge"; # On a side bar, the tab folds out first, and the card opens from there or with a click.
     expect_messages "a click on a tab opens its card (bar at the $edge)" "$([ $edge = bottom ] && echo '1 opened, peek;')1 opened, full"; press_key $ESC; move_cursor 600 400; sleep 0.6; clear_messages
 done

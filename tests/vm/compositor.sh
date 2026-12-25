@@ -2,7 +2,6 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 KEYBOARD_EVENT=$(grep -A5 'Name="AT Translated' /proc/bus/input/devices | grep -o 'event[0-9]*')
-caps_light_state() { cat /sys/class/leds/input*::capslock/brightness | head -1; }
 # Turns on the Caps Lock light on the keyboard itself, as the compositor does when the key is pressed. 0x11 is the code for a light
 set_caps_light() { sudo python3 -c 'import struct, sys
 device = open(sys.argv[1], "wb", buffering=0)
