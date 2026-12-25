@@ -52,8 +52,8 @@ impl BarWindow {
         Self { window, bar, monitor: monitor.clone(), edge }
     }
 
-    /// If `is_yielded` is true, what is open gives up the keyboard and the cursor to a window that needs an answer
-    /// now. If it is false, it takes them back.
+    /// If `is_yielded` is true, what is open gives up the keyboard and the cursor to a window that needs an
+    /// answer now. If it is false, it takes them back.
     pub fn set_input_yielded(&self, is_yielded: bool) {
         self.bar.set_input_yielded(is_yielded);
         update_keyboard_mode(&self.window, &self.bar);

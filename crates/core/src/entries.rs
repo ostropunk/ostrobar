@@ -1,5 +1,5 @@
-//! Finds what is wrong inside the settings in the user's config, mostly in the pills' entries, and how to correct it. The bar makes the
-//! correction when the user agrees to it.
+//! Finds what is wrong inside the settings in the user's config, mostly in the pills' entries, and how to
+//! correct it. The bar makes the correction when the user agrees to it.
 
 use crate::{
     Object, edit, folders, json_text,
@@ -194,8 +194,9 @@ pub fn problems(loaded_settings: &LoadedSettings) -> Vec<Problem> {
     problems
 }
 
-/// Finds the names inside the bar's own settings that nothing reads, such as a misspelled one in "lens". Returns
-/// each as it is shown to the user, with the keys that lead to its line, or to the list that it is in.
+/// Finds the names inside the bar's own settings that nothing reads, such as a misspelled one in "lens".
+/// Returns each as it is shown to the user, with the keys that lead to its line, or to the list that it is
+/// in.
 fn unknown_inner_settings(loaded_settings: &LoadedSettings) -> Vec<(String, Vec<String>)> {
     let user_settings = loaded_settings.config.user_settings();
     let mut unknown_settings = Vec::new();

@@ -104,7 +104,8 @@ const VAGUE_NAMES: [&str; 61] = [
     "wrong",
 ];
 
-/// Some of those say enough in a variant, because it is always read together with its type, as in `Mark::Seen`.
+/// Some of those say enough in a variant, because it is always read together with its type, as in
+/// `Mark::Seen`.
 const CLEAR_IN_VARIANTS: [&str; 10] =
     ["done", "gone", "lost", "moved", "named", "one", "own", "seen", "selected", "shown"];
 
@@ -349,8 +350,8 @@ fn quoted_length(code: &str, quote: char) -> usize {
     end.unwrap() + 2
 }
 
-/// Returns the tokens until the first one that `is_end` accepts and that isn't inside brackets which begin here. It is
-/// all of them if there is none.
+/// Returns the tokens until the first one that `is_end` accepts and that isn't inside brackets which begin
+/// here. It is all of them if there is none.
 fn tokens_until<'t, 'c>(tokens: &'t [&'c str], is_end: impl Fn(&str) -> bool) -> &'t [&'c str] {
     let mut depth = 0_i32;
     for (index, token) in tokens.iter().enumerate() {
@@ -390,7 +391,8 @@ fn variables_in<'c>(pattern: &[&'c str]) -> Vec<&'c str> {
     (0..pattern.len()).filter(|index| is_variable(*index)).map(|index| pattern[index]).collect()
 }
 
-/// Returns the names of fields in the braces that begin after `tokens` do. There are none in a type without braces.
+/// Returns the names of fields in the braces that begin after `tokens` do. There are none in a type without
+/// braces.
 fn field_names<'c>(tokens: &[&'c str]) -> Vec<&'c str> {
     let start = tokens.iter().position(|token| ["{", ";"].contains(token)).unwrap_or(tokens.len());
     if tokens.get(start) != Some(&"{") {
@@ -411,8 +413,9 @@ fn parameter_names<'c>(tokens: &[&'c str]) -> Vec<&'c str> {
         .collect()
 }
 
-/// Returns the names that some code gives to something: first those of functions, types, constants, variables,
-/// parameters and fields, and then those of variants. The variables in the arms of a `match` aren't among them.
+/// Returns the names that some code gives to something: first those of functions, types, constants,
+/// variables, parameters and fields, and then those of variants. The variables in the arms of a `match`
+/// aren't among them.
 fn new_names_and_variants(code: &str) -> (Vec<&str>, Vec<&str>) {
     let tokens = tokens_in(code);
     let (mut names, mut variants) = (Vec::new(), Vec::new());
