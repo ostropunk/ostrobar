@@ -114,6 +114,7 @@
         "problem.unknown_capture_choice": "\"{setting}\" can't be \"{value}\". It is hidden in captures until you change it to one of these: {choices}.",
         "problem.wrong_captures": "\"{setting}\" is written in the wrong way. The bar and the notification popups are hidden in captures until you correct it.",
         "problem.no_capture_plugin": "Others should see only the apps that you have chosen, but the capture plugin isn't running. Everything else is now a black box, and the edge of a menu can still show.",
+        "problem.nothing_to_share": "There is no extra screen to share, because the capture plugin isn't running or is too old. Update it with ostrobar setup --capture, and then log in again.",
         "problem.wrong_kind": "\"{setting}\" should be {want}, but it is {got}. The default is used.",
         "problem.row_not_a_list": "bar.{row} should be a list",
         "problem.pill_no_file": "Your pill \"{pill}\" has no program. It should have a file called {file}, or pill.py if it is written in Python.",

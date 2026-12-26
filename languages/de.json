@@ -115,6 +115,7 @@
         "problem.unknown_capture_choice": "„{setting}“ kann nicht „{value}“ sein. Es wird in Bildschirmfotos und Aufnahmen ausgeblendet, bis du es auf einen dieser Werte änderst: {choices}.",
         "problem.wrong_captures": "„{setting}“ ist falsch angegeben. Die Leiste und die Popup-Benachrichtigungen werden in Bildschirmfotos und Aufnahmen ausgeblendet, bis du es korrigierst.",
         "problem.no_capture_plugin": "Andere sollen nur die Apps sehen, die du ausgewählt hast, aber das Aufnahme-Plugin läuft nicht. Alles andere ist jetzt ein schwarzer Kasten, und der Rand eines Menüs kann trotzdem zu sehen sein.",
+        "problem.nothing_to_share": "Es gibt keinen zusätzlichen Bildschirm zum Freigeben, weil das Aufnahme-Plugin nicht läuft oder zu alt ist. Aktualisiere es mit ostrobar setup --capture und melde dich dann neu an.",
         "problem.wrong_kind": "„{setting}“ sollte {want} sein, ist aber {got}. Der Standardwert wird verwendet.",
         "problem.row_not_a_list": "bar.{row} sollte eine Liste sein",
         "problem.pill_no_file": "Deine Pille „{pill}“ hat kein Programm. Sie braucht eine Datei namens {file}, oder pill.py, wenn sie in Python geschrieben ist.",

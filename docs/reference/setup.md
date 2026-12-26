@@ -80,6 +80,21 @@ chosen is then shown as black boxes.
 
 While this is on, windows open and close without animation. An app that you have hidden in the ordinary way stays hidden, also if it is on the list.
 
+### Share an extra screen
+
+In a meeting, you can share an extra screen instead of your own. It shows the same as your screen, but without what you hide. You never share your own screen by
+mistake.
+
+1. Under ⚙ → **Captures**, choose your screen at **Extra screen to share**.
+2. When the program for the meeting asks what to share, choose `ostrobar-shared`.
+
+The extra screen only exists inside the computer, so nothing changes on your desk. Choose **None** when you no longer need it.
+
+It needs the newest version of the [plugin](https://github.com/ostropunk/ostrobar-capture). To update the plugin, run `ostrobar setup --capture` and log in again.
+
+The extra screen goes away if the plugin stops or if you unplug your own screen, and the sharing then ends. ⚠ on the bar tells you if the plugin is the reason. A window that you move to the
+extra screen can't be seen. It comes back when you choose **None**.
+
 ### What can still be seen
 
 **These can give something away:**

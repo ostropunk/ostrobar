@@ -1,7 +1,9 @@
 //! Leaves the bar, popups and apps out of screenshots, recordings and screen sharing, as `"captures"` in config.json
 //! says. The compositor is told which layers and windows should not be shown.
 
-use ostrobar_compositor::{Command, Compositor, HidingWay, PRIVATE_LAYER_PREFIX, escape_regex};
+use ostrobar_compositor::{
+    Command, Compositor, HidingWay, PRIVATE_LAYER_PREFIX, SHARED_SCREEN, escape_regex,
+};
 use ostrobar_core::{
     captures::{CaptureSettings, Visibility},
     files,
@@ -58,6 +60,10 @@ pub struct CaptureRules {
     sent_rules: RefCell<String>,
     /// Whether the compositor has the capture plugin. None until the bar has tried to load it.
     has_plugin: Cell<Option<bool>>,
+    /// Whether that plugin can also draw a screen on the virtual one.
+    can_share_screen: Cell<bool>,
+    /// The mode of each screen, by its name.
+    screen_modes: RefCell<BTreeMap<String, String>>,
     /// The text of the file with the rules.
     file_text: RefCell<String>,
 }
@@ -71,6 +77,7 @@ impl CaptureRules {
             false
         });
         self.has_plugin.set(Some(has_plugin));
+        self.can_share_screen.set(has_plugin && compositor.can_share_screen().unwrap_or_default());
         self.sent_rules.borrow_mut().clear();
     }
 
@@ -83,9 +90,14 @@ impl CaptureRules {
         self.has_plugin.get() == Some(false)
     }
 
+    pub fn can_share_screen(&self) -> bool {
+        self.can_share_screen.get()
+    }
+
     /// Tells the compositor what captures show. The groups are as in [`layer_rules`]. `is_forgotten` means that the
     /// compositor has forgotten what it was told. `file` gets the same rules, because the compositor loads it together with its
-    /// config. Otherwise everything would be shown from when it has read its config until the bar has sent the rules again.
+    /// config. Otherwise everything would be shown from when it has read its config until the bar has sent the rules again. A guest
+    /// has no file, and it leaves the virtual screen to the desktop's own bar.
     pub fn update<'a>(
         &self,
         compositor: &dyn Compositor,
@@ -107,6 +119,9 @@ impl CaptureRules {
         ];
         let mut commands: Vec<_> = layer_commands.chain(app_commands).collect();
         commands.push(Command::PutLayerUnderOthers(BAR_COPY_LAYER));
+        let shared_screen = settings.shared_screen().filter(|_| file.is_some());
+        let shared_mode = shared_screen.and_then(|screen| self.screen_modes.borrow().get(screen).cloned());
+        commands.extend(shared_mode.iter().map(|mode| Command::PlaceSharedScreen { mode }));
         if let Some(file) = file {
             self.save_file(file, compositor.rules_file_text(&commands));
         }
@@ -114,16 +129,59 @@ impl CaptureRules {
         if self.has_plugin() {
             commands.push(Command::HideWhatHasNoRule(chosen_classes.is_some()));
         }
+        if self.can_share_screen() && file.is_some() {
+            commands.push(Command::ShowOnSharedScreen(shared_screen.unwrap_or_default()));
+        }
+        self.send_if_changed(compositor, &commands, is_forgotten);
+        // The screen comes after its rules, so that it is in the right place from the start.
+        if file.is_some() {
+            self.create_or_remove_shared_screen(compositor, shared_mode.is_some());
+        }
+    }
+
+    /// Without the plugin, the virtual screen is an ordinary one, where windows are shown whatever is hidden. If it is the only screen, the
+    /// compositor moves all windows there. So it is only there while the plugin is and the real screen is connected.
+    fn create_or_remove_shared_screen(&self, compositor: &dyn Compositor, is_wanted: bool) {
+        // An earlier bar may have left the screen. It stays until the plugin has had time to load, so that a restart doesn't end a meeting.
+        if self.has_plugin.get().is_none() {
+            return;
+        }
+        let is_wanted = is_wanted && self.can_share_screen();
+        let is_there = self.is_screen_connected(SHARED_SCREEN);
+        let result = match (is_wanted, is_there) {
+            (true, false) => compositor.create_shared_screen(),
+            (false, true) => compositor.remove_shared_screen(),
+            _ => return,
+        };
+        if let Err(e) = result {
+            log::warn!("the screen to share can't be created or removed: {e}");
+        }
+        self.read_screens(compositor);
+    }
+
+    pub fn is_screen_connected(&self, name: &str) -> bool {
+        self.screen_modes.borrow().contains_key(name)
+    }
+
+    /// Reads which screens there are. It is called when they have changed, because each question makes the bar wait for the compositor.
+    pub fn read_screens(&self, compositor: &dyn Compositor) {
+        match compositor.screen_modes() {
+            Ok(screen_modes) => _ = self.screen_modes.replace(screen_modes),
+            Err(e) => log::warn!("the screens aren't known: {e}"),
+        }
+    }
+
+    fn send_if_changed(&self, compositor: &dyn Compositor, commands: &[Command], is_forgotten: bool) {
         let mut sent_rules = self.sent_rules.borrow_mut();
         if is_forgotten {
             sent_rules.clear();
         }
         // Everything is sent together, because each request makes the bar wait for the compositor.
-        let rules = compositor.rules_file_text(&commands);
+        let rules = compositor.rules_file_text(commands);
         if *sent_rules == rules {
             return;
         }
-        match compositor.send_rules(&commands) {
+        match compositor.send_rules(commands) {
             Ok(()) => *sent_rules = rules,
             Err(e) => log::warn!("captures may show what should be hidden: {e}"),
         }

@@ -113,6 +113,7 @@
         "problem.unknown_capture_choice": "„{setting}” nie może mieć wartości „{value}”. Element jest ukryty przy przechwytywaniu, dopóki nie zmienisz jej na jedną z tych: {choices}.",
         "problem.wrong_captures": "„{setting}” jest zapisane nieprawidłowo. Pasek i wyskakujące powiadomienia są ukryte przy przechwytywaniu, dopóki tego nie poprawisz.",
         "problem.no_capture_plugin": "Inni powinni widzieć tylko wybrane aplikacje, ale wtyczka przechwytywania nie działa. Wszystko inne jest teraz czarnym polem, a krawędź menu może być nadal widoczna.",
+        "problem.nothing_to_share": "Nie ma dodatkowego ekranu do udostępniania, ponieważ wtyczka przechwytywania nie działa lub jest zbyt stara. Zaktualizuj ją poleceniem ostrobar setup --capture, a potem zaloguj się ponownie.",
         "problem.wrong_kind": "„{setting}” powinno być {want}, a jest {got}. Używana jest wartość domyślna.",
         "problem.row_not_a_list": "bar.{row} powinno być listą",
         "problem.pill_no_file": "Twoja pigułka „{pill}” nie ma programu. Powinna mieć plik o nazwie {file} lub pill.py, jeśli jest napisana w Pythonie.",

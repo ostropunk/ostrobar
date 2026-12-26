@@ -99,6 +99,12 @@ impl SetupState {
         } else {
             hidden_parts(summary, has_hidden_again, texts)
         });
+        parts.extend(summary.sharable_screens().into_iter().flat_map(|screens| {
+            let names = screens.into_iter().map(|name| (name.to_owned(), name.to_owned()));
+            let options = std::iter::once((String::new(), t("no_screen_to_share"))).chain(names).collect();
+            let choice = drop_down(t("screen_to_share"), options, &summary.shared_screen, "sharedScreen");
+            [heading(t("screen_sharing")), choice, help_text(t("what_the_screen_to_share_is"))]
+        }));
         if summary.leaves_something_out {
             if !missing_line.is_empty() {
                 parts.push(
@@ -228,6 +234,7 @@ mod tests {
         check,
         look::CardWidth,
         message::Surroundings,
+        node::Kind,
         view::{Style, View},
     };
     use serde_json::json;
@@ -277,6 +284,27 @@ mod tests {
         // The plugin has gone, and the list can still be turned off.
         let root = page(false, true);
         assert!(has(&root, "onlyChosenApps") && has(&root, "noPlugin"));
+    }
+
+    #[test]
+    fn a_screen_to_share_is_offered_when_there_can_be_one() {
+        let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
+        let offered_screens = |can_share_screen, shared_screen: &str| {
+            let screens = vec!["DP-1".into(), "DP-2".into()];
+            let shared_screen = shared_screen.into();
+            let summary =
+                CaptureSummary { can_share_screen, shared_screen, screens, ..CaptureSummary::default() };
+            let root = SetupState::default().captures_page(Some(&summary), false, Vec::new(), &texts);
+            let Kind::DropDown { options, .. } = &root.find("sharedScreen")?.kind else { return None };
+            Some(options.iter().map(|option| option.value.clone()).collect::<Vec<_>>().join(","))
+        };
+        assert_eq!(offered_screens(false, ""), None);
+        assert_eq!(offered_screens(true, "").as_deref(), Some(",DP-1,DP-2"));
+        assert_eq!(
+            offered_screens(false, "DP-9").as_deref(),
+            Some(",DP-1,DP-2,DP-9"),
+            "it can be turned off"
+        );
     }
 
     #[test]

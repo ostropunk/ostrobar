@@ -121,6 +121,8 @@ pub struct CaptureSettings {
     pub apps: BTreeMap<String, Visibility>,
     /// The only apps that captures show, by the names in the setting. None if captures show everything that isn't hidden.
     chosen_apps: Option<BTreeSet<String>>,
+    /// The screen that the virtual screen shows, or empty.
+    shared_screen: String,
 }
 
 impl CaptureSettings {
@@ -145,7 +147,17 @@ impl CaptureSettings {
             pills: read_several("pills", Visibility::FOR_PILLS),
             apps: read_several("apps", Visibility::FOR_APPS),
             chosen_apps: captures.and_then(read_chosen_apps),
+            shared_screen: captures
+                .and_then(|captures| captures.get("sharedScreen")?.as_str())
+                .unwrap_or_default()
+                .into(),
         }
+    }
+
+    /// Returns the name of the screen that a virtual screen shows, for the user to share instead of the real one. None if the user
+    /// doesn't want a virtual screen.
+    pub fn shared_screen(&self) -> Option<&str> {
+        Some(self.shared_screen.as_str()).filter(|screen| !screen.is_empty())
     }
 
     fn is_app_hidden(&self) -> bool {
@@ -254,6 +266,7 @@ pub(crate) fn mistakes(captures: &Json) -> Vec<Vec<&str>> {
         "bar" | "popups" => false,
         "pills" | "apps" => !setting.is_object(),
         "onlyChosenApps" => !setting.is_boolean(),
+        "sharedScreen" => !setting.is_string(),
         "chosenApps" => !setting.as_array().is_some_and(|names| names.iter().all(Json::is_string)),
         _ => true,
     };
@@ -332,6 +345,15 @@ pub struct CaptureSummary {
     /// Whether captures can show the rest of the bar when a pill is hidden. Otherwise the whole bar is hidden with it.
     #[serde(default)]
     pub can_show_rest_of_bar: bool,
+    /// The name of the screen that the virtual screen for sharing shows. It is empty if there is no virtual screen.
+    #[serde(default)]
+    pub shared_screen: String,
+    /// The names of the user's screens.
+    #[serde(default)]
+    pub screens: Vec<String>,
+    /// Whether there can be a virtual screen for sharing now. It needs a new enough capture plugin.
+    #[serde(default)]
+    pub can_share_screen: bool,
     /// The pills in use, and those that the setting names.
     pub pills: Vec<ListedPart>,
     /// The apps with a window open, those that the setting names, and the password managers that are installed.
@@ -412,6 +434,26 @@ impl CaptureSummary {
         if chosen_names.is_empty() { Json::Null } else { chosen_names.into() }
     }
 
+    /// Returns the screens to choose between for the virtual screen, or None if there can't be one now. One that is on can always be
+    /// turned off, and its screen is there also when it isn't connected.
+    pub fn sharable_screens(&self) -> Option<Vec<&str>> {
+        let mut screens: Vec<_> = self.screens.iter().map(String::as_str).collect();
+        if !self.shared_screen.is_empty() && !screens.contains(&self.shared_screen.as_str()) {
+            screens.push(&self.shared_screen);
+        }
+        (self.can_share_screen || !self.shared_screen.is_empty()).then_some(screens)
+    }
+
+    /// Chooses the screen that the virtual screen shows. Returns what to write as "sharedScreen", or None if it can't be chosen now. An
+    /// empty name removes the virtual screen.
+    pub fn share_screen(&mut self, name: &str) -> Option<Json> {
+        if !name.is_empty() && !self.sharable_screens()?.contains(&name) {
+            return None;
+        }
+        self.shared_screen = name.to_owned();
+        Some(if name.is_empty() { Json::Null } else { name.into() })
+    }
+
     /// Returns the apps that can be shown when only chosen apps are: all but those that the user has hidden and the windows that
     /// ask for a password.
     pub fn choosable_apps(&self) -> impl Iterator<Item = &ListedPart> {
@@ -421,7 +463,7 @@ impl CaptureSummary {
     }
 
     /// `open_apps` are the window classes of the open windows. `app_title` returns the title of an app that is installed.
-    /// `has_plugin` is whether the compositor has the capture plugin.
+    /// `has_plugin` is whether the compositor has the capture plugin. The caller fills in the screens and whether one can be shared.
     pub fn new(
         settings: &CaptureSettings,
         has_plugin: bool,
@@ -505,6 +547,9 @@ impl CaptureSummary {
             has_only_chosen_apps: settings.has_only_chosen_apps(),
             can_have_only_chosen_apps: has_plugin,
             can_show_rest_of_bar,
+            shared_screen: settings.shared_screen.clone(),
+            screens: Vec::new(),
+            can_share_screen: false,
             pills: by_title(pills),
             apps: by_title(app_names.into_iter().map(describe_app).collect()),
         }

@@ -1,7 +1,7 @@
 # The scene: captures show only what you choose
 
 This page is about recordings and shared screens that show a list of chosen apps, and nothing else. The bar and the plugin
-[ostrobar-capture](https://github.com/ostropunk/ostrobar-capture) do it together. The third step is only a plan.
+[ostrobar-capture](https://github.com/ostropunk/ostrobar-capture) do it together.
 
 ## What the user gets
 
@@ -33,15 +33,25 @@ This already works for every program that gets its picture from Hyprland, and wi
 
 ## Step 3: a screen of its own
 
-Not begun. The same drawing goes to a virtual screen (`hyprctl output create headless`), which other programs find as an ordinary screen with a name of its own. Two things get better: the user
-sees which screen is shared, and the real one is never chosen by mistake. If something fails, that screen is empty.
+Done. The same drawing goes to a virtual screen called `ostrobar-shared`, which other programs find as an ordinary screen. The user
+sees which screen is shared, and the real one is never chosen by mistake. The setting is `sharedScreen`, with the name of the real screen to show.
 
-What Hyprland's source (0.57.2) says about it:
+**The bar creates the screen, and the plugin draws on it.** The bar has Hyprland make it (`hyprctl output create headless`) with the same size and refresh rate as the real one. The plugin's settings
+`shared_screen` and `shared_screen_shows` name the two screens. Programs that share the virtual screen get a new picture each time the real one changes. The virtual one is only drawn when
+a program waits for a picture of it.
+
+**If something fails, nothing of the real screen is seen.** If the plugin can't draw, the picture is black. If the plugin or the real screen goes away, the bar removes the virtual one, and the
+sharing ends. Without the plugin it would be an ordinary screen, and if it were the only one, Hyprland would move all windows there. For the moment until the bar has removed it, a window on it can be seen without the plugin, unless
+it is hidden.
 
 - Hyprland's own mirroring can't be used. A mirrored screen shows the finished picture, so without the plugin it would show everything. Programs can't
   choose it either, because Hyprland doesn't tell them about it.
-- An ordinary virtual screen gets a workspace, and windows and the pointer can go there. It should be placed far from the others, with a workspace of its own, and the bar must leave it alone.
-- When the real screen has been drawn, the virtual one has to be drawn too. The programs are only told about the first, so they don't draw twice as much.
+- The screen is far to the left of the others. To the right, it would push away screens that Hyprland places by itself. A real screen with the position `auto-left` ends up beside it, too far away for the pointer.
+- It has a workspace with the same name, so that it doesn't take one of the user's numbers. The rules for both are in the file that Hyprland loads with its config. Otherwise the size would
+  change for a moment, in the middle of a meeting, each time the config is read.
+- No pill hears about the screen or its workspace, because `crates/compositor` leaves them out. The bar and the prompter don't open there.
+- The mouse can't move the pointer there, but a shortcut for the next screen does. The bar then takes the user back to the real screen.
+- The screen stays when the bar stops, so that a restart doesn't end a meeting. The next bar removes it if it shouldn't be there.
 
 ## What is known not to work
 

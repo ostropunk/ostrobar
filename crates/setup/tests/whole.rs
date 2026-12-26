@@ -798,13 +798,15 @@ fn screens_are_asked_about_with_any_config() {
     home.write_file(".config/ostrobar/config.json", "{ \"language\": \"en\" }\n");
     home.write_file(".config/hypr/hyprland.lua", "-- mine\n");
     let screens_json = json!([{ "name": "TEST-9", "width": 3840, "height": 2160, "refreshRate": 60.0, "scale": 1.0,
-        "availableModes": ["3840x2160@60.00Hz"] }]);
+        "availableModes": ["3840x2160@60.00Hz"] },
+        { "name": "ostrobar-shared", "width": 3840, "height": 2160, "refreshRate": 60.0, "scale": 1.0 }]);
     home.add_program("hyprctl", &format!("[ \"$1\" != monitors ] || echo '{screens_json}'"));
     let run = || home.run_with_environment(&[("HYPRLAND_INSTANCE_SIGNATURE", "test")], &[], &[]);
     let output = run();
     let monitor_line =
         "hl.monitor({ output = \"TEST-9\", mode = \"3840x2160@60\", position = \"auto\", scale = 1.5 })";
-    assert!(home.read_text(".config/hypr/hyprland.lua").contains(monitor_line), "{output}");
+    let lua = home.read_text(".config/hypr/hyprland.lua");
+    assert!(lua.contains(monitor_line) && !lua.contains("ostrobar-shared"), "{output}");
     // The config has a line for the screen now, so Enter means "no".
     let output = run();
     assert!(output.contains("scale of each screen? [y/N]"), "{output}");
@@ -848,7 +850,12 @@ fn the_capture_plugin_is_built_and_loaded() {
     assert_eq!(home.read_text(".config/hypr/hyprland.lua").matches(&load_line).count(), 1, "{output}");
     assert_eq!(home.read_text(library_file), "built\n");
     let output = home.run(&[], &[]);
-    assert!(output.contains("already loaded from"), "{output}");
+    assert!(output.contains("already loaded from") && !output.contains("Building."), "{output}");
+    // This is how the user gets a newer version.
+    home.add_program("make", "echo newer >\"$3/ostrobar-capture.so\"");
+    let output = home.run(&["--capture"], &[]);
+    assert_eq!(home.read_text(library_file), "newer\n", "{output}");
+    assert_eq!(home.read_text(".config/hypr/hyprland.lua").matches(&load_line).count(), 1, "{output}");
 }
 
 #[test]

@@ -92,6 +92,7 @@ fn a_mistake_hides_the_bar_and_all_popups_and_is_pointed_out() {
         (r#"{ "noBar": true }"#, "captures.noBar"),
         (r#"{ "onlyChosenApps": "yes" }"#, "captures.onlyChosenApps"),
         (r#"{ "chosenApps": "kitty" }"#, "captures.chosenApps"),
+        (r#"{ "sharedScreen": true }"#, "captures.sharedScreen"),
         (r#"{ "chosenApps": ["kitty", 1] }"#, "captures.chosenApps"),
         (r#"{ "pilsl": { "mail": "leftOut" } }"#, "captures.pilsl"),
     ];
@@ -116,6 +117,14 @@ fn only_chosen_apps_are_shown() {
     assert!(!settings.are_popups_shown("clock", Some(true)), "the list has no popups");
     let classes = ["kitty", "keepassxc", "org.keepassxc.KeePassXC"];
     assert_eq!(settings.chosen_window_classes(), Some(classes.into()));
+}
+
+#[test]
+fn a_shared_screen_hides_nothing() {
+    let settings = capture_settings(json!({ "sharedScreen": "DP-1" }));
+    assert_eq!(settings.shared_screen(), Some("DP-1"));
+    assert!(!settings.leaves_something_out());
+    assert_eq!(capture_settings(json!({ "sharedScreen": "" })).shared_screen(), None);
 }
 
 #[test]

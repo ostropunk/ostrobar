@@ -348,7 +348,7 @@ fn hide_in_captures(layer_name: &str) -> Result<(), String> {
             "it can't be hidden in captures: {problem}. To open it anyway, set \"hiddenInCaptures\" to false"
         )
     })?;
-    compositor::on_reload_plugin_or_layer_change(move |change| {
+    compositor::on_change_outside_state(move |change| {
         if change == Change::Reloaded
             && let Err(problem) = hide()
         {
@@ -367,8 +367,10 @@ fn set_text(label: &gtk::Label, text: &str) {
 
 /// Returns the screen with this name, or the one that the user is using.
 fn find_monitor(display: &gdk::Display, screen: Option<&str>) -> Result<gdk::Monitor, String> {
-    let monitors = display.monitors().iter::<gdk::Monitor>().flatten().collect::<Vec<_>>();
     let name_of = |monitor: &gdk::Monitor| monitor.connector().map(String::from).unwrap_or_default();
+    // Nobody can see what is on the virtual screen for sharing.
+    let is_real = |monitor: &gdk::Monitor| name_of(monitor) != compositor::SHARED_SCREEN;
+    let monitors = display.monitors().iter::<gdk::Monitor>().flatten().filter(is_real).collect::<Vec<_>>();
     let names = monitors.iter().map(name_of).collect::<Vec<_>>().join(", ");
     let focused_screen = compositor::current().and_then(|compositor| compositor.focused_screen());
     let monitor = match screen {

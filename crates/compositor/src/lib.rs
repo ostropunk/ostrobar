@@ -16,7 +16,7 @@ use ostrobar_core::{keep_running, keys::Shortcut};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     io,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
@@ -153,6 +153,15 @@ pub enum Command<'a> {
     ShowOnlyApps(Option<&'a BTreeSet<&'a str>>),
     /// Sets whether captures leave out what no rule can hide, such as the list of an input method. It needs the capture plugin.
     HideWhatHasNoRule(bool),
+    /// Gives [`SHARED_SCREEN`] this mode, a workspace of its own and a place far from the other screens. It can be sent before the
+    /// screen has been created.
+    PlaceSharedScreen {
+        mode: &'a str,
+    },
+    /// Has [`SHARED_SCREEN`] show what captures show of the screen with this name. It is empty if the name is. It needs
+    /// [a new enough capture plugin](Compositor::can_share_screen).
+    ShowOnSharedScreen(&'a str),
+    FocusScreen(&'a str),
 }
 
 impl Command<'_> {
@@ -165,6 +174,8 @@ impl Command<'_> {
                 | Self::HideApps { .. }
                 | Self::ShowOnlyApps(_)
                 | Self::HideWhatHasNoRule(_)
+                | Self::PlaceSharedScreen { .. }
+                | Self::ShowOnSharedScreen(_)
         )
     }
 }
@@ -172,6 +183,10 @@ impl Command<'_> {
 /// How the name of a layer begins that its program hides in captures with [`Command::SetLayerCaptured`]. While there is one, the
 /// capture pill records through the compositor, since a recording straight from the screen would show it.
 pub const PRIVATE_LAYER_PREFIX: &str = "ostrobar-private";
+
+/// The name of the virtual screen that the user can share instead of a real one. Programs show the name when the user chooses a screen.
+/// It is in none of the lists of screens and workspaces here, except in [`Compositor::screen_modes`].
+pub const SHARED_SCREEN: &str = "ostrobar-shared";
 
 /// How captures hide a window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -231,6 +246,12 @@ pub trait Compositor: Send + Sync {
     /// Whether the compositor has the plugin that leaves windows out of captures, in a version that can also
     /// [hide what has no rule](Command::HideWhatHasNoRule).
     fn has_capture_plugin(&self) -> io::Result<bool>;
+    /// Whether the capture plugin is there and can [draw a screen on another](Command::ShowOnSharedScreen).
+    fn can_share_screen(&self) -> io::Result<bool>;
+    /// Returns the mode of each screen, by the screen's name. The mode has the size as the user sees it, also on a turned screen.
+    fn screen_modes(&self) -> io::Result<BTreeMap<String, String>>;
+    fn create_shared_screen(&self) -> io::Result<()>;
+    fn remove_shared_screen(&self) -> io::Result<()>;
     /// Returns the areas of this program's own layers with this namespace, on all screens.
     fn own_layer_areas(&self, layer: &str) -> io::Result<Vec<Area>>;
     /// Returns the areas of the windows that can be seen now, without what is outside all screens.
@@ -324,6 +345,8 @@ pub enum Change {
     CapturePlugin,
     /// A layer was opened or closed. The others may have been moved to make room.
     Layers,
+    /// The user has come to [`SHARED_SCREEN`], which they can't see.
+    SharedScreenFocused,
 }
 
 /// Returns the compositor that is running, or None if it isn't a known one.
@@ -336,7 +359,9 @@ impl State {
     /// read again.
     pub fn apply_change(&mut self, change: Change) -> bool {
         match change {
-            Change::Unknown | Change::Reloaded | Change::WindowOpened(_) => return false,
+            Change::Unknown | Change::Reloaded | Change::WindowOpened(_) | Change::SharedScreenFocused => {
+                return false;
+            }
             Change::Lens | Change::CapturePlugin | Change::Layers => {}
             Change::Title { window, title } => {
                 let Some(changed_window) = self.windows.iter_mut().find(|candidate| candidate.id == window)
@@ -428,15 +453,23 @@ impl StateWatch {
 }
 
 /// Calls `on_change` each time the compositor has read its config again, and each time the lens, the capture plugin or the
-/// layers change. The first call is made at once, as if the config had just been read. The calls are made on another thread.
-pub fn on_reload_plugin_or_layer_change(on_change: impl Fn(Change) + Send + 'static) {
+/// layers change or the user comes to [`SHARED_SCREEN`]. The first call is made at once, as if the config had just been read. The
+/// calls are made on another thread.
+pub fn on_change_outside_state(on_change: impl Fn(Change) + Send + 'static) {
     let Some(compositor) = current() else { return };
     keep_running("the compositor", move |on_started| {
         let changes = compositor.changes()?;
         on_started();
         on_change(Change::Reloaded);
         let is_wanted = |change: &Change| {
-            matches!(change, Change::Reloaded | Change::Lens | Change::CapturePlugin | Change::Layers)
+            matches!(
+                change,
+                Change::Reloaded
+                    | Change::Lens
+                    | Change::CapturePlugin
+                    | Change::Layers
+                    | Change::SharedScreenFocused
+            )
         };
         changes.filter(is_wanted).for_each(&on_change);
         Err(io::ErrorKind::UnexpectedEof.into())
