@@ -87,9 +87,16 @@ pub struct DraftEditor {
     /// The card has closed since the user wrote this, so the next time it opens, the user is asked what to do
     /// with it.
     pub asks_to_continue: bool,
+    /// The numbers of the requests for files to attach, while the user chooses them.
+    pub file_requests: Vec<u64>,
 }
 
 impl DraftEditor {
+    /// Whether nothing is lost if the mail is thrown away.
+    pub fn is_unused(&self) -> bool {
+        self.draft.is_empty() && self.file_requests.is_empty()
+    }
+
     pub fn is_sending(&self) -> bool {
         self.send_request.is_some()
     }
