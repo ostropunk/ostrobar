@@ -67,7 +67,8 @@ const MAX_WEB_PICTURES: usize = 40;
 
 /// A result from something other than the mail server.
 enum WorkResult {
-    ChosenFiles(Vec<PathBuf>),
+    /// Files to attach. They have the number of the request, which the mail that they are for also has.
+    ChosenFiles(u64, Vec<PathBuf>),
     /// A picture from the web. It has the number of the request for the mail it belongs to, its place among
     /// the mail's pictures, and its file, or `None` if it couldn't be fetched.
     WebPicture(u64, usize, Option<PathBuf>),
@@ -127,9 +128,9 @@ struct Pill {
     original_requests: HashMap<u64, OriginalPurpose>,
     /// The mails that the user has left, until they are sent or their drafts are saved.
     left_editors: Vec<DraftEditor>,
-    /// The mails that couldn't be sent or saved after the user had left them, and why. They wait until the
-    /// user is done with the mail in the card.
-    failed_editors: Vec<(DraftEditor, String)>,
+    /// The mails that wait until the user is done with the mail in the card, and a message to show with them. They
+    /// couldn't be sent or saved after the user had left them, or the user is choosing files for them.
+    waiting_editors: Vec<(DraftEditor, String)>,
     /// The replies from notifications that are being sent, by the number of the request.
     quick_replies: HashMap<u64, Draft>,
     sent_views: HashMap<(String, Part), View>,
@@ -192,7 +193,7 @@ impl Pill {
             is_list_stale: true,
             original_requests: HashMap::new(),
             left_editors: Vec::new(),
-            failed_editors: Vec::new(),
+            waiting_editors: Vec::new(),
             quick_replies: HashMap::new(),
             sent_views: HashMap::new(),
         }
@@ -312,7 +313,7 @@ impl Pill {
                     self.card.focus_id = None;
                     self.card.delete_question = None;
                     self.save_and_pause_editor();
-                    if self.card.editor.as_ref().is_some_and(|editor| editor.draft.is_empty()) {
+                    if self.card.editor.as_ref().is_some_and(DraftEditor::is_unused) {
                         self.card.editor = None;
                     }
                 }
@@ -426,12 +427,19 @@ impl Pill {
         }
         let previous_editor = self.card.editor.take();
         let (continued_editor, left_editor) = match previous_editor {
-            Some(editor) if draft.is_empty() && !editor.draft.is_empty() && !editor.is_sending() => {
+            Some(editor) if draft.is_empty() && !editor.is_unused() && !editor.is_sending() => {
                 (Some(editor), None)
             }
             editor => (None, editor),
         };
-        self.left_editors.extend(left_editor.filter(|editor| editor.is_sending() || editor.is_saving));
+        match left_editor {
+            Some(editor) if !editor.is_sending() && !editor.file_requests.is_empty() => {
+                self.waiting_editors.push((editor, String::new()));
+            }
+            editor => {
+                self.left_editors.extend(editor.filter(|editor| editor.is_sending() || editor.is_saving));
+            }
+        }
         let mut editor = continued_editor.unwrap_or_else(|| DraftEditor {
             shows_cc: !draft.cc.is_empty(),
             saved_draft: draft.clone(),
@@ -508,7 +516,7 @@ impl Pill {
         self.last_mail_request = self.next_request();
         self.card.delete_question = None;
         (self.card.is_opening, self.card.selected_uid) = (true, uid);
-        self.card.editor = self.card.editor.take().filter(|editor| !editor.draft.is_empty());
+        self.card.editor = self.card.editor.take().filter(|editor| !editor.is_unused());
         self.send_job(Job::OpenMail { request: self.last_mail_request, folder: folder.into(), uid });
     }
 
@@ -600,9 +608,13 @@ impl Pill {
                 }
             }
             "attach" => {
-                let title = self.t("attach_files");
-                self.work.start(move || WorkResult::ChosenFiles(files::choose_in_own_process(&title)));
-                bar.close_card_for_window(place)?;
+                if let Some(request) = self.start_file_request() {
+                    let title = self.t("attach_files");
+                    self.work.start(move || {
+                        WorkResult::ChosenFiles(request, files::choose_in_own_process(&title))
+                    });
+                    bar.close_card_for_window(place)?;
+                }
             }
             "send" => {
                 if !typed_text.is_empty() {
@@ -631,12 +643,43 @@ impl Pill {
             });
         if is_draft {
             self.last_mail_request = self.next_request();
-            self.card.selected_uid = uid;
+            // The answer to an earlier request for a mail is ignored from now on.
+            (self.card.is_opening, self.card.selected_uid) = (false, uid);
             self.send_job(Job::OpenDraft { request: self.last_mail_request, folder, uid });
         } else {
             self.card.focus_id = Some("head".into());
             self.open_mail(&folder, uid);
         }
+    }
+
+    /// Notes that the user is choosing files for the mail in the card. Returns the number of the request.
+    fn start_file_request(&mut self) -> Option<u64> {
+        let request = self.next_request();
+        self.card.editor.as_mut()?.file_requests.push(request);
+        Some(request)
+    }
+
+    /// Attaches the files to the mail that they were chosen for. The user may be writing another by now.
+    fn attach_chosen_files(&mut self, bar: &Bar, request: u64, files: Vec<PathBuf>) -> io::Result<()> {
+        let has_request = |editor: &DraftEditor| editor.file_requests.contains(&request);
+        let is_writing_another = self.card.editor.as_ref().is_some_and(|editor| !has_request(editor));
+        let waiting_editors = self.waiting_editors.iter_mut().map(|(editor, _)| editor);
+        let mut editors = self.card.editor.iter_mut().chain(waiting_editors);
+        let Some(editor) = editors.find(|editor| has_request(editor)) else {
+            return Ok(());
+        };
+        editor.file_requests.retain(|file_request| *file_request != request);
+        editor.draft.attached_files.extend(files);
+        // The fields are created again, so they need what the user has typed in them.
+        editor.shown_draft = editor.draft.clone();
+        // The card only closed so that the user could choose the files.
+        editor.asks_to_continue = false;
+        if is_writing_another {
+            return Ok(());
+        }
+        self.show_waiting_editor();
+        self.card.focus_id = Some("attach".into());
+        self.show_and_focus(bar)
     }
 
     /// The user has answered whether to delete the mail for good.
@@ -720,17 +763,20 @@ impl Pill {
     /// Goes back to the mails. A draft that was saved before stays as it is if this one isn't saved.
     fn leave_editor(&mut self, bar: &Bar, should_save: bool) -> io::Result<()> {
         if should_save {
-            // If it was saved when the card closed, nothing more comes from the server to tell about.
-            if self.card.editor.as_ref().is_some_and(|editor| editor.draft == editor.saved_draft) {
+            // If it is already saved, nothing more comes from the server to tell about.
+            let is_saved = |editor: &DraftEditor| !editor.is_saving && editor.draft == editor.saved_draft;
+            if self.card.editor.as_ref().is_some_and(is_saved) {
                 self.card.message = self.t("saved_in_drafts");
             }
             self.save_draft();
         }
-        let left_editor = self.card.editor.take();
-        self.left_editors
-            .extend(left_editor.filter(|editor| editor.is_sending() || should_save && editor.is_saving));
+        // If the server can't save what the user has written, the mail is shown again.
+        let is_needed = |editor: &DraftEditor| {
+            editor.is_sending() || editor.is_saving && (should_save || editor.draft == editor.saved_draft)
+        };
+        self.left_editors.extend(self.card.editor.take().filter(is_needed));
         self.focus_on_mail_or_list();
-        self.show_failed_editor();
+        self.show_waiting_editor();
         self.show_and_focus(bar)
     }
 
@@ -739,12 +785,12 @@ impl Pill {
         self.card.focus_id = Some(focus_id.into());
     }
 
-    /// Shows a mail that couldn't be sent or saved again, if there is one and the user isn't writing another.
-    fn show_failed_editor(&mut self) {
+    /// Shows one of the mails that wait, if there is one and the user isn't writing another.
+    fn show_waiting_editor(&mut self) {
         if self.card.editor.is_some() {
             return;
         }
-        let Some((editor, message)) = self.failed_editors.pop() else { return };
+        let Some((editor, message)) = self.waiting_editors.pop() else { return };
         self.card.field_version += 1;
         let field_version = self.card.field_version;
         self.card.editor = Some(DraftEditor {
@@ -754,7 +800,9 @@ impl Pill {
             ..editor
         });
         self.card.focus_id = Some(format!("body:{field_version}"));
-        self.card.message = message;
+        if !message.is_empty() {
+            self.card.message = message;
+        }
     }
 
     /// Changes the setting for what to do with a mail that isn't saved, so that the user isn't asked again.
@@ -1070,17 +1118,7 @@ impl Pill {
     fn handle_wake(&mut self, bar: &Bar) -> io::Result<()> {
         while let Some(result) = self.work.take_result() {
             match result {
-                WorkResult::ChosenFiles(files) => {
-                    if let Some(editor) = &mut self.card.editor {
-                        editor.draft.attached_files.extend(files);
-                        // The fields are created again, so they need what the user has typed in them.
-                        editor.shown_draft = editor.draft.clone();
-                        // The card only closed so that the user could choose the files.
-                        editor.asks_to_continue = false;
-                        self.card.focus_id = Some("attach".into());
-                        self.show_and_focus(bar)?;
-                    }
-                }
+                WorkResult::ChosenFiles(request, files) => self.attach_chosen_files(bar, request, files)?,
                 WorkResult::WebPicture(request, i, file) => {
                     let mail =
                         self.card.opened_mail.as_mut().filter(|_| request == self.request_of_opened_mail);
@@ -1393,8 +1431,11 @@ impl Pill {
             let error = self.problem_text(problem);
             self.texts.t("draft_not_saved", &[("error", error.as_str().into())])
         });
-        for editor in self.card.editor.iter_mut().chain(&mut self.left_editors) {
+        let mut is_wanted = false;
+        let waiting_editors = self.waiting_editors.iter_mut().map(|(editor, _)| editor);
+        for editor in self.card.editor.iter_mut().chain(&mut self.left_editors).chain(waiting_editors) {
             let Some(i) = editor.saved_ids.iter().position(|saved_id| saved_id == id) else { continue };
+            is_wanted = true;
             // Otherwise a newer draft of the same mail is on its way.
             if i + 1 == editor.saved_ids.len() {
                 editor.is_saving = false;
@@ -1409,6 +1450,8 @@ impl Pill {
         let is_done = |editor: &mut DraftEditor| !editor.is_saving && !editor.is_sending();
         let done_editors: Vec<_> = self.left_editors.extract_if(.., is_done).collect();
         match problem {
+            // The user has thrown it away meanwhile.
+            _ if !is_wanted => {}
             // The question when the card opens says enough.
             None if self.card.editor.as_ref().map_or(self.is_open(), |editor| !editor.asks_to_continue) => {
                 self.card.message = self.t("saved_in_drafts")
@@ -1416,9 +1459,9 @@ impl Pill {
             None => {}
             Some(problem) => {
                 // The user has left them, but they aren't lost: they are there again.
-                self.failed_editors.extend(done_editors.into_iter().map(|editor| (editor, problem.clone())));
+                self.waiting_editors.extend(done_editors.into_iter().map(|editor| (editor, problem.clone())));
                 self.card.message = problem;
-                self.show_failed_editor();
+                self.show_waiting_editor();
             }
         }
         self.refresh_drafts();
@@ -1480,15 +1523,15 @@ impl Pill {
                     self.focus_on_mail_or_list();
                 }
                 self.card.message = self.t("sent");
-                self.show_failed_editor();
+                self.show_waiting_editor();
             }
             Some(problem) => {
                 self.card.message.clone_from(&problem);
                 if is_in_card {
                     self.card.editor = Some(editor);
                 } else {
-                    self.failed_editors.push((editor, problem));
-                    self.show_failed_editor();
+                    self.waiting_editors.push((editor, problem));
+                    self.show_waiting_editor();
                 }
                 if !self.is_open() {
                     self.save_and_pause_editor();
@@ -1514,8 +1557,8 @@ impl Pill {
     /// Keeps a reply from a notification in the card, so that the user can send it there. `text` tells them why.
     fn keep_quick_reply(&mut self, draft: Draft, text: String) {
         self.show_problem_notification(&text);
-        self.failed_editors.push((DraftEditor { draft, ..DraftEditor::default() }, text));
-        self.show_failed_editor();
+        self.waiting_editors.push((DraftEditor { draft, ..DraftEditor::default() }, text));
+        self.show_waiting_editor();
         if !self.is_open() {
             self.save_and_pause_editor();
         }
@@ -1826,5 +1869,144 @@ mod tests {
         pill.handle_mail_event(&bar, MailEvent::Sent(2, Err(DraftProblem::Connection(problem()))))
             .expect("handled");
         assert_eq!(pill.card.editor.expect("it is in the card").draft.body, "Soon");
+    }
+
+    /// Returns a pill with an account whose card is open, and the jobs that it gives to its worker.
+    fn writing_pill() -> (Bar, Pill, std::sync::mpsc::Receiver<Job>) {
+        let (bar, mut pill) = test_pill();
+        in_english(&mut pill, &bar, false);
+        let (worker, jobs) = AccountWorker::stand_in();
+        pill.account_worker = Some(worker);
+        let server = account::Server {
+            host: "mail.example.org".into(),
+            port: 993,
+            user: "ada".into(),
+            starts_with_tls: true,
+        };
+        pill.account = Some(Account::made_up_account("ada@example.org", server.clone(), server));
+        pill.account_state = AccountState::Connected;
+        set_card_open(&mut pill, &bar, true);
+        (bar, pill, jobs)
+    }
+
+    fn set_card_open(pill: &mut Pill, bar: &Bar, is_open: bool) {
+        let place = Place::for_instance("mail");
+        let message = if is_open {
+            ToPill::Opened { place, part: Part::Full, rows: 40 }
+        } else {
+            ToPill::Closed { place, by_tab: false }
+        };
+        pill.handle_message(bar, message).expect("handled");
+    }
+
+    fn use_action(pill: &mut Pill, bar: &Bar, action: &str, text: &str) {
+        let value = Some(ElementValue::Text(text.into()));
+        pill.handle_action(bar, &Place::for_instance("mail"), action, value).expect("handled");
+    }
+
+    fn id_of_saved_draft(jobs: &std::sync::mpsc::Receiver<Job>) -> String {
+        let saved_id = jobs.try_iter().find_map(|job| match job {
+            Job::SaveDraft { id, .. } => Some(id),
+            _ => None,
+        });
+        saved_id.expect("the draft is being saved")
+    }
+
+    #[test]
+    fn a_draft_that_is_left_while_it_is_being_saved_comes_back_if_that_fails() {
+        let (bar, mut pill, jobs) = writing_pill();
+        use_action(&mut pill, &bar, "compose", "");
+        use_action(&mut pill, &bar, "body", "A long letter");
+        set_card_open(&mut pill, &bar, false);
+        let saved_id = id_of_saved_draft(&jobs);
+        set_card_open(&mut pill, &bar, true);
+        use_action(&mut pill, &bar, "goOn", "");
+        use_action(&mut pill, &bar, "cancel", "");
+        assert!(pill.card.editor.is_none(), "nothing has changed, so there is no question");
+        let problem = DraftProblem::Connection(ConnectionProblem::Lost("no route".into()));
+        let event = MailEvent::DraftSaved(saved_id, Err(problem));
+        pill.handle_mail_event(&bar, event).expect("handled");
+        assert_eq!(pill.card.editor.expect("it is there again").draft.body, "A long letter");
+    }
+
+    fn choose_files(pill: &mut Pill, bar: &Bar, request: u64) {
+        pill.attach_chosen_files(bar, request, vec!["map.png".into()]).expect("handled");
+    }
+
+    fn attached_file_count(pill: &Pill) -> Option<usize> {
+        pill.card.editor.as_ref().map(|editor| editor.draft.attached_files.len())
+    }
+
+    #[test]
+    fn files_can_be_chosen_before_anything_is_written() {
+        let (bar, mut pill, _jobs) = writing_pill();
+        use_action(&mut pill, &bar, "compose", "");
+        let request = pill.start_file_request().expect("there is a mail");
+        set_card_open(&mut pill, &bar, false);
+        choose_files(&mut pill, &bar, request);
+        assert_eq!(attached_file_count(&pill), Some(1));
+        set_card_open(&mut pill, &bar, false);
+        assert_eq!(attached_file_count(&pill), Some(1));
+
+        use_action(&mut pill, &bar, "drop:0", "");
+        set_card_open(&mut pill, &bar, false);
+        assert_eq!(attached_file_count(&pill), None, "an empty mail isn't kept");
+    }
+
+    #[test]
+    fn files_go_to_the_mail_that_they_were_chosen_for() {
+        let (bar, mut pill, jobs) = writing_pill();
+        use_action(&mut pill, &bar, "compose", "");
+        use_action(&mut pill, &bar, "to", "bo@example.org");
+        let request = pill.start_file_request().expect("there is a mail");
+        set_card_open(&mut pill, &bar, false);
+        let saved_id = id_of_saved_draft(&jobs);
+        set_card_open(&mut pill, &bar, true);
+        pill.start_or_continue_editor(Draft { to: "di@example.org".into(), ..Draft::default() });
+        choose_files(&mut pill, &bar, request);
+        assert_eq!(attached_file_count(&pill), Some(0), "the user is writing to Di now");
+        let event = MailEvent::DraftSaved(saved_id, Ok(()));
+        pill.handle_mail_event(&bar, event).expect("handled");
+
+        use_action(&mut pill, &bar, "cancel", "");
+        assert_eq!(attached_file_count(&pill), Some(1));
+        let editor = pill.card.editor.expect("the first mail is there again");
+        assert_eq!(editor.draft.to, "bo@example.org");
+        assert!(!editor.is_saving && !editor.asks_to_continue);
+    }
+
+    #[test]
+    fn a_draft_that_is_thrown_away_while_it_is_being_saved_isnt_called_saved() {
+        let (bar, mut pill, jobs) = writing_pill();
+        use_action(&mut pill, &bar, "compose", "");
+        use_action(&mut pill, &bar, "body", "A long letter");
+        set_card_open(&mut pill, &bar, false);
+        let saved_id = id_of_saved_draft(&jobs);
+        set_card_open(&mut pill, &bar, true);
+        use_action(&mut pill, &bar, "discard", "");
+        let message = pill.card.message.clone();
+        let event = MailEvent::DraftSaved(saved_id, Ok(()));
+        pill.handle_mail_event(&bar, event).expect("handled");
+        assert_eq!(pill.card.message, message);
+    }
+
+    #[test]
+    fn a_draft_that_is_opened_instead_of_a_mail_doesnt_leave_the_card_loading() {
+        let (bar, mut pill, _jobs) = writing_pill();
+        let drafts =
+            Folder { name: "Drafts".into(), label: "Drafts".into(), role: FolderRole::Drafts, unread: 0 };
+        pill.card.folders = vec![drafts];
+        pill.card.page = Page { folder: "Drafts".into(), ..Page::default() };
+        use_action(&mut pill, &bar, "openUnread:7", "");
+        assert!(pill.card.is_opening);
+        use_action(&mut pill, &bar, "open", "3");
+        let mail_is_late = Err(ConnectionProblem::Explained("the_message_is_gone"));
+        let request = pill.last_mail_request;
+        pill.handle_mail_event(&bar, MailEvent::MailOpened(request - 1, mail_is_late)).expect("handled");
+        let draft = Draft { to: "di@example.org".into(), ..Draft::default() };
+        let event = MailEvent::DraftOpened(request, Ok((Box::new(draft), "made-up".into())));
+        pill.handle_mail_event(&bar, event).expect("handled");
+        use_action(&mut pill, &bar, "cancel", "");
+        assert!(pill.card.editor.is_none() && !pill.card.is_opening);
     }
 }

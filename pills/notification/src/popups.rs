@@ -2,6 +2,7 @@
 //! time.
 
 use crate::notification::Notification;
+use std::collections::BTreeSet;
 
 /// The most popups that a group shows at a time.
 const MAX_SHOWN_PER_POPUP_GROUP: usize = 4;
@@ -66,16 +67,49 @@ impl PopupQueue {
         self.in_bell.retain(|popup| popup.id != id);
         let Some(index) = self.shown_popups.iter().position(|popup| popup.id == id) else { return false };
         let removed_popup = self.shown_popups.remove(index);
-        if self.shown_in_popup_group(&removed_popup.popup_group).count() < MAX_SHOWN_PER_POPUP_GROUP
-            && let Some(next_index) =
-                self.waiting.iter().position(|popup| popup.popup_group == removed_popup.popup_group)
+        self.fill_popup_group(&removed_popup.popup_group);
+        true
+    }
+
+    /// Shows as many popups as the group has space for, and lets the others wait. A critical one doesn't wait.
+    fn fill_popup_group(&mut self, popup_group: &str) {
+        while self.shown_in_popup_group(popup_group).count() > MAX_SHOWN_PER_POPUP_GROUP
+            && let Some(oldest_index) = self
+                .shown_popups
+                .iter()
+                .rposition(|popup| popup.popup_group == popup_group && !popup.is_critical)
+        {
+            self.waiting.insert(0, self.shown_popups.remove(oldest_index));
+        }
+        while self.free_places(popup_group) > 0
+            && let Some(next_index) = self.waiting.iter().position(|popup| popup.popup_group == popup_group)
         {
             self.shown_popups.insert(0, self.waiting.remove(next_index));
         }
-        if self.shown_in_popup_group(&removed_popup.popup_group).next().is_none() {
-            self.in_bell.retain(|popup| popup.popup_group != removed_popup.popup_group);
+        if self.shown_in_popup_group(popup_group).next().is_none() {
+            self.in_bell.retain(|popup| popup.popup_group != popup_group);
         }
-        true
+    }
+
+    /// Returns the notifications that wait for space.
+    pub fn waiting_ids(&self) -> Vec<i64> {
+        self.waiting.iter().map(|popup| popup.id).collect()
+    }
+
+    /// Returns all notifications here.
+    pub fn ids(&self) -> Vec<i64> {
+        let popups = self.shown_popups.iter().chain(&self.waiting).chain(&self.in_bell);
+        popups.map(|popup| popup.id).collect()
+    }
+
+    /// Moves the notifications to the groups that they have after a change of the settings.
+    pub fn move_to_popup_groups(&mut self, find_popup_group: impl Fn(i64) -> Option<String>) {
+        let mut popup_groups = BTreeSet::new();
+        for popup in self.shown_popups.iter_mut().chain(&mut self.waiting).chain(&mut self.in_bell) {
+            popup.popup_group = find_popup_group(popup.id).unwrap_or_default();
+            popup_groups.insert(popup.popup_group.clone());
+        }
+        popup_groups.iter().for_each(|popup_group| self.fill_popup_group(popup_group));
     }
 
     pub fn clear(&mut self) {
@@ -145,5 +179,52 @@ mod tests {
         );
         popup_queue.remove(2);
         assert_eq!((popup_queue.shown_ids("a").count(), popup_queue.hidden_count("a")), (0, 0));
+    }
+
+    #[test]
+    fn nothing_waits_while_there_is_space() {
+        #[derive(Debug, Clone, Copy)]
+        enum QueueEvent {
+            Add(i64),
+            Remove(i64),
+            /// The settings now have these groups. If there are two, "b" has the notifications with odd numbers.
+            HaveGroups(&'static [&'static str]),
+        }
+        let mut events: Vec<_> =
+            (1..=6).flat_map(|id| [QueueEvent::Add(id), QueueEvent::Remove(id)]).collect();
+        events.extend([QueueEvent::HaveGroups(&["a"]), QueueEvent::HaveGroups(&["a", "b"])]);
+        let group_of = |groups: &[&str], id: i64| groups[id as usize % groups.len()].to_owned();
+        ostrobar_fuzz::explore(&events, |events| {
+            let mut popup_queue = PopupQueue::default();
+            let mut groups: &[&str] = &["a"];
+            for event in events {
+                match *event {
+                    QueueEvent::Add(id) => {
+                        let urgency = if id > 4 { Urgency::Critical } else { Urgency::Normal };
+                        popup_queue.add(
+                            &Notification { id, urgency, ..Notification::default() },
+                            group_of(groups, id),
+                        );
+                    }
+                    QueueEvent::Remove(id) => _ = popup_queue.remove(id),
+                    QueueEvent::HaveGroups(new_groups) => {
+                        groups = new_groups;
+                        popup_queue.move_to_popup_groups(|id| Some(group_of(groups, id)));
+                    }
+                }
+            }
+            for group in groups {
+                let shown_count = popup_queue.shown_ids(group).count();
+                assert!(shown_count <= MAX_SHOWN_PER_POPUP_GROUP, "{events:?}");
+                let has_space = shown_count < MAX_SHOWN_PER_POPUP_GROUP;
+                assert!(!has_space || popup_queue.hidden_count(group) == 0, "{events:?}");
+            }
+            let waiting_ids = popup_queue.waiting_ids();
+            assert!(waiting_ids.iter().all(|id| *id <= 4), "a critical one never waits: {events:?}");
+            let mut ids = popup_queue.ids();
+            ids.sort_unstable();
+            assert!(ids.is_sorted_by(|id, next_id| id < next_id), "one of them is there twice: {events:?}");
+            (popup_queue.ids(), waiting_ids, groups)
+        });
     }
 }

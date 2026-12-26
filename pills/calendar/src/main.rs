@@ -57,9 +57,11 @@ enum PendingRequest {
     LeaveBy,
     /// Which pills can take something of this format.
     Receivers(&'static str),
-    /// Something was sent. The text is the receiver's name, which is shown if the receiver doesn't describe
-    /// what it did.
-    Sent(String),
+    /// Something about an event was sent. The receiver's name is shown if the receiver doesn't describe what it did.
+    Sent {
+        receiver_name: String,
+        event_key: String,
+    },
 }
 
 /// What the open event's card also shows: when to leave for the event, and the pills it can be sent to.
@@ -106,6 +108,16 @@ struct ChangeResult {
     result: Result<(), ChangeError>,
     kind: ChangeKind,
     place: Place,
+    source: ChangeSource,
+}
+
+/// What the card showed when the user saved or deleted an event. They may be doing something else when the change is
+/// done.
+#[derive(Clone)]
+struct ChangeSource {
+    form: Option<EditForm>,
+    event_key: Option<String>,
+    day: Date,
 }
 
 struct Pill {
@@ -151,6 +163,8 @@ struct Pill {
     /// The events that other pills have sent.
     received_events: ReceivedEvents,
     ongoing_change: Option<ChangeKind>,
+    /// A change failed while the card was closed. The next time it opens, it shows what the user wrote.
+    has_unseen_failure: bool,
     /// The key of a text that says how the last change went.
     message_key: Option<&'static str>,
     weather: Vec<Json>,
@@ -194,6 +208,7 @@ impl Program for Pill {
             event_work: Work::new(waker),
             received_events: ReceivedEvents::read(folder.join("received-events.json")),
             ongoing_change: None,
+            has_unseen_failure: false,
             message_key: None,
             today,
             month: today,
@@ -253,15 +268,18 @@ impl Program for Pill {
                 }
             }
             ToPill::Sent { request, id, info } => {
-                let Some(PendingRequest::Sent(receiver)) = self.pending_requests.remove(&request) else {
+                let Some(PendingRequest::Sent { receiver_name, event_key }) =
+                    self.pending_requests.remove(&request)
+                else {
                     return Ok(());
                 };
                 if id.is_none() {
-                    self.notify_not_sent(&receiver);
+                    self.notify_not_sent(&receiver_name);
                     return Ok(());
                 }
-                let name = if info.is_empty() { receiver } else { info };
-                if !self.event_extras.sent_to.contains(&name) {
+                let name = if info.is_empty() { receiver_name } else { info };
+                // The user may have opened another event meanwhile.
+                if self.event_extras.event_key == event_key && !self.event_extras.sent_to.contains(&name) {
                     self.event_extras.sent_to.push(name);
                 }
             }
@@ -378,7 +396,7 @@ impl Pill {
     /// Tells the user that a receiver didn't accept what was sent to it.
     fn notify_not_sent(&self, receiver_label: &str) {
         let title = self.texts.t("it_wasn_t_sent", &[("receiver", receiver_label.into())]);
-        notification::show("dialog-warning", false, &title, "");
+        self.notify_problem(&title, "");
     }
 
     /// Says hello to the bar. The name of what other pills can send to is in the user's language, so this is
@@ -449,11 +467,13 @@ impl Pill {
         });
     }
 
-    /// Called when a card opens and none was open before. Goes to today and asks for the weather. If the
-    /// calendars couldn't be read the last time, they are read again.
+    /// Called when a card opens and none was open before. Goes to today, unless the card has something to tell, and asks
+    /// for the weather. If the calendars couldn't be read the last time, they are read again.
     fn reset_card(&mut self, bar: &Bar) -> io::Result<()> {
-        self.go_to_day(self.today);
-        self.page = Page::Day;
+        if !std::mem::take(&mut self.has_unseen_failure) {
+            self.go_to_day(self.today);
+            self.page = Page::Day;
+        }
         if self.read_error.is_some() {
             self.last_read = None;
         }
@@ -571,7 +591,8 @@ impl Pill {
             .find(|receiver| receiver.id == receiver_id)
             .map_or_else(|| receiver_id.to_owned(), |receiver| receiver.label.clone());
         let to = receiver_id.to_owned();
-        self.send_request(bar, PendingRequest::Sent(receiver_name), |request| FromPill::Send {
+        let event_key = view::event_key(&event);
+        self.send_request(bar, PendingRequest::Sent { receiver_name, event_key }, |request| FromPill::Send {
             request,
             to,
             parcel,
@@ -797,7 +818,6 @@ impl Pill {
         let mut form = EditForm::new(Some(event.uid.clone()), event.calendar.clone(), 9 * 60);
         form.title.clone_from(&event.title);
         form.location.clone_from(&event.location);
-        form.initial_texts = (event.title.clone(), event.location.clone());
         form.all_day = event.times.is_none();
         if let Some((start, end)) = event.times {
             (form.start, form.end) = (start, end);
@@ -807,11 +827,17 @@ impl Pill {
     }
 
     fn open_form(&mut self, form: EditForm, bar: &Bar, place: Place) -> io::Result<()> {
-        self.form_count += 1;
-        self.form = Some(EditForm { form_number: self.form_count, ..form });
+        self.set_form(form);
         self.is_confirming_delete = false;
         self.message_key = None;
         self.show_and_focus(bar, place)
+    }
+
+    /// Shows a form with new fields, which begin with the texts that the form has.
+    fn set_form(&mut self, form: EditForm) {
+        self.form_count += 1;
+        let initial_texts = (form.title.clone(), form.location.clone());
+        self.form = Some(EditForm { initial_texts, form_number: self.form_count, ..form });
     }
 
     /// Opens the event and asks the user to confirm that it should be deleted.
@@ -853,7 +879,10 @@ impl Pill {
                     .calendars
                     .iter()
                     .find(|calendar| calendar.name == form.calendar && !calendar.read_only);
-                let Some(calendar) = calendar else { return Ok(()) };
+                let Some(calendar) = calendar else {
+                    self.message_key = Some("couldn_t_save_the_event");
+                    return self.send_views(bar);
+                };
                 Change::Add(calendar.folder.clone(), None)
             }
         };
@@ -865,39 +894,82 @@ impl Pill {
         self.ongoing_change = Some(kind);
         self.message_key = None;
         let calendars_folder = calendars_folder(self.settings());
+        let source = self.change_source();
         self.event_work.start(move || {
             WorkResult::Changed(ChangeResult {
                 result: change::make_change(&calendars_folder, &change, &event_data),
                 kind,
                 place,
+                source,
             })
         });
     }
 
-    /// Called when a change is done. The calendars are read again, and the keyboard focus goes back to the
-    /// month. If the change failed, the form or the event stays as it was, and the card says why.
+    fn change_source(&self) -> ChangeSource {
+        ChangeSource {
+            form: self.form.clone(),
+            event_key: self.open_event_key.clone(),
+            day: self.selected_day,
+        }
+    }
+
+    /// Called when a change is done. If the card still shows what was changed, the keyboard focus goes back to the month,
+    /// or the form or the event stays as it was and the card says why the change failed. If the user is doing something
+    /// else, they aren't disturbed. But what couldn't be saved isn't lost.
     fn handle_change_result(&mut self, bar: &Bar, change_result: ChangeResult) -> io::Result<()> {
+        let ChangeResult { result, kind, place, source } = change_result;
         self.ongoing_change = None;
-        self.is_confirming_delete = false;
-        let is_deleting = change_result.kind == ChangeKind::Deleting;
-        let has_succeeded = change_result.result.is_ok();
-        self.message_key = match change_result.result {
+        let form_number = |form: &Option<EditForm>| form.as_ref().map(|form| form.form_number);
+        let has_same_form = form_number(&self.form) == form_number(&source.form);
+        let is_open = !self.open_parts.is_empty();
+        let is_shown = is_open && has_same_form && self.open_event_key == source.event_key;
+        let is_writing_another = is_open && !has_same_form && self.form.is_some();
+        let is_deleting = kind == ChangeKind::Deleting;
+        if is_shown {
+            self.is_confirming_delete = false;
+        }
+        let problem_key = match result {
             Ok(()) => {
                 self.mark_outdated();
-                self.form = None;
-                self.open_event_key = None;
-                self.focus_id = None;
-                Some(if is_deleting { "deleted" } else { "saved" })
+                if !is_writing_another {
+                    self.message_key = Some(if is_deleting { "deleted" } else { "saved" });
+                }
+                if !is_shown {
+                    return self.send_views(bar);
+                }
+                (self.form, self.open_event_key, self.focus_id) = (None, None, None);
+                return self.show_and_focus(bar, place);
             }
-            Err(ChangeError::RepeatingEvent) => Some("a_repeating_event_change_it_in"),
-            Err(ChangeError::NotChanged) if is_deleting => Some("couldn_t_delete_the_event"),
-            Err(ChangeError::NotChanged) => Some("couldn_t_save_the_event"),
+            Err(ChangeError::RepeatingEvent) => "a_repeating_event_change_it_in",
+            Err(ChangeError::NotChanged) if is_deleting => "couldn_t_delete_the_event",
+            Err(ChangeError::NotChanged) => "couldn_t_save_the_event",
         };
-        // If the keyboard focus moved now, a screen reader would stop saying why it failed.
-        if !has_succeeded && self.open_parts.contains_key(&change_result.place) {
+        if is_writing_another {
+            let title = source.form.map_or_else(|| self.t("calendar"), |form| form.title);
+            self.notify_problem(&title, &self.t(problem_key));
+            return Ok(());
+        }
+        if is_shown {
+            self.message_key = Some(problem_key);
+            // If the keyboard focus moved now, a screen reader would stop saying why it failed.
             return self.send_views(bar);
         }
-        self.show_and_focus(bar, change_result.place)
+        self.go_to_day(source.day);
+        self.open_event_key = source.event_key;
+        self.form = None;
+        if let Some(form) = source.form {
+            self.set_form(form);
+        }
+        self.message_key = Some(problem_key);
+        self.has_unseen_failure = !is_open;
+        self.show_and_focus(bar, place)
+    }
+
+    fn notify_problem(&self, title: &str, text: &str) {
+        // The tests must not show anything on the desktop that they run on.
+        if !cfg!(test) {
+            notification::show("dialog-warning", false, title, text);
+        }
     }
 
     /// Does what a shortcut stands for. `event_key` is the open event, or else the one that the keyboard focus is
@@ -1028,4 +1100,125 @@ impl Pill {
 pub fn calendars_folder(settings: &Settings) -> PathBuf {
     let setting = text_setting(settings, "folder");
     std::env::home_dir().map_or_else(|| setting.into(), |home| expand(setting, &home))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Returns a pill whose card is open.
+    fn test_pill() -> (Bar, Pill) {
+        let mut bar = Bar::stand_in();
+        let settings = json!({ "folder": "/nonexistent" });
+        let start = Start::for_test(&mut bar, "calendar", settings).expect("a start");
+        let mut pill = Pill::start(&bar, start).expect("a pill");
+        let folder = "/nonexistent/home".into();
+        pill.calendars =
+            vec![Calendar { folder, name: "Home".into(), color: "green".into(), read_only: false }];
+        set_card_open(&mut pill, &bar, true);
+        (bar, pill)
+    }
+
+    fn set_card_open(pill: &mut Pill, bar: &Bar, is_open: bool) {
+        let place = Place::for_instance("calendar");
+        let message = if is_open {
+            ToPill::Opened { place, part: Part::Full, rows: 40 }
+        } else {
+            ToPill::Closed { place, by_tab: false }
+        };
+        pill.handle_message(bar, message).expect("handled");
+    }
+
+    fn use_action(pill: &mut Pill, bar: &Bar, action: &str, text: &str) {
+        let value = Some(ElementValue::Text(text.into()));
+        pill.run_action(bar, Place::for_instance("calendar"), action, value).expect("handled");
+    }
+
+    fn write_event(pill: &mut Pill, bar: &Bar, title: &str) {
+        use_action(pill, bar, "new", "");
+        use_action(pill, bar, "title", title);
+    }
+
+    /// Does what happens when the user saves the form, without changing any calendar.
+    fn start_saving(pill: &mut Pill) -> ChangeSource {
+        pill.ongoing_change = Some(ChangeKind::Saving);
+        pill.change_source()
+    }
+
+    fn finish_saving(pill: &mut Pill, bar: &Bar, source: ChangeSource, result: Result<(), ChangeError>) {
+        let place = Place::for_instance("calendar");
+        let change_result = ChangeResult { result, kind: ChangeKind::Saving, place, source };
+        pill.handle_change_result(bar, change_result).expect("handled");
+    }
+
+    fn written_title(pill: &Pill) -> Option<&str> {
+        pill.form.as_ref().map(|form| form.title.as_str())
+    }
+
+    #[test]
+    fn a_new_event_isnt_lost_when_the_one_before_has_been_saved() {
+        for result in [Ok(()), Err(ChangeError::NotChanged)] {
+            let (bar, mut pill) = test_pill();
+            write_event(&mut pill, &bar, "Dentist");
+            let source = start_saving(&mut pill);
+            use_action(&mut pill, &bar, "cancel", "");
+            write_event(&mut pill, &bar, "Lunch");
+            finish_saving(&mut pill, &bar, source, result);
+            assert_eq!((written_title(&pill), pill.message_key), (Some("Lunch"), None));
+        }
+    }
+
+    #[test]
+    fn the_card_shows_what_couldnt_be_saved_after_it_was_closed() {
+        let (bar, mut pill) = test_pill();
+        write_event(&mut pill, &bar, "Dentist");
+        let source = start_saving(&mut pill);
+        set_card_open(&mut pill, &bar, false);
+        bar.take_sent();
+        finish_saving(&mut pill, &bar, source, Err(ChangeError::NotChanged));
+        let opens_card =
+            |bar: &Bar| bar.take_sent().iter().any(|message| matches!(message, FromPill::Open { .. }));
+        assert!(opens_card(&bar));
+        set_card_open(&mut pill, &bar, true);
+        assert_eq!(
+            (written_title(&pill), pill.message_key),
+            (Some("Dentist"), Some("couldn_t_save_the_event"))
+        );
+        assert_eq!(pill.form.as_ref().map(|form| form.initial_texts.0.as_str()), Some("Dentist"));
+
+        let source = start_saving(&mut pill);
+        set_card_open(&mut pill, &bar, false);
+        finish_saving(&mut pill, &bar, source, Ok(()));
+        assert!(!opens_card(&bar), "there is nothing to do about an event that is saved");
+        set_card_open(&mut pill, &bar, true);
+        assert_eq!(written_title(&pill), None);
+    }
+
+    #[test]
+    fn a_change_that_is_shown_ends_in_the_card() {
+        let (bar, mut pill) = test_pill();
+        write_event(&mut pill, &bar, "Dentist");
+        let source = start_saving(&mut pill);
+        finish_saving(&mut pill, &bar, source, Err(ChangeError::NotChanged));
+        assert_eq!(
+            (written_title(&pill), pill.message_key),
+            (Some("Dentist"), Some("couldn_t_save_the_event"))
+        );
+        let source = start_saving(&mut pill);
+        finish_saving(&mut pill, &bar, source, Ok(()));
+        assert_eq!((written_title(&pill), pill.message_key), (None, Some("saved")));
+    }
+
+    #[test]
+    fn an_event_isnt_marked_as_sent_because_another_was() {
+        let (bar, mut pill) = test_pill();
+        pill.event_extras.event_key = "lunch".into();
+        for (request, event_key) in [(1, "dentist"), (2, "lunch")] {
+            let sent = PendingRequest::Sent { receiver_name: "Phone".into(), event_key: event_key.into() };
+            pill.pending_requests.insert(request, sent);
+            let message = ToPill::Sent { request, id: Some("1".into()), info: String::new() };
+            pill.handle_message(&bar, message).expect("handled");
+            assert_eq!(!pill.event_extras.sent_to.is_empty(), event_key == "lunch");
+        }
+    }
 }

@@ -45,6 +45,14 @@ impl NotificationList {
         notification.live.duplicate_of =
             notification.find_duplicate(&self.notifications).map(|duplicate| duplicate.id);
         let duplicate_id = notification.live.duplicate_of;
+        if duplicate_id.is_some() {
+            // Those that had the same news as this one before it changed are removed together with the other one now.
+            let followers = self
+                .notifications
+                .iter_mut()
+                .filter(|other| other.live.duplicate_of == Some(notification.id));
+            followers.for_each(|follower| follower.live.duplicate_of = duplicate_id);
+        }
         if let Some(duplicate) = self.notifications.iter_mut().find(|other| Some(other.id) == duplicate_id)
             && !duplicate.live.other_apps.contains(&notification.app)
         {
@@ -70,6 +78,11 @@ impl NotificationList {
     pub fn stop_saving_current_notifications(&mut self) {
         self.notifications.iter_mut().for_each(|notification| notification.live.is_unsaved = true);
         self.save_and_update_card();
+    }
+
+    #[cfg(test)]
+    pub fn all_ids(&self) -> Vec<i64> {
+        self.notifications.iter().map(|notification| notification.id).collect()
     }
 
     pub fn get(&self, id: i64) -> Option<&Notification> {
@@ -103,11 +116,16 @@ impl NotificationList {
         self.save_and_update_card();
     }
 
-    /// Brings back what the bar's mode kept back, because the mode has ended. Returns the numbers of those
-    /// notifications, with the newest first.
-    pub fn release_held_notifications(&mut self) -> Vec<i64> {
+    /// Brings back what the bar's mode kept back, because the mode has ended or another has begun. `held_part`
+    /// tells what is still kept back of a notification. Returns the numbers of those that nothing is kept back
+    /// of any more, with the newest first.
+    pub fn release_held_notifications(&mut self, held_part: impl Fn(&Notification) -> HeldPart) -> Vec<i64> {
         let release_notification = |notification: &mut Notification| {
-            (std::mem::take(&mut notification.live.held_part) != HeldPart::Nothing).then_some(notification.id)
+            if notification.live.held_part == HeldPart::Nothing {
+                return None;
+            }
+            notification.live.held_part = held_part(notification);
+            (notification.live.held_part == HeldPart::Nothing).then_some(notification.id)
         };
         let held_ids = self.notifications.iter_mut().filter_map(release_notification).collect();
         self.save_and_update_card();
@@ -243,5 +261,22 @@ mod tests {
             (0, 3)
         );
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn those_with_the_same_news_are_all_removed_when_one_of_them_has_changed() {
+        let mut notification_list = NotificationList::default();
+        let new_notification = |id, title: &str| Notification {
+            id,
+            title: title.into(),
+            body: "Hi".into(),
+            time: now(),
+            ..Notification::default()
+        };
+        assert_eq!(notification_list.add(new_notification(1, "Anna")), None);
+        assert_eq!(notification_list.add(new_notification(2, "Bo")), None);
+        assert_eq!(notification_list.add(new_notification(3, "Bo")), Some(2));
+        assert_eq!(notification_list.add(new_notification(2, "Anna")), Some(1));
+        assert_eq!(notification_list.remove(1).len(), 3);
     }
 }

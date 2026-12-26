@@ -37,7 +37,14 @@ struct Cava {
     /// `cava` failed and isn't started again before this time.
     restart_at: Option<i64>,
     /// What each entry shows now.
-    shown_bars: BTreeMap<String, (BarsDirection, Vec<f32>)>,
+    shown_bars: BTreeMap<String, ShownBars>,
+}
+
+struct ShownBars {
+    /// The pill's name when they were shown. It is part of the view, not of the bars.
+    pill_name: String,
+    direction: BarsDirection,
+    heights: Vec<f32>,
 }
 
 fn main() -> ExitCode {
@@ -82,10 +89,6 @@ impl Program for Cava {
             ToPill::Surroundings { surroundings } => {
                 self.name = load_texts(&surroundings).t("audio_bars", &[]);
                 self.reduces_motion = surroundings.reduce_motion;
-                // If the bars should no longer be shown, the list is still needed to hide them.
-                if self.wants_bars() {
-                    self.shown_bars.clear();
-                }
             }
             ToPill::Visible { visible, .. } => self.is_visible = visible,
             _ => {}
@@ -164,12 +167,12 @@ impl Cava {
             }
             return Ok(());
         }
-        let Some(CavaConfig { bars, .. }) = self.config else { return Ok(()) };
+        let Some(CavaConfig { bars: bar_count, .. }) = self.config else { return Ok(()) };
         let mut heights = self.cava.as_ref().and_then(RunningCava::latest_heights).unwrap_or_default();
-        heights.resize(bars, 0.0);
+        heights.resize(bar_count, 0.0);
         for (instance, direction) in &self.directions {
-            let last_shown = self.shown_bars.get(instance);
-            if last_shown.is_some_and(|last_shown| *last_shown == (*direction, heights.clone())) {
+            let last_shown = self.shown_bars.get(instance).filter(|bars| bars.pill_name == self.name);
+            if last_shown.is_some_and(|bars| bars.direction == *direction && bars.heights == heights) {
                 continue;
             }
             let colors = ["accent", "highlight", "warning"].map(Color::theme).to_vec();
@@ -182,7 +185,9 @@ impl Cava {
             } else {
                 FromPill::Show { place, part, view: view(root, self.name.clone(), CardWidth::S) }
             })?;
-            self.shown_bars.insert(instance.clone(), (*direction, heights.clone()));
+            let shown_bars =
+                ShownBars { pill_name: self.name.clone(), direction: *direction, heights: heights.clone() };
+            self.shown_bars.insert(instance.clone(), shown_bars);
         }
         Ok(())
     }
@@ -191,6 +196,45 @@ impl Cava {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ostrobar_protocol::message::Surroundings;
+    use serde_json::json;
+    use std::{env, process::Command};
+
+    /// Set in the process where the pill runs, which has no session bus, so that the user's players aren't heard.
+    const WITHOUT_PLAYERS_VARIABLE: &str = "OSTROBAR_CAVA_WITHOUT_PLAYERS";
+
+    #[test]
+    fn bars_disappear_if_the_music_stops_when_the_language_changes() {
+        if env::var_os(WITHOUT_PLAYERS_VARIABLE).is_none() {
+            let mut command = Command::new(env::current_exe().expect("the tests"));
+            command.args(["--exact", "tests::bars_disappear_if_the_music_stops_when_the_language_changes"]);
+            command
+                .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent")
+                .env(WITHOUT_PLAYERS_VARIABLE, "1");
+            let output = command.output().expect("it runs");
+            let printed_text = String::from_utf8_lossy(&output.stdout);
+            assert!(printed_text.contains("1 passed"), "{printed_text}");
+            return;
+        }
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "bars", json!({})).expect("a start");
+        let mut cava = Cava::start(&bar, start).expect("a pill");
+        // `cava` itself isn't started, since the bars aren't visible.
+        cava.is_playing = true;
+        cava.update(&bar).expect("shown");
+        bar.take_sent();
+        let change_language = |cava: &mut Cava, language: &str| {
+            let surroundings = Surroundings { language: language.into(), ..Surroundings::default() };
+            cava.handle_message(&bar, ToPill::Surroundings { surroundings }).expect("handled");
+        };
+        change_language(&mut cava, "sv");
+        cava.update(&bar).expect("shown");
+        assert!(matches!(bar.take_sent().as_slice(), [FromPill::Show { .. }]), "with the new name");
+        change_language(&mut cava, "en");
+        cava.is_playing = false;
+        cava.update(&bar).expect("hidden");
+        assert!(matches!(bar.take_sent().as_slice(), [FromPill::Hide { .. }]));
+    }
 
     #[test]
     fn a_phones_player_is_not_heard_here() {

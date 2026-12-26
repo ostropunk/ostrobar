@@ -52,9 +52,9 @@ struct Pill {
     /// is that rings.
     ring: Option<Ring>,
     ringing_alarms: Vec<Alarm>,
-    /// What has rung, with the time it was due in seconds since 1970. A systemd timer asks about this, to
-    /// know whether it has to ring by itself.
-    rung_ids: HashSet<(String, i64)>,
+    /// What has rung, or was paused, moved or deleted, with the time it was due in seconds since 1970. A systemd
+    /// timer asks about this, to know whether it has to ring by itself.
+    finished_rings: HashSet<(String, i64)>,
     /// The channel for the answers that the user gives in the notifications.
     answer_channel: (Sender<Answer>, AnswerReceiver<Answer>),
     waker: Waker,
@@ -100,7 +100,7 @@ impl Program for Pill {
             saved_alarms,
             ring: None,
             ringing_alarms: Vec::new(),
-            rung_ids: HashSet::new(),
+            finished_rings: HashSet::new(),
             answer_channel: channel(),
             waker,
             systemd_timers: SystemdTimers::start(rang_file.clone()),
@@ -220,10 +220,15 @@ impl Program for Pill {
             file::save(&self.folder.join("alarms.json"), &self.alarms);
             self.saved_alarms = self.alarms.clone();
         }
-        let planned_rings = Some(self.planned_rings());
-        if planned_rings != self.last_planned_rings {
-            self.systemd_timers.set_rings(planned_rings.clone().unwrap_or_default());
-            self.last_planned_rings = planned_rings;
+        let planned_rings = self.planned_rings();
+        if self.last_planned_rings.as_ref() != Some(&planned_rings) {
+            self.systemd_timers.set_rings(planned_rings.clone());
+            let ring_key = |ring: &PlannedRing| (ring.ring_id.clone(), ring.due_seconds);
+            let planned_keys: Vec<_> = planned_rings.iter().map(ring_key).collect();
+            // The systemd timer of a ring that is no longer planned isn't stopped at once, so it may still ask.
+            let earlier_rings = self.last_planned_rings.replace(planned_rings).unwrap_or_default();
+            let earlier_keys = earlier_rings.iter().map(ring_key);
+            self.finished_rings.extend(earlier_keys.filter(|key| !planned_keys.contains(key)));
         }
         self.send_views(bar)
     }
@@ -443,9 +448,9 @@ impl Pill {
             // A systemd timer asks whether this pill rings.
             ("ringFromTimer", [ring_id, due_seconds]) => {
                 self.ring_due(bar)?;
-                let has_rung =
-                    self.rung_ids.contains(&((*ring_id).to_owned(), due_seconds.parse().unwrap_or(0)));
-                return Ok(if has_rung { Ok("ok".into()) } else { Err("not here".into()) });
+                let is_finished =
+                    self.finished_rings.contains(&((*ring_id).to_owned(), due_seconds.parse().unwrap_or(0)));
+                return Ok(if is_finished { Ok("ok".into()) } else { Err("not here".into()) });
             }
             ("alarm", _) => return Ok(Err("alarm [add <time> | remove <time> | stop | snooze]".into())),
             _ => {
@@ -483,14 +488,14 @@ impl Pill {
     fn ring_due(&mut self, bar: &Bar) -> io::Result<()> {
         let now = now();
         if self.timer.is_over(now) {
-            self.rung_ids.insert(("timer".into(), self.timer.ends_at().map_or(0, whole_seconds)));
+            self.finished_rings.insert(("timer".into(), self.timer.ends_at().map_or(0, whole_seconds)));
             self.timer.state = TimerState::Rang;
             self.page = Page::Timer;
             self.start_ringing(bar, &self.timer_notification_texts())?;
         }
         let late_limit_ms = self.first_number_setting("maxLateMinutes", 1..=24 * 60) * 60_000;
         for alarm in self.alarms.take_due_alarms(now) {
-            self.rung_ids.insert((ring_id(&alarm), due_seconds(&alarm)));
+            self.finished_rings.insert((ring_id(&alarm), due_seconds(&alarm)));
             if now - alarm.due_at().unwrap_or(now) >= late_limit_ms {
                 let text = format!("{} {}", self.describe_alarm(&alarm), self.t("the_computer_was_asleep"));
                 ring::notify(&self.t("missed_alarm"), &text);
@@ -697,6 +702,22 @@ mod tests {
 
     fn visible_message(visible: bool, user_away: bool) -> ToPill {
         ToPill::Visible { visible, user_away }
+    }
+
+    #[test]
+    fn a_timer_that_was_paused_isnt_rung_by_its_old_systemd_timer() {
+        let (bar, mut pill) = test_pill();
+        pill.timer.set_duration(600);
+        pill.timer.set_running(true, now());
+        let due_at = pill.timer.ends_at().map(whole_seconds).expect("it runs").to_string();
+        pill.update(&bar).expect("updated");
+        pill.timer.set_running(false, now());
+        pill.update(&bar).expect("updated");
+        let mut answer = |due_at: &str| {
+            pill.run_command(&bar, "ringFromTimer", &["timer", due_at]).expect("an answer").is_ok()
+        };
+        assert!(answer(&due_at), "the pill has taken care of it");
+        assert!(!answer("1797000000"), "this one ended while the pill wasn't running");
     }
 
     #[test]

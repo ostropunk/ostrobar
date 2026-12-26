@@ -987,6 +987,7 @@ dependencies = [
 name = "ostrobar-button"
 version = "0.2.0"
 dependencies = [
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
 ]
@@ -1021,12 +1022,14 @@ dependencies = [
  "ostrobar-bus",
  "ostrobar-pill",
  "ostrobar-protocol",
+ "serde_json",
 ]
 
 [[package]]
 name = "ostrobar-clock"
 version = "0.2.0"
 dependencies = [
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "rustix",
@@ -1154,6 +1157,7 @@ version = "0.2.0"
 dependencies = [
  "async-channel",
  "gio",
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde",

@@ -53,7 +53,8 @@ struct LoginState {
     failed_logins: u32,
     /// How many of those times the server said that the password is wrong.
     refused_logins: u32,
-    /// Whether the password is wrong for certain. It isn't sent again until the user asks for it.
+    /// Whether the last password that the server saw is wrong for certain. It isn't sent again until the user asks for
+    /// it. If `refused_logins` is 0, `password` is a newer one that the server hasn't seen.
     has_given_up: bool,
     /// What the server said last.
     problem: String,
@@ -150,7 +151,7 @@ impl Login {
         let choose_password = |state: &mut LoginState| {
             if reason == LoginReason::ByItself {
                 let is_known = state.password.as_deref() == Some(password);
-                if state.has_given_up && is_known {
+                if state.has_given_up && is_known && state.refused_logins > 0 {
                     return Err(ConnectionProblem::LoginGivenUp(state.problem.clone()));
                 }
                 if state.pause_left() > 0 {
@@ -159,6 +160,10 @@ impl Login {
             }
             if state.password.as_deref() != Some(password) {
                 (state.password, state.refused_logins) = (Some(password.to_owned()), 0);
+                if state.has_given_up {
+                    // The pause was for the old password.
+                    state.next_try_at = 0;
+                }
             }
             Ok(password.to_owned())
         };
@@ -474,5 +479,113 @@ mod tests {
         let interruptions = login.interruption_count() - 1;
         login.wait_for_next_try(interruptions);
         login.log_in(|_| Ok(())).expect("the pause is over");
+    }
+
+    #[test]
+    fn a_corrected_password_isnt_called_refused_before_the_server_has_seen_it() {
+        let login = Login::default();
+        let refused = |_: &str| Err::<(), _>(ConnectionProblem::LoginRefused("wrong password".into()));
+        let lost = |_: &str| Err::<(), _>(ConnectionProblem::Lost("no route".into()));
+        login.log_in_with("old", LoginReason::UserAsked, refused).expect_err("refused");
+        login.log_in_with("new", LoginReason::UserAsked, lost).expect_err("no route");
+        login.log_in_with("new", LoginReason::ByItself, |_| Ok(())).expect("the network is back");
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    enum ServerAnswer {
+        Accepted,
+        Refused,
+        Undecided,
+        Lost,
+    }
+
+    #[derive(Debug, Clone, Copy)]
+    enum LoginEvent {
+        /// The keyring gives a password.
+        TryWith(&'static str, LoginReason, ServerAnswer),
+        /// One of the connections is made again with the password that is known.
+        TryAgain(ServerAnswer),
+        PauseEnds,
+    }
+
+    #[test]
+    fn a_password_is_only_called_refused_when_the_server_has_refused_it() {
+        use ServerAnswer::{Accepted, Lost, Refused, Undecided};
+        let answers = [Accepted, Refused, Undecided, Lost];
+        let mut events = vec![LoginEvent::PauseEnds];
+        for answer in answers {
+            events.push(LoginEvent::TryAgain(answer));
+            for password in ["old", "new"] {
+                for reason in [LoginReason::ByItself, LoginReason::UserAsked] {
+                    events.push(LoginEvent::TryWith(password, reason, answer));
+                }
+            }
+        }
+        let run = |events: &[LoginEvent]| {
+            let login = Login::with_reconnect_delay(Duration::from_secs(3600));
+            // Whether the server has refused the password that is known now, the last time that it answered.
+            let is_refused = std::cell::Cell::new(false);
+            for event in events {
+                // The limits for how often the pill logs in have tests of their own.
+                login.lock_state().login_times.clear();
+                let (known_password, has_given_up) = {
+                    let state = login.lock_state();
+                    (state.password.clone(), state.has_given_up)
+                };
+                let connect = |reason, answer| {
+                    let (is_refused, known_password) = (&is_refused, known_password.as_deref());
+                    move |password: &str| {
+                        is_refused.set(is_refused.get() && known_password == Some(password));
+                        assert!(
+                            reason == LoginReason::UserAsked || !has_given_up || !is_refused.get(),
+                            "a refused password is sent again by itself: {events:?}"
+                        );
+                        if answer != Lost {
+                            is_refused.set(answer == Refused);
+                        }
+                        match answer {
+                            Accepted => Ok(()),
+                            Refused => Err(ConnectionProblem::LoginRefused(password.into())),
+                            Undecided => Err(ConnectionProblem::LoginUndecided("busy".into())),
+                            Lost => Err(ConnectionProblem::Lost("no route".into())),
+                        }
+                    }
+                };
+                let (password, result) = match *event {
+                    LoginEvent::PauseEnds => {
+                        login.lock_state().next_try_at = 0;
+                        continue;
+                    }
+                    LoginEvent::TryAgain(answer) => {
+                        (known_password.clone(), login.log_in(connect(LoginReason::ByItself, answer)))
+                    }
+                    LoginEvent::TryWith(password, reason, answer) => {
+                        (Some(password.into()), login.log_in_with(password, reason, connect(reason, answer)))
+                    }
+                };
+                if let Err(ConnectionProblem::LoginGivenUp(text)) = result {
+                    let password = password.expect("a password that was refused");
+                    assert!(is_refused.get(), "the server hasn't seen it: {events:?}");
+                    assert_eq!(text, password, "it is about another password: {events:?}");
+                }
+            }
+            let state = login.lock_state();
+            assert!(state.refused_logins <= state.failed_logins, "{events:?}");
+            assert!(state.password.is_some() || state.failed_logins == 0, "{events:?}");
+            assert!(state.failed_logins > 0 || state.pause_left() == 0, "{events:?}");
+            (
+                state.password.clone(),
+                // More refused logins than this change nothing.
+                state.refused_logins.min(MAX_REFUSED_LOGINS),
+                state.failed_logins > 0,
+                state.has_given_up,
+                state.pause_left() > 0,
+                state.problem.clone(),
+                is_refused.get(),
+            )
+        };
+        let states = ostrobar_fuzz::explore(&events, run);
+        // The user has corrected the password, and the server hasn't seen the new one.
+        assert!(states.keys().any(|(.., has_given_up, _, _, is_refused)| *has_given_up && !is_refused));
     }
 }

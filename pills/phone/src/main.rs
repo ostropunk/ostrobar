@@ -38,7 +38,8 @@ const SEARCH_TIME_LIMIT_MS: i64 = 4_000;
 enum WorkResult {
     PhoneState(Phone),
     Conversations(Result<Vec<Message>, String>),
-    Conversation(i64, Result<Vec<Message>, String>),
+    /// The number is the reading's own, as in [`OpenConversation::last_reading`].
+    Conversation(u64, Result<Vec<Message>, String>),
     /// Whether an SMS was sent. The draft is kept here, so that it can be restored if sending failed.
     MessageSent(Recipient, Draft, Result<(), String>),
     FilesChosen(Vec<PathBuf>),
@@ -51,11 +52,14 @@ enum WorkResult {
 }
 
 /// The conversation that is open.
+#[derive(Default)]
 struct OpenConversation {
     id: i64,
     names: String,
     messages: Vec<Message>,
     is_loading: bool,
+    /// The number of the last reading of it. An earlier one may end later, and is then ignored.
+    last_reading: u64,
 }
 
 struct Pill {
@@ -78,6 +82,7 @@ struct Pill {
     is_loading_conversations: bool,
     problem: Option<String>,
     open_conversation: Option<OpenConversation>,
+    reading_count: u64,
     /// The conversation that the user was in before going back to the list.
     left_conversation: Option<i64>,
     /// The user is writing to a new number.
@@ -95,31 +100,8 @@ fn main() -> ExitCode {
 }
 
 impl Program for Pill {
-    fn start(bar: &Bar, Start { instances, surroundings, waker, .. }: Start) -> io::Result<Self> {
-        let mut pill = Self {
-            texts: load_texts(&surroundings),
-            surroundings,
-            instances,
-            work: Work::new(waker),
-            runtime_folder: TemporaryFolder::new("phone"),
-            phone: Phone::default(),
-            is_reading_phone: false,
-            is_offered: false,
-            is_visible: false,
-            open_places: HashSet::new(),
-            next_read_at: 0,
-            search_ends_at: None,
-            conversations: Vec::new(),
-            is_loading_conversations: false,
-            problem: None,
-            open_conversation: None,
-            left_conversation: None,
-            is_new_message: false,
-            draft: Draft::default(),
-            other_drafts: HashMap::new(),
-            announcements: Vec::new(),
-            sent_views: SentViews::default(),
-        };
+    fn start(bar: &Bar, start: Start) -> io::Result<Self> {
+        let mut pill = Self::new(start);
         pill.send_hello(bar)?;
         pill.read_phone();
         Ok(pill)
@@ -218,6 +200,34 @@ impl Program for Pill {
 }
 
 impl Pill {
+    fn new(Start { instances, surroundings, waker, .. }: Start) -> Self {
+        Self {
+            texts: load_texts(&surroundings),
+            surroundings,
+            instances,
+            work: Work::new(waker),
+            runtime_folder: TemporaryFolder::new("phone"),
+            phone: Phone::default(),
+            is_reading_phone: false,
+            is_offered: false,
+            is_visible: false,
+            open_places: HashSet::new(),
+            next_read_at: 0,
+            search_ends_at: None,
+            conversations: Vec::new(),
+            is_loading_conversations: false,
+            problem: None,
+            open_conversation: None,
+            reading_count: 0,
+            left_conversation: None,
+            is_new_message: false,
+            draft: Draft::default(),
+            other_drafts: HashMap::new(),
+            announcements: Vec::new(),
+            sent_views: SentViews::default(),
+        }
+    }
+
     fn handle_action(
         &mut self,
         bar: &Bar,
@@ -263,8 +273,9 @@ impl Pill {
                     return Ok(());
                 };
                 let (id, names) = (newest_message.conversation_id, newest_message.names.join(", "));
-                self.open_conversation =
-                    Some(OpenConversation { id, names, messages: Vec::new(), is_loading: false });
+                // The card may not have been drawn again since another conversation was opened.
+                self.leave_conversation();
+                self.open_conversation = Some(OpenConversation { id, names, ..OpenConversation::default() });
                 self.open_draft(Some(id));
                 self.load_conversation();
                 return self.open_card_for_writing(bar, place);
@@ -377,9 +388,11 @@ impl Pill {
                     }
                 }
             }
-            WorkResult::Conversation(id, messages) => {
-                let Some(conversation) =
-                    self.open_conversation.as_mut().filter(|conversation| conversation.id == id)
+            WorkResult::Conversation(reading, messages) => {
+                let Some(conversation) = self
+                    .open_conversation
+                    .as_mut()
+                    .filter(|conversation| conversation.last_reading == reading)
                 else {
                     return Ok(());
                 };
@@ -439,10 +452,13 @@ impl Pill {
     }
 
     fn load_conversation(&mut self) {
-        let Some(conversation) = &mut self.open_conversation else { return };
-        conversation.is_loading = true;
-        let (phone_id, id) = (self.phone.id.clone(), conversation.id);
-        self.work.start(move || WorkResult::Conversation(id, sms::read_conversation(&phone_id, id)));
+        let Some(conversation) = self.open_conversation.as_mut().filter(|_| !self.phone.id.is_empty()) else {
+            return;
+        };
+        self.reading_count += 1;
+        (conversation.is_loading, conversation.last_reading) = (true, self.reading_count);
+        let (phone_id, id, reading) = (self.phone.id.clone(), conversation.id, self.reading_count);
+        self.work.start(move || WorkResult::Conversation(reading, sms::read_conversation(&phone_id, id)));
     }
 
     /// Returns the conversation that the user is writing in. Returns None if the message is to a new number.
@@ -473,15 +489,26 @@ impl Pill {
     }
 
     fn send_message(&mut self) {
+        let Some((recipient, draft)) = self.take_message_to_send() else { return };
+        let phone_id = self.phone.id.clone();
+        self.work.start(move || {
+            let outcome = sms::send_message(&phone_id, &recipient, &draft.text);
+            WorkResult::MessageSent(recipient, draft, outcome)
+        });
+    }
+
+    /// Returns what the user has written, if it can be sent, and to whom. The card is then ready for something else.
+    fn take_message_to_send(&mut self) -> Option<(Recipient, Draft)> {
         let recipient = match &self.open_conversation {
             Some(conversation) => Recipient::Conversation(conversation.id),
             None => Recipient::Number(self.draft.number.clone()),
         };
         let conversation_id = self.conversation_id();
-        if self.draft.text.trim().is_empty()
-            || conversation_id.is_none() && self.draft.number.trim().is_empty()
-        {
-            return;
+        // If the user presses the button twice, the message to a new number has already been sent.
+        let has_recipient =
+            conversation_id.is_some() || self.is_new_message && !self.draft.number.trim().is_empty();
+        if self.draft.text.trim().is_empty() || !has_recipient {
+            return None;
         }
         let draft = self.draft.clone();
         if conversation_id.is_some() {
@@ -490,11 +517,7 @@ impl Pill {
         } else {
             self.is_new_message = false;
         }
-        let phone_id = self.phone.id.clone();
-        self.work.start(move || {
-            let outcome = sms::send_message(&phone_id, &recipient, &draft.text);
-            WorkResult::MessageSent(recipient, draft, outcome)
-        });
+        Some((recipient, draft))
     }
 
     /// Tells the user that the message wasn't sent, and puts it back in its field. If the user has begun
@@ -549,5 +572,70 @@ impl Pill {
             self.sent_views.show(bar, &Place::for_instance(instance.clone()), views)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Returns a pill that hasn't asked for the real phone.
+    fn test_pill() -> (Bar, Pill) {
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "phone", serde_json::json!({})).expect("a start");
+        (bar, Pill::new(start))
+    }
+
+    fn test_message(conversation_id: i64, body: &str) -> Message {
+        let mut message = Message::default();
+        (message.conversation_id, message.body) = (conversation_id, body.into());
+        message
+    }
+
+    fn use_action(pill: &mut Pill, bar: &Bar, action: &str, text: &str) {
+        let value = Some(ElementValue::Text(text.into()));
+        pill.handle_action(bar, &Place::for_instance("phone"), action, value).expect("handled");
+    }
+
+    #[test]
+    fn a_message_to_a_new_number_is_sent_once() {
+        let (bar, mut pill) = test_pill();
+        use_action(&mut pill, &bar, "new", "");
+        use_action(&mut pill, &bar, "number", "+46700000000");
+        use_action(&mut pill, &bar, "text", "On my way");
+        let (_, sent_draft) = pill.take_message_to_send().expect("a message");
+        assert_eq!(sent_draft.text, "On my way");
+        assert!(pill.take_message_to_send().is_none(), "the user pressed the button twice");
+        use_action(&mut pill, &bar, "new", "");
+        assert!(pill.draft.is_empty());
+    }
+
+    #[test]
+    fn a_message_that_was_begun_is_kept_when_two_conversations_are_pressed() {
+        let (bar, mut pill) = test_pill();
+        pill.conversations = vec![test_message(1, "Hi"), test_message(2, "Hi")];
+        use_action(&mut pill, &bar, "conversation:1", "");
+        use_action(&mut pill, &bar, "text", "On my way");
+        for next_page in ["conversation:2", "new"] {
+            use_action(&mut pill, &bar, next_page, "");
+            assert!(pill.draft.is_empty());
+            use_action(&mut pill, &bar, "conversation:1", "");
+            assert_eq!(pill.draft.text, "On my way", "{next_page}");
+        }
+    }
+
+    #[test]
+    fn an_older_reading_of_a_conversation_doesnt_replace_a_newer() {
+        let (bar, mut pill) = test_pill();
+        pill.open_conversation =
+            Some(OpenConversation { id: 1, last_reading: 2, ..OpenConversation::default() });
+        let mut finish_reading = |number, body: &str| {
+            let messages = vec![test_message(1, body)];
+            pill.handle_result(&bar, WorkResult::Conversation(number, Ok(messages))).expect("handled");
+            let conversation = pill.open_conversation.as_ref().expect("a conversation");
+            conversation.messages.first().map(|message| message.body.clone())
+        };
+        assert_eq!(finish_reading(2, "The newest"), Some("The newest".into()));
+        assert_eq!(finish_reading(1, "The oldest"), Some("The newest".into()));
     }
 }

@@ -30,7 +30,7 @@ const SENT_REPORT_TIME_LIMIT: Duration = Duration::from_secs(8);
 /// KDE Connect's number for a message that the user wrote.
 const SENT_TYPE: i64 = 2;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Message {
     pub conversation_id: i64,
     id: i64,
