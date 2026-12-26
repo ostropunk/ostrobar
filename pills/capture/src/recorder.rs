@@ -6,11 +6,13 @@
 use crate::screenshot;
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::HashSet,
     env, fs,
     io::{self, BufRead, BufReader},
     os::unix::fs::DirBuilderExt,
     path::{Path, PathBuf},
     process::{Command, Output, Stdio},
+    sync::{Arc, Mutex, PoisonError},
     thread,
     time::{Duration, Instant, UNIX_EPOCH},
 };
@@ -25,6 +27,8 @@ const MAX_CREATION_TIME_DIFFERENCE: Duration = Duration::from_secs(5);
 const CHECK_INTERVAL: Duration = Duration::from_millis(200);
 /// How long the screen picker's window takes to fade away once the picture has begun to arrive.
 const PICKER_FADE_TIME: Duration = Duration::from_millis(500);
+/// How often it is checked whether the user has cancelled, while the screen picker is open.
+const PICKING_CHECK_INTERVAL: Duration = Duration::from_millis(300);
 /// The recorder logs this when the picture from the picked screen begins to arrive.
 const STREAMING_LOG_TEXT: &str = "new state: \"streaming\"";
 
@@ -60,6 +64,26 @@ pub enum Source {
     Screen(String),
     /// The desktop's screen picker. Only this way are the things left out that captures should leave out.
     Portal,
+}
+
+/// The recorders that the user has stopped before they had started. The threads that start them look here too, so
+/// that nothing is started after the user has said no.
+#[derive(Debug, Clone, Default)]
+pub struct StopRequests(Arc<Mutex<HashSet<RecorderKind>>>);
+
+impl StopRequests {
+    pub fn set(&self, kind: RecorderKind, is_stopped: bool) {
+        let mut kinds = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if is_stopped {
+            kinds.insert(kind);
+        } else {
+            kinds.remove(&kind);
+        }
+    }
+
+    pub fn contains(&self, kind: RecorderKind) -> bool {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).contains(&kind)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -169,8 +193,8 @@ impl RecorderKind {
     }
 
     /// Waits until the user has used the screen picker and the picture arrives. Returns false if the user
-    /// cancelled.
-    fn wait_for_picture(self, run_id: &str) -> bool {
+    /// cancelled, or stopped the recorder in the meantime.
+    fn wait_for_picture(self, run_id: &str, stop_requests: &StopRequests) -> bool {
         let mut journal = Command::new("journalctl");
         journal.args(["--user", "-f", "-n", "all", "-o", "cat", &format!("_SYSTEMD_INVOCATION_ID={run_id}")]);
         let Ok(mut journal) =
@@ -190,8 +214,12 @@ impl RecorderKind {
         });
         // The user can take as long as they like. If they cancel, the recorder ends.
         let has_picture = loop {
-            if receiver.recv_timeout(Duration::from_secs(1)).is_ok() {
+            if receiver.recv_timeout(PICKING_CHECK_INTERVAL).is_ok() {
                 break true;
+            }
+            if stop_requests.contains(self) {
+                stop_picking(self);
+                break false;
             }
             if !self.is_running() {
                 break false;
@@ -249,6 +277,7 @@ pub fn prepare_recording(
     source: &Source,
     sound: Sound,
     file: PathBuf,
+    stop_requests: &StopRequests,
 ) -> Result<Option<PreparedRecording>, String> {
     let target = match source {
         Source::Area => match draw_area()? {
@@ -274,7 +303,7 @@ pub fn prepare_recording(
             args.extend(sound_arguments(sound));
             args.extend(to_strings(&["-f", "60", "-o", &folder]));
             let run_id = RecorderKind::Recording.launch(&args)?;
-            if !RecorderKind::Recording.wait_for_picture(&run_id) {
+            if !RecorderKind::Recording.wait_for_picture(&run_id, stop_requests) {
                 return Ok(None);
             }
             PickedTarget::Portal(run_id)
@@ -338,10 +367,10 @@ impl PreparedRecording {
     }
 }
 
-/// Closes the screen picker while the user is still choosing, so that nothing is recorded.
-pub fn stop_picking() {
+/// Closes the screen picker while the user is still choosing, so that nothing is captured.
+fn stop_picking(kind: RecorderKind) {
     // At this point the recorder doesn't react to any gentler signal.
-    RecorderKind::Recording.send_signal("KILL");
+    kind.send_signal("KILL");
     let result = Command::new("pkill").args(["-n", "-f", "^hyprland-share-picker"]).status();
     if let Err(e) = result {
         eprintln!("the screen picker may still be there: {e}");
@@ -402,6 +431,7 @@ pub fn start_replay(
     sound: Sound,
     folder: &Path,
     seconds: i64,
+    stop_requests: &StopRequests,
 ) -> Result<Option<RunningRecorder>, String> {
     let folder = folder.to_string_lossy();
     let arguments = ["-r", &seconds.to_string(), "-replay-storage", "ram", "-c", "mp4", "-o", &folder];
@@ -410,23 +440,33 @@ pub fn start_replay(
         source,
         sound,
         &[&arguments[..], &["-ipc", &RecorderKind::Replay.socket_path()]].concat(),
+        stop_requests,
     )
 }
 
-/// Starts a stream. `address` includes the stream key. It has to be given as an argument, where other
-/// programs can see it, because the recorder can't get it in any other way.
+/// Starts a stream, or returns None if the user stopped it or cancelled the screen picker. The address includes the
+/// stream key. It has to be given as an argument, where other programs can see it, because the recorder can't get it
+/// in any other way.
 pub fn start_stream(
     source: &Source,
     sound: Sound,
-    address: &str,
+    read_address: impl FnOnce() -> Option<String>,
     bitrate: i64,
+    stop_requests: &StopRequests,
 ) -> Result<Option<RunningRecorder>, String> {
+    let address = read_address();
+    // The user may have been asked to unlock the keyring, and may have stopped the stream meanwhile.
+    if stop_requests.contains(RecorderKind::Stream) {
+        return Ok(None);
+    }
+    let address = address.ok_or_else(String::new)?;
     let bitrate = bitrate.to_string();
     start_recorder(
         RecorderKind::Stream,
         source,
         sound,
-        &["-c", "flv", "-bm", "cbr", "-q", &bitrate, "-o", address],
+        &["-c", "flv", "-bm", "cbr", "-q", &bitrate, "-o", &address],
+        stop_requests,
     )
 }
 
@@ -435,6 +475,7 @@ fn start_recorder(
     source: &Source,
     sound: Sound,
     arguments: &[&str],
+    stop_requests: &StopRequests,
 ) -> Result<Option<RunningRecorder>, String> {
     let mut all_arguments = source_arguments(source);
     all_arguments.extend(to_strings(arguments));
@@ -442,7 +483,7 @@ fn start_recorder(
     all_arguments.extend(to_strings(&["-f", "60", "-fallback-cpu-encoding", "yes"]));
     let run_id = kind.launch(&all_arguments)?;
     let uses_portal = *source == Source::Portal;
-    if uses_portal && !kind.wait_for_picture(&run_id) {
+    if uses_portal && !kind.wait_for_picture(&run_id, stop_requests) {
         return Ok(None);
     }
     let recorder = RunningRecorder {

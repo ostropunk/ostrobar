@@ -16,7 +16,7 @@ use ostrobar_protocol::{
     message::{ElementValue, FromPill, Parcel, Place, Receiver, ToPill},
     view::Part,
 };
-use recorder::{ALL_KINDS, PreparedRecording, RecorderKind, RunningRecorder, Sound, Source};
+use recorder::{ALL_KINDS, PreparedRecording, RecorderKind, RunningRecorder, Sound, Source, StopRequests};
 use screen_share::ScreenShareWatch;
 use screenshot::ScreenshotTarget;
 use serde::{Deserialize, Serialize};
@@ -90,8 +90,7 @@ struct Countdown {
 /// What is being done with a recorder that is being started or stopped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum BusyStep {
-    /// The user picks what to record, or the countdown goes on.
-    Picking,
+    /// This is also while the user picks what to capture, and during the countdown.
     Starting,
     Stopping,
 }
@@ -108,7 +107,7 @@ struct Pill {
     /// finished.
     busy_steps: BTreeMap<RecorderKind, BusyStep>,
     /// The recorders that the user has stopped before they had started. They are stopped as soon as they can be.
-    kinds_to_stop: HashSet<RecorderKind>,
+    stop_requests: StopRequests,
     is_checking: bool,
     next_check_at: i64,
     countdown: Option<Countdown>,
@@ -231,7 +230,7 @@ impl Pill {
             screen_share: ScreenShareWatch::start(waker),
             recorders: ALL_KINDS.iter().filter_map(|kind| Some((*kind, kind.find_recorder()?))).collect(),
             busy_steps: BTreeMap::new(),
-            kinds_to_stop: HashSet::new(),
+            stop_requests: StopRequests::default(),
             is_checking: false,
             next_check_at: 0,
             countdown: None,
@@ -525,11 +524,12 @@ impl Pill {
         let file = screenshot::unused_file(&folder, &time_for_file_name(now()), "mp4");
         let (sound, delay) =
             (self.choices.sound, if self.close_card(bar)? { DISAPPEAR_TIME } else { Duration::ZERO });
-        self.busy_steps.insert(kind, BusyStep::Picking);
-        self.kinds_to_stop.remove(&kind);
+        self.busy_steps.insert(kind, BusyStep::Starting);
+        self.stop_requests.set(kind, false);
+        let stop_requests = self.stop_requests.clone();
         self.work.start(move || {
             thread::sleep(delay);
-            WorkResult::RecordingPrepared(recorder::prepare_recording(&source, sound, file))
+            WorkResult::RecordingPrepared(recorder::prepare_recording(&source, sound, file, &stop_requests))
         });
         Ok(())
     }
@@ -544,10 +544,7 @@ impl Pill {
         } else if let Some(recorder) = self.recorders.remove(&kind) {
             self.finish_recording(recorder);
         } else {
-            self.kinds_to_stop.insert(kind);
-            if self.busy_steps.get(&kind) == Some(&BusyStep::Picking) {
-                thread::spawn(recorder::stop_picking);
-            }
+            self.stop_requests.set(kind, true);
         }
         Ok(())
     }
@@ -562,7 +559,8 @@ impl Pill {
         self.set_recorder(RecorderKind::Replay, is_on, |pill| {
             let (source, sound) = (pill.screen_source_or_notify(RecorderKind::Replay)?, pill.choices.sound);
             let folder = pill.video_folder("replays_couldn_t_start")?;
-            Some(Box::new(move || recorder::start_replay(&source, sound, &folder, seconds)))
+            let stop_requests = pill.stop_requests.clone();
+            Some(Box::new(move || recorder::start_replay(&source, sound, &folder, seconds, &stop_requests)))
         });
     }
 
@@ -570,13 +568,14 @@ impl Pill {
         let bitrate = number_setting(self.settings(), "streamBitrate", 100..=100_000);
         self.set_recorder(RecorderKind::Stream, is_on, |pill| {
             let (source, sound) = (pill.screen_source_or_notify(RecorderKind::Stream)?, pill.choices.sound);
+            let stop_requests = pill.stop_requests.clone();
+            // The user has asked for the stream, so it is fine that a locked keyring asks them to unlock it.
+            let read_address = || {
+                keyring::read_secret(ADDRESS_SECRET.0, ADDRESS_SECRET.1, UNLOCK_TIME_LIMIT_SECONDS)
+                    .filter(|address| is_address(address))
+            };
             Some(Box::new(move || {
-                // The user has asked for the stream, so it is fine that a locked keyring asks them to unlock
-                // it.
-                let address =
-                    keyring::read_secret(ADDRESS_SECRET.0, ADDRESS_SECRET.1, UNLOCK_TIME_LIMIT_SECONDS);
-                let address = address.filter(|address| is_address(address)).ok_or_else(String::new)?;
-                recorder::start_stream(&source, sound, &address, bitrate)
+                recorder::start_stream(&source, sound, read_address, bitrate, &stop_requests)
             }))
         });
     }
@@ -589,11 +588,7 @@ impl Pill {
         is_on: bool,
         prepare: impl FnOnce(&Self) -> Option<RecorderStart>,
     ) {
-        if is_on {
-            self.kinds_to_stop.remove(&kind);
-        } else {
-            self.kinds_to_stop.insert(kind);
-        }
+        self.stop_requests.set(kind, !is_on);
         if self.busy_steps.contains_key(&kind) || is_on == self.recorders.contains_key(&kind) {
             return;
         }
@@ -619,7 +614,7 @@ impl Pill {
     /// Whether the recorder is on, or will be when it has started.
     fn is_on_or_starting(&self, kind: RecorderKind) -> bool {
         let is_starting = self.busy_steps.get(&kind) == Some(&BusyStep::Starting);
-        self.recorders.contains_key(&kind) || is_starting && !self.kinds_to_stop.contains(&kind)
+        self.recorders.contains_key(&kind) || is_starting && !self.stop_requests.contains(kind)
     }
 
     fn save_replay(&self) {
@@ -725,7 +720,7 @@ impl Pill {
             }
             WorkResult::ScreenshotTaken(Err(e)) => self.notify_failure("the_screenshot_failed", &e),
             WorkResult::RecordingPrepared(Ok(Some(recording)))
-                if self.kinds_to_stop.contains(&RecorderKind::Recording) =>
+                if self.stop_requests.contains(RecorderKind::Recording) =>
             {
                 self.busy_steps.remove(&RecorderKind::Recording);
                 thread::spawn(move || recording.cancel());
@@ -749,7 +744,7 @@ impl Pill {
             WorkResult::RecorderChanged(kind, result) => {
                 self.busy_steps.remove(&kind);
                 match result {
-                    Ok(Some(recorder)) if self.kinds_to_stop.contains(&kind) => {
+                    Ok(Some(recorder)) if self.stop_requests.contains(kind) => {
                         if kind == RecorderKind::Recording {
                             self.finish_recording(recorder);
                         } else {
@@ -986,6 +981,8 @@ mod tests {
             "a_recorder_that_was_left_is_stopped",
             "a_recording_can_be_stopped_while_it_starts",
             "a_stream_can_be_stopped_while_it_starts",
+            "a_stream_isnt_started_if_it_was_stopped_while_the_keyring_asked",
+            "the_screen_picker_closes_when_the_stream_is_stopped",
             "a_second_press_doesnt_spoil_the_recording",
             "a_recorder_ends_though_its_file_cant_be_moved",
             "the_form_for_the_stream_key_stays_when_the_address_has_been_checked",
@@ -1064,6 +1061,51 @@ mod tests {
         pill.run_command(&bar, "setStream", Some("off")).expect("handled");
         wait_until_ready(&mut pill, &bar);
         assert!(pill.recorders.is_empty() && !unit_file(&folder, "stream").exists());
+    }
+
+    /// Turns the stream on, with a keyring that answers after this time.
+    fn turn_stream_on(pill: &mut Pill, source: Source, keyring_time: Duration) {
+        pill.set_recorder(RecorderKind::Stream, true, |pill| {
+            let stop_requests = pill.stop_requests.clone();
+            let read_address = move || {
+                thread::sleep(keyring_time);
+                Some("rtmp://example.com/live/key".to_owned())
+            };
+            Some(Box::new(move || {
+                recorder::start_stream(&source, Sound::None, read_address, 1_000, &stop_requests)
+            }))
+        });
+    }
+
+    #[test]
+    #[ignore = "with_stand_in_programs runs it"]
+    fn a_stream_isnt_started_if_it_was_stopped_while_the_keyring_asked() {
+        let Some((folder, bar, mut pill)) = test_pill() else { return };
+        turn_stream_on(&mut pill, Source::Screen("DP-1".into()), Duration::from_millis(200));
+        pill.run_command(&bar, "setStream", Some("off")).expect("handled");
+        wait_until_ready(&mut pill, &bar);
+        assert!(pill.recorders.is_empty() && !unit_file(&folder, "stream").exists());
+        assert_eq!(sent_signals(&folder), "", "it was never started, so nothing had to be stopped");
+        // It can still be turned on.
+        turn_stream_on(&mut pill, Source::Screen("DP-1".into()), Duration::ZERO);
+        wait_until_ready(&mut pill, &bar);
+        assert!(pill.recorders.contains_key(&RecorderKind::Stream) && unit_file(&folder, "stream").exists());
+    }
+
+    #[test]
+    #[ignore = "with_stand_in_programs runs it"]
+    fn the_screen_picker_closes_when_the_stream_is_stopped() {
+        let Some((folder, bar, mut pill)) = test_pill() else { return };
+        turn_stream_on(&mut pill, Source::Portal, Duration::ZERO);
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while !unit_file(&folder, "stream").exists() {
+            assert!(std::time::Instant::now() < deadline, "the picker isn't shown");
+            thread::sleep(Duration::from_millis(20));
+        }
+        pill.run_command(&bar, "setStream", Some("off")).expect("handled");
+        wait_until_ready(&mut pill, &bar);
+        assert!(pill.recorders.is_empty() && !unit_file(&folder, "stream").exists());
+        assert_eq!(sent_signals(&folder), "KILL ostrobar-stream\n");
     }
 
     #[test]
