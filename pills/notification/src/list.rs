@@ -116,11 +116,16 @@ impl NotificationList {
         self.save_and_update_card();
     }
 
-    /// Brings back what the bar's mode kept back, because the mode has ended. Returns the numbers of those
-    /// notifications, with the newest first.
-    pub fn release_held_notifications(&mut self) -> Vec<i64> {
+    /// Brings back what the bar's mode kept back, because the mode has ended or another has begun. `held_part`
+    /// tells what is still kept back of a notification. Returns the numbers of those that nothing is kept back
+    /// of any more, with the newest first.
+    pub fn release_held_notifications(&mut self, held_part: impl Fn(&Notification) -> HeldPart) -> Vec<i64> {
         let release_notification = |notification: &mut Notification| {
-            (std::mem::take(&mut notification.live.held_part) != HeldPart::Nothing).then_some(notification.id)
+            if notification.live.held_part == HeldPart::Nothing {
+                return None;
+            }
+            notification.live.held_part = held_part(notification);
+            (notification.live.held_part == HeldPart::Nothing).then_some(notification.id)
         };
         let held_ids = self.notifications.iter_mut().filter_map(release_notification).collect();
         self.save_and_update_card();

@@ -63,6 +63,11 @@ pub fn read_popup_groups(settings: &Settings) -> Vec<PopupGroup> {
 }
 
 impl PopupGroup {
+    /// Returns a group that no notification belongs to.
+    pub fn empty(name: &str) -> Self {
+        Self { name: name.into(), ..Self::default() }
+    }
+
     fn accepts_all(&self) -> bool {
         self.app_patterns.is_none() && self.urgencies.is_none()
     }

@@ -268,13 +268,10 @@ impl Pill {
             self.wants_announcements = is_not_turned_off(settings, "announce");
             self.popup_groups = popup_groups::read_popup_groups(settings);
             // A popup's group may be gone.
-            for id in self.popup_queue.ids() {
-                if let Some(notification) = self.notification_list.get(id) {
-                    let popup_group_name =
-                        popup_groups::find_popup_group_name(&self.popup_groups, notification);
-                    self.popup_queue.set_popup_group(id, popup_group_name);
-                }
-            }
+            self.popup_queue.move_to_popup_groups(|id| {
+                let notification = self.notification_list.get(id)?;
+                Some(popup_groups::find_popup_group_name(&self.popup_groups, notification))
+            });
             self.date_time_format = DateTimeFormat::new(&self.surroundings, settings);
         }
     }
@@ -408,13 +405,9 @@ impl Pill {
     /// Shows what the last mode kept back, because it has ended or another has begun that lets it through. The newest
     /// notifications become popups.
     fn release_held_notifications(&mut self, bar: &Bar, mode_name: &str) -> io::Result<()> {
-        let mut held_ids = self.notification_list.release_held_notifications();
-        held_ids.retain(|id| {
-            let held_part = self.part_to_hold_back(*id);
-            if held_part != HeldPart::Nothing {
-                self.notification_list.set_held_part(*id, held_part);
-            }
-            held_part == HeldPart::Nothing
+        let held_ids = self.notification_list.release_held_notifications(|notification| {
+            let popup_group_name = popup_groups::find_popup_group_name(&self.popup_groups, notification);
+            self.mode_rules.held_part(notification, &popup_group_name)
         });
         if held_ids.is_empty() {
             return Ok(());
@@ -646,7 +639,11 @@ impl Pill {
         let view_builder = self.view_builder();
         let Some(first_instance) = self.instances.first() else { return Ok(()) };
         let mut shown_groups = BTreeSet::new();
-        for popup_group in &self.popup_groups {
+        let is_removed =
+            |name: &&String| self.popup_groups.iter().all(|popup_group| popup_group.name != **name);
+        let removed_groups: Vec<_> =
+            self.shown_groups.iter().filter(is_removed).map(|name| PopupGroup::empty(name)).collect();
+        for popup_group in self.popup_groups.iter().chain(&removed_groups) {
             let build_popup = |id: i64| {
                 let notification = self.notification_list.get(id)?;
                 let is_answering = reply_id_in(NotificationPlace::Popup) == Some(id);
@@ -678,19 +675,6 @@ impl Pill {
                 captured: popup_group.is_captured,
                 popups,
                 more: view_builder.more_button(self.popup_queue.hidden_count(&popup_group.name)),
-            })?;
-        }
-        let popup_groups = &self.popup_groups;
-        let is_removed = |name: &&String| popup_groups.iter().all(|popup_group| popup_group.name != **name);
-        for removed_group in self.shown_groups.iter().filter(is_removed) {
-            bar.send(&FromPill::Popups {
-                place: Place::for_instance(first_instance.clone()),
-                group: removed_group.clone(),
-                spot: None,
-                over: false,
-                captured: None,
-                popups: Vec::new(),
-                more: None,
             })?;
         }
         self.shown_groups = shown_groups;
@@ -858,12 +842,12 @@ mod tests {
             let (shown_ids, waiting_ids) = (shown_ids(&pill), pill.popup_queue.waiting_ids());
             assert!(waiting_ids.is_empty() || shown_ids.len() == 4 && !is_mode_on, "{events:?}");
             assert!(shown_ids.is_empty() || !pill.is_do_not_disturb_on, "{events:?}");
-            let listed: Vec<_> = [1, 2, 3, 11, 12, 13].into_iter().filter_map(|id| list.get(id)).collect();
+            let order = list.all_ids();
+            let listed: Vec<_> = order.iter().filter_map(|id| list.get(*id)).collect();
             for original_id in listed.iter().filter_map(|notification| notification.live.duplicate_of) {
                 let original = list.get(original_id).expect("the one with the same news");
                 assert_eq!(original.live.duplicate_of, None, "{events:?}");
             }
-            let order = list.all_ids();
             let details: Vec<_> = listed
                 .iter()
                 .map(|notification| {
