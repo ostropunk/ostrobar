@@ -212,8 +212,8 @@ struct SettingsPill {
     automation_draft: automations::Draft,
     /// The theme editor, while its page is shown.
     editor: Option<Editor>,
-    /// The request to save the edited theme, and whether the theme has a name.
-    save_request: Option<(u64, bool)>,
+    /// The edited theme that is being saved.
+    theme_save: Option<ThemeSave>,
     /// The theme was saved under a name. A screen reader says so when the page has been shown again, because
     /// it stops talking when the keyboard focus moves.
     is_theme_saved: bool,
@@ -257,6 +257,13 @@ struct ColorPick {
     color: Arc<Mutex<Option<String>>>,
 }
 
+struct ThemeSave {
+    request: u64,
+    is_named: bool,
+    /// The same theme without its name, if the user has left the editor since. It is saved if the name is refused.
+    unnamed_theme: Option<Json>,
+}
+
 struct PendingPicture {
     /// The request from the sender, which the receipt answers.
     sender_request: u64,
@@ -286,7 +293,7 @@ impl Program for SettingsPill {
             date_time_format: DateTimeFormat::new(&surroundings, &Map::new()),
             automation_draft: automations::Draft::default(),
             editor: None,
-            save_request: None,
+            theme_save: None,
             is_theme_saved: false,
             new_key_action: None,
             color_pick: None,
@@ -346,7 +353,7 @@ impl Program for SettingsPill {
                 self.handle_picture_result(bar, request, result.map(drop))?;
             }
             ToPill::Managed { request, result }
-                if self.save_request.is_some_and(|(save_request, _)| save_request == request) =>
+                if self.theme_save.as_ref().is_some_and(|save| save.request == request) =>
             {
                 self.handle_theme_saved(bar, result)?;
             }
@@ -389,6 +396,8 @@ impl Program for SettingsPill {
                     }
                     // Only that page shows it, and there it may be out of sight.
                     self.announce(bar, self.texts.t("it_wasn_t_saved", &[]))?;
+                    // Some changes are shown before the bar has answered. This shows what is saved again.
+                    self.request_state(bar)?;
                 }
             },
             ToPill::ShowSettings { pill, instance } => {
@@ -622,12 +631,20 @@ impl SettingsPill {
         let theme = editor.theme_to_save(is_named);
         // A name may be refused, and then the theme still has to be saved.
         editor.has_changes = is_named;
-        self.save_request = Some((self.send_request(bar, "saveTheme", theme)?, is_named));
+        self.send_theme(bar, theme, is_named)
+    }
+
+    fn send_theme(&mut self, bar: &Bar, theme: Json, is_named: bool) -> io::Result<()> {
+        let request = self.send_request(bar, "saveTheme", theme)?;
+        self.theme_save = Some(ThemeSave { request, is_named, unnamed_theme: None });
         Ok(())
     }
 
     fn handle_theme_saved(&mut self, bar: &Bar, result: Result<Json, String>) -> io::Result<()> {
-        let is_named = self.save_request.take().is_some_and(|(_, is_named)| is_named);
+        let Some(ThemeSave { is_named, unnamed_theme, .. }) = self.theme_save.take() else { return Ok(()) };
+        if let Some(theme) = unnamed_theme {
+            return if result.is_err() { self.send_theme(bar, theme, false) } else { Ok(()) };
+        }
         let Some(editor) = &mut self.editor else {
             result.err().iter().for_each(|problem| eprintln!("the theme isn't kept: {problem}"));
             return Ok(());
@@ -649,7 +666,11 @@ impl SettingsPill {
 
     /// Saves the edited theme, but not a colour that is still in the picker.
     fn save_and_leave_editor(&mut self, bar: &Bar) -> io::Result<()> {
-        self.save_theme(bar, false)?;
+        match (&self.editor, self.theme_save.as_mut().filter(|save| save.is_named)) {
+            // It is already being saved under a name.
+            (Some(editor), Some(save)) => save.unnamed_theme = Some(editor.theme_to_save(false)),
+            _ => self.save_theme(bar, false)?,
+        }
         if self.editor.take().is_some_and(|editor| editor.is_previewing()) {
             self.send_request(bar, "preview", Json::Null)?;
         }
@@ -1203,5 +1224,65 @@ fn find_installed_fonts() -> InstalledFonts {
         bar: list_families(":charset=ee27 f001 f0f36"),
         all: list_families(":"),
         monospace: list_families(":spacing=100"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn started_pill() -> (Bar, SettingsPill) {
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "settings", json!({})).expect("a start");
+        let pill = SettingsPill::start(&bar, start).expect("a pill");
+        bar.take_sent();
+        (bar, pill)
+    }
+
+    /// Returns the requests to the bar since the last call, with their numbers and what they have with them.
+    fn sent_requests(bar: &Bar) -> Vec<(String, u64, Json)> {
+        let to_request = |message| match message {
+            FromPill::Manage { request, command, data } => Some((command, request, data)),
+            _ => None,
+        };
+        bar.take_sent().into_iter().filter_map(to_request).collect()
+    }
+
+    #[test]
+    fn a_change_that_the_bar_refuses_is_taken_back() {
+        let (bar, mut pill) = started_pill();
+        pill.change_automation(&bar, "add", None).expect("sent");
+        assert_eq!(pill.bar_state.automation_list().len(), 1, "it is shown at once");
+        let (command, request, _) = sent_requests(&bar).remove(0);
+        assert_eq!(command, "set");
+        let refusal = ToPill::Managed { request, result: Err("the disk is full".into()) };
+        pill.handle_message(&bar, refusal).expect("handled");
+        let commands: Vec<_> = sent_requests(&bar).into_iter().map(|(command, ..)| command).collect();
+        assert_eq!(commands, ["get"], "what is really saved is asked for");
+    }
+
+    /// Returns the names of the themes that have been saved since the last call, with the numbers of the requests.
+    fn saved_themes(bar: &Bar) -> Vec<(u64, String)> {
+        let saves = sent_requests(bar).into_iter().filter(|(command, ..)| command == "saveTheme");
+        saves
+            .map(|(_, request, theme)| (request, theme["name"].as_str().unwrap_or_default().into()))
+            .collect()
+    }
+
+    #[test]
+    fn a_theme_with_a_name_is_saved_once_even_if_the_card_closes_before_the_answer() {
+        let (bar, mut pill) = started_pill();
+        pill.editor = Some(Editor::new(&pill.bar_state));
+        let (hue, name) = (ElementValue::Number(40.0), ElementValue::Text("Meadow".into()));
+        for (action, value) in [("hue", Some(&hue)), ("name", Some(&name)), ("save", None)] {
+            pill.handle_editor_action(&bar, action, value).expect("changed");
+        }
+        pill.handle_message(&bar, ToPill::Closed { place: card_place(), by_tab: false }).expect("closed");
+        let themes = saved_themes(&bar);
+        assert_eq!((themes.len(), themes[0].1.as_str()), (1, "Meadow"));
+        let refusal = ToPill::Managed { request: themes[0].0, result: Err("there is one".into()) };
+        pill.handle_message(&bar, refusal).expect("handled");
+        let themes = saved_themes(&bar);
+        assert_eq!((themes.len(), themes[0].1.as_str()), (1, "Current"), "the name was refused");
     }
 }
