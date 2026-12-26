@@ -968,6 +968,7 @@ dependencies = [
 name = "ostrobar-brightness"
 version = "0.2.0"
 dependencies = [
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde_json",
