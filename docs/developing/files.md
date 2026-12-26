@@ -238,7 +238,7 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 | `notification` | `server` (receiving them), `notification` (one of them), `list`, `popups`, `popup_groups`, `mode` (what a mode holds back), `window` (the app's window) |
 | `phone` | `kde_connect` (KDE Connect), `sms`, `share` (things from other pills), `setup` |
 | `settings` | `pages` (the pages in ⚙), and a file each for `apps`, `automations`, `dates`, `desktop`, `theme_editor` and `theme_maker`, `setup_pages` (adding pills), `keys`, `pill_settings`, `privacy`, `share`, and `elements` (pieces that they share) |
-| `sound` | `pipewire` (reading and changing the volume) |
+| `sound` | `pipewire` (reading and changing the volume), `microphone` (measuring how loud it is) |
 | `system` | `computer` (processor, memory and temperatures), `processes`, `gpu` |
 | `tray` | `host` (the icons), `menu`, `watcher` (the list where apps register) |
 | `updates` | `check` (looking for updates) |
