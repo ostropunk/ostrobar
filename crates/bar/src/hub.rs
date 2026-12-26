@@ -119,20 +119,32 @@ struct Unit {
     found_pill: InstalledPill,
     instances: Instances,
     surroundings: Surroundings,
-    state: PillState,
-    /// The number of its latest run. `program` is that run, for as long as it goes on.
-    run_number: u64,
-    program: Option<RunningProgram>,
+    state: UnitState,
     /// How many times it has crashed in a row.
     crashes: u32,
-    /// The oldest ping that it hasn't answered.
-    unanswered_ping: Option<u64>,
     /// The last lines that it wrote on stderr. They are shown on its card if it has stopped.
     error_lines: ErrorLines,
     /// Whether the pill is shown on a screen, as the pill was last told.
     is_visible: bool,
     /// Whether the user is away, as the pill was last told.
     is_user_away: bool,
+}
+
+/// What a unit's program is doing. What only a running program has is only here while it runs.
+enum UnitState {
+    Running(RunningProgram),
+    WaitingToRestart,
+    Stopped,
+    /// The number of the run. What the program sent just before it ended may not have been read yet, and it is shown.
+    Finished(u64),
+}
+
+/// Whether a program answers the bar. The numbers are those of the ping that it hasn't answered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PingState {
+    Answered,
+    Waiting(u64),
+    Silent(u64),
 }
 
 type ErrorLines = Arc<Mutex<VecDeque<String>>>;
@@ -145,6 +157,7 @@ struct RunningProgram {
     child: Child,
     started_at: Instant,
     messages: MessageQueue,
+    ping_state: PingState,
     /// Why the bar killed it, if the bar did.
     kill_reason: Option<&'static str>,
 }
@@ -266,7 +279,7 @@ impl PillRunner {
                     unit.found_pill = pill_info;
                     if unit.instances != instances {
                         unit.instances = instances;
-                        if let Some(program) = &unit.program {
+                        if let UnitState::Running(program) = &unit.state {
                             program.messages.close_cards_except(&unit.instances);
                         }
                         unit.send(ToPill::Settings { instances: unit.instances.clone() });
@@ -284,11 +297,8 @@ impl PillRunner {
                 found_pill: pill_info,
                 instances,
                 surroundings,
-                state: PillState::Running,
-                run_number: 0,
-                program: None,
+                state: UnitState::Stopped,
                 crashes: 0,
-                unanswered_ping: None,
                 error_lines: ErrorLines::default(),
                 is_visible: true,
                 is_user_away: false,
@@ -308,7 +318,7 @@ impl PillRunner {
         [pill, instance].into_iter().find_map(|name| {
             let (name, unit) = self.units.get_key_value(name)?;
             (unit.pill == pill && unit.instances.contains_key(instance))
-                .then_some((name.as_str(), unit.state))
+                .then_some((name.as_str(), unit.state.pill_state()))
         })
     }
 
@@ -369,7 +379,7 @@ impl PillRunner {
 
     /// Whether this comes from the run of the program that is going on now.
     pub fn is_current_run(&self, output: &PillOutput) -> bool {
-        self.units.get(&output.unit).is_some_and(|u| u.run_number == output.run_number)
+        self.units.get(&output.unit).is_some_and(|u| u.state.run_number() == Some(output.run_number))
     }
 
     /// Asks one pill or all of them whether they still answer. Returns the number of the ping, or None if
@@ -381,46 +391,51 @@ impl PillRunner {
         self.ping_count += 1;
         let mut sent_ping = None;
         for (name, unit) in &mut self.units {
+            let UnitState::Running(program) = &mut unit.state else { continue };
             let can_ask = unit.found_pill.protocol_form() == ProtocolForm::Full
-                && unit.state == PillState::Running
-                && unit.unanswered_ping.is_none();
+                && program.ping_state == PingState::Answered;
             if can_ask && only_unit.is_none_or(|only| only == name) {
-                unit.unanswered_ping = Some(self.ping_count);
+                program.ping_state = PingState::Waiting(self.ping_count);
                 unit.send(ToPill::Ping { request: self.ping_count });
-                sent_ping = unit.unanswered_ping;
+                sent_ping = Some(self.ping_count);
             }
         }
         sent_ping
     }
 
+    /// Returns whether the pill was silent before this answer.
     pub fn handle_answer(&mut self, unit: &str, request: u64) -> bool {
-        let Some(unit) = self.units.get_mut(unit).filter(|u| u.unanswered_ping == Some(request)) else {
+        let Some(UnitState::Running(program)) = self.units.get_mut(unit).map(|u| &mut u.state) else {
             return false;
         };
-        unit.unanswered_ping = None;
-        let old_state = std::mem::replace(&mut unit.state, PillState::Running);
-        old_state != PillState::Running
+        let was_silent = program.ping_state == PingState::Silent(request);
+        if was_silent || program.ping_state == PingState::Waiting(request) {
+            program.ping_state = PingState::Answered;
+        }
+        was_silent
     }
 
     /// Marks the pills that haven't answered this ping yet as silent, and returns them.
     pub fn mark_silent(&mut self, request: u64) -> Vec<String> {
-        let silent_units = self
-            .units
-            .iter_mut()
-            .filter(|(_, u)| u.unanswered_ping == Some(request) && u.state == PillState::Running);
-        silent_units
-            .map(|(name, unit)| {
+        let mut silent_units = Vec::new();
+        for (name, unit) in &mut self.units {
+            if let UnitState::Running(program) = &mut unit.state
+                && program.ping_state == PingState::Waiting(request)
+            {
                 log::warn!("{name}: doesn't answer");
-                unit.state = PillState::Silent;
-                name.clone()
-            })
-            .collect()
+                program.ping_state = PingState::Silent(request);
+                silent_units.push(name.clone());
+            }
+        }
+        silent_units
     }
 
     /// Kills the pills that still haven't answered this ping. This counts as a crash.
     pub fn kill_unanswering(&mut self, request: u64) {
-        for unit in self.units.values_mut().filter(|u| u.unanswered_ping == Some(request)) {
-            if let Some(program) = &mut unit.program {
+        for unit in self.units.values_mut() {
+            if let UnitState::Running(program) = &mut unit.state
+                && [PingState::Waiting(request), PingState::Silent(request)].contains(&program.ping_state)
+            {
                 program.kill_reason = Some("it didn't answer");
                 program.kill(&self.scopes);
             }
@@ -437,14 +452,17 @@ impl PillRunner {
         let (name, unit) = self
             .units
             .iter_mut()
-            .find(|(_, u)| u.program.as_ref().is_some_and(|p| p.run_number == run_number))?;
+            .find(|(_, u)| matches!(&u.state, UnitState::Running(p) if p.run_number == run_number))?;
         let ended_pill = |restart_delay| Some(EndedPill { unit: name.clone(), restart_delay });
-        unit.unanswered_ping = None;
-        let program = unit.program.take()?;
+        // What it sent just before it ended may not have been read yet. After a crash it must not be shown, since nobody can
+        // remove it.
+        let UnitState::Running(program) = std::mem::replace(&mut unit.state, UnitState::Stopped) else {
+            return None;
+        };
         self.scopes.kill(&program.scope);
         if status.success() && unit.found_pill.protocol_form() == ProtocolForm::Simple {
             log::info!("{name}: done");
-            unit.state = PillState::Finished;
+            unit.state = UnitState::Finished(run_number);
             return ended_pill(None);
         }
         let memory_limit = unit.found_pill.limits().memory_mb;
@@ -459,9 +477,9 @@ impl PillRunner {
         unit.crashes =
             if program.started_at.elapsed() > limits::STABLE_RUN_TIME { 1 } else { unit.crashes + 1 };
         let restart_delay = limits::restart_delay(unit.crashes);
-        unit.state = if restart_delay.is_some() { PillState::WaitingToRestart } else { PillState::Stopped };
-        // What it sent just before it ended may not have been read yet. It must not be shown now, since nobody can remove it.
-        unit.run_number = 0;
+        if restart_delay.is_some() {
+            unit.state = UnitState::WaitingToRestart;
+        }
         match restart_delay {
             Some(pause) => log::warn!("{name}: ended ({reason}); again in {} s", pause.as_secs()),
             None => log::warn!("{name}: ended ({reason}) {} times in a row: it stays stopped", unit.crashes),
@@ -472,8 +490,7 @@ impl PillRunner {
     /// Starts a pill again after the pause. In the meantime it may have been taken off the bar or started in
     /// another way, and then nothing happens.
     pub fn restart_after_crash(&mut self, name: &str) {
-        if self.units.get(name).is_some_and(|u| u.state == PillState::WaitingToRestart && u.program.is_none())
-        {
+        if self.units.get(name).is_some_and(|u| matches!(u.state, UnitState::WaitingToRestart)) {
             self.start(name);
         }
     }
@@ -481,7 +498,7 @@ impl PillRunner {
     /// Starts a stopped pill again because the user asks for it.
     pub fn restart(&mut self, name: &str) {
         let Some(unit) = self.units.get_mut(name) else { return };
-        if unit.program.is_none() {
+        if !matches!(unit.state, UnitState::Running(_)) {
             unit.crashes = 0;
             self.start(name);
         }
@@ -496,27 +513,24 @@ impl PillRunner {
             Ok(program) => {
                 log::info!("{name}: started");
                 let (run_number, ended) = (program.run_number, self.ended_sender.clone());
-                unit.run_number = run_number;
                 if let Ok(pid) = i32::try_from(program.child.id()) {
                     glib::child_watch_add_local(glib::Pid(pid), move |_, status| {
                         // This fails if the bar is closing, but then nobody needs to know.
                         _ = ended.try_send((run_number, ExitStatus::from_raw(status)));
                     });
                 }
-                unit.program = Some(program);
-                unit.state = PillState::Running;
-                unit.unanswered_ping = None;
+                unit.state = UnitState::Running(program);
             }
             Err(e) => {
                 // Trying again wouldn't help: the program can't be run, or there can't be any more processes.
                 log::warn!("{name}: can't be started: {e}");
-                unit.state = PillState::Stopped;
+                unit.state = UnitState::Stopped;
             }
         }
     }
 
     fn stop(&mut self, name: &str) {
-        let Some(program) = self.units.remove(name).and_then(|u| u.program) else { return };
+        let Some(UnitState::Running(program)) = self.units.remove(name).map(|u| u.state) else { return };
         log::info!("{name}: stopped");
         // A pill that doesn't read its messages may not get this one. It is killed in a moment, see
         // [`Self::kill_ending`].
@@ -540,7 +554,11 @@ impl PillRunner {
     /// Stops all pills because the bar is closing. Together they get [`STOP_TIME_LIMIT`] to end by themselves, and
     /// are then killed.
     pub fn stop_all(&mut self) {
-        let mut programs: Vec<_> = self.units.drain().filter_map(|(_, u)| u.program).collect();
+        let running_program = |unit: Unit| match unit.state {
+            UnitState::Running(program) => Some(program),
+            _ => None,
+        };
+        let mut programs: Vec<_> = self.units.drain().filter_map(|(_, u)| running_program(u)).collect();
         for program in &programs {
             program.messages.send(ToPill::Bye);
         }
@@ -563,9 +581,30 @@ const SIGKILL: i32 = 9;
 
 impl Unit {
     fn send(&self, message: ToPill) {
-        let Some(program) = &self.program else { return };
+        let UnitState::Running(program) = &self.state else { return };
         if !program.messages.send(message) {
             log::warn!("{}: doesn't read what it's told", self.pill);
+        }
+    }
+}
+
+impl UnitState {
+    fn pill_state(&self) -> PillState {
+        match self {
+            Self::Running(program) if matches!(program.ping_state, PingState::Silent(_)) => PillState::Silent,
+            Self::Running(_) => PillState::Running,
+            Self::WaitingToRestart => PillState::WaitingToRestart,
+            Self::Stopped => PillState::Stopped,
+            Self::Finished(_) => PillState::Finished,
+        }
+    }
+
+    /// The run whose messages are shown.
+    fn run_number(&self) -> Option<u64> {
+        match self {
+            Self::Running(program) => Some(program.run_number),
+            Self::Finished(run_number) => Some(*run_number),
+            Self::WaitingToRestart | Self::Stopped => None,
         }
     }
 }
@@ -649,6 +688,7 @@ impl ProgramStarter<'_> {
             child,
             started_at: Instant::now(),
             messages: MessageQueue { sender: message_sender, open_places: RefCell::default() },
+            ping_state: PingState::Answered,
             kill_reason: None,
         };
         for message in [
