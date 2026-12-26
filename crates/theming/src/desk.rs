@@ -28,6 +28,9 @@ pub struct Desk {
     /// Whether this is the user's real desktop. Otherwise, such as in a test with folders of its own, the
     /// files are written but running programs aren't told, because they would be the user's.
     pub is_live: bool,
+    /// The commands that would have been run on a real desktop.
+    #[cfg(test)]
+    pub commands: std::cell::RefCell<Vec<String>>,
 }
 
 fn describe_error(path: &Path) -> impl Fn(io::Error) -> String {
@@ -55,6 +58,8 @@ impl Desk {
             output,
             templates,
             is_live: is_live_desktop,
+            #[cfg(test)]
+            commands: std::cell::RefCell::default(),
         })
     }
 
@@ -141,6 +146,8 @@ impl Desk {
     /// Returns what a command prints, or None if it fails, doesn't exist or this isn't the user's real
     /// desktop.
     pub fn command_output(&self, command: &[&str]) -> Option<String> {
+        #[cfg(test)]
+        self.commands.borrow_mut().push(command.join(" "));
         if self.is_live { output_of(command) } else { None }
     }
 }
@@ -258,6 +265,7 @@ pub mod tests {
                 output: folder.join("state/ostrobar/theme"),
                 templates: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../theming"),
                 is_live: false,
+                commands: std::cell::RefCell::default(),
             };
             Self { desk, folder }
         }

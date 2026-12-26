@@ -7,6 +7,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, remove_file, write_if_changed},
+    result_with_problems,
     theme_request::ThemeRequest,
 };
 use ostrobar_core::theme;
@@ -87,11 +88,11 @@ pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> Change
     has_changed |= link_stable_theme(&stable_folder, &name, true)?;
     remove_old_themes(&icons, Some(&name))?;
     has_changed |= save_earlier_and_check_if_new(desk, &name)?;
-    if is_installed {
-        Ok(has_changed)
-    } else {
-        Err(format!("no cursor theme \"{chosen_theme}\": the bar's own instead"))
+    let mut problems = Vec::new();
+    if !is_installed {
+        problems.push(format!("no cursor theme \"{chosen_theme}\": the bar's own instead"));
     }
+    result_with_problems(has_changed, &problems, || reload(desk, Some(theme_request)))
 }
 
 /// Tells Hyprland, and GTK, whose apps draw the cursor themselves.
@@ -714,6 +715,16 @@ mod tests {
         assert_eq!(inherited_theme(&stable_folder).as_deref(), Some("Mine"));
         assert_eq!((update_files(&home.desk, None), update_files(&home.desk, None)), (Ok(true), Ok(false)));
         assert!(!stable_folder.exists() && icons.join("Mine").exists());
+    }
+
+    #[test]
+    fn the_bars_own_cursor_is_used_if_the_chosen_one_is_not_installed() {
+        let home = home_with_drawings("missing");
+        let mut theme_request = sample_theme_request("nord/dark", false, "#ff8000");
+        theme_request.cursor.theme = "Nowhere".into();
+        assert!(update_files(&home.desk, Some(&theme_request)).unwrap_err().contains("Nowhere"));
+        let commands = home.desk.commands.take();
+        assert!(commands.iter().any(|command| command.starts_with("hyprctl setcursor")), "{commands:?}");
     }
 
     #[test]

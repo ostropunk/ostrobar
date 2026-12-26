@@ -30,6 +30,18 @@ pub struct App {
     pub reload: fn(&Desk, Option<&ThemeRequest>),
 }
 
+/// Returns the result of an app's `update_files` when there may be problems to report, though the rest was done. The app
+/// is only told by [`apply_theme`] if there are none, so otherwise `reload` tells it here.
+fn result_with_problems(has_changed: bool, problems: &[String], reload: impl FnOnce()) -> ChangeResult {
+    if problems.is_empty() {
+        return Ok(has_changed);
+    }
+    if has_changed {
+        reload();
+    }
+    Err(problems.join("; "))
+}
+
 /// Themes every app that the request includes, and restores the others. Returns one line for each app that
 /// changed or failed. An error in one app doesn't stop the others.
 pub fn apply_theme(desk: &Desk, theme_request: &ThemeRequest) -> Vec<Result<String, String>> {
