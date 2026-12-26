@@ -10,7 +10,7 @@
         "checked": "tarkistettu {time}",
         "check_again": "Tarkista uudelleen",
         "pill_name": "Python-esimerkki",
-        "description": "Pythonilla kirjoitettu pilleri mallina: kuinka täynnä täysin levy on, ja osoitettaessa yksi kutakin elementtilajia. Näin se toimii: docs/how-to/python-pill.md.",
+        "description": "Pythonilla kirjoitettu pilleri mallina: kuinka täynnä täysin levy on, ja osoitettaessa yksi kutakin elementtilajia. Näin se toimii: docs/reference/protocol.md.",
         "setting.mounts": "Levyt",
         "setting.mounts.note": "Näytettävät levyt, kustakin jokin kansio.",
         "setting.warnAt": "Varoita",

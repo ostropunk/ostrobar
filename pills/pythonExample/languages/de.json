@@ -10,7 +10,7 @@
         "checked": "geprüft {time}",
         "check_again": "Nochmal prüfen",
         "pill_name": "Python-Beispiel",
-        "description": "Eine in Python geschriebene Pille als Vorlage: wie voll die vollste Platte ist, mit je einem Element jeder Art beim Überfahren. So geht's: docs/how-to/python-pill.md.",
+        "description": "Eine in Python geschriebene Pille als Vorlage: wie voll die vollste Platte ist, mit je einem Element jeder Art beim Überfahren. So geht's: docs/reference/protocol.md.",
         "setting.mounts": "Platten",
         "setting.mounts.note": "Die gezeigten Platten, je durch einen Ordner darauf.",
         "setting.warnAt": "Warnen bei",

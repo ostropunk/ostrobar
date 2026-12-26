@@ -10,7 +10,7 @@
         "checked": "tjekket {time}",
         "check_again": "Tjek igen",
         "pill_name": "Python-eksempel",
-        "description": "En pille skrevet i Python, som skabelon: hvor fuld den fyldteste disk er, med ét af hver slags element ved hover. Sådan virker det: docs/how-to/python-pill.md.",
+        "description": "En pille skrevet i Python, som skabelon: hvor fuld den fyldteste disk er, med ét af hver slags element ved hover. Sådan virker det: docs/reference/protocol.md.",
         "setting.mounts": "Diske",
         "setting.mounts.note": "Diskene der vises, ved en mappe på hver.",
         "setting.warnAt": "Advar ved",

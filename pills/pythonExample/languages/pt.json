@@ -10,7 +10,7 @@
         "checked": "verificado {time}",
         "check_again": "Verificar outra vez",
         "pill_name": "Exemplo em Python",
-        "description": "Uma pílula escrita em Python, como modelo: quão cheio está o disco mais cheio, com um elemento de cada tipo ao passar o rato. Como funciona: docs/how-to/python-pill.md.",
+        "description": "Uma pílula escrita em Python, como modelo: quão cheio está o disco mais cheio, com um elemento de cada tipo ao passar o rato. Como funciona: docs/reference/protocol.md.",
         "setting.mounts": "Discos",
         "setting.mounts.note": "Os discos a mostrar, por uma pasta em cada um.",
         "setting.warnAt": "Avisar aos",

@@ -10,7 +10,7 @@
         "checked": "athugað {time}",
         "check_again": "Athuga aftur",
         "pill_name": "Python-dæmi",
-        "description": "Pilla skrifuð í Python, sem sniðmát: hve fullur fyllsti diskurinn er, með eitt af hverri gerð atriða við sveimun. Hvernig það virkar: docs/how-to/python-pill.md.",
+        "description": "Pilla skrifuð í Python, sem sniðmát: hve fullur fyllsti diskurinn er, með eitt af hverri gerð atriða við sveimun. Hvernig það virkar: docs/reference/protocol.md.",
         "setting.mounts": "Diskar",
         "setting.mounts.note": "Diskarnir sem sýndir eru, með möppu á hverjum.",
         "setting.warnAt": "Vara við",

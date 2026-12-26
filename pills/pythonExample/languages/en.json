@@ -10,7 +10,7 @@
         "checked": "checked {time}",
         "check_again": "Check again",
         "pill_name": "Python example",
-        "description": "A pill written in Python, as a template: how full the fullest disk is, with one of each kind of item on hover. How it works: docs/how-to/python-pill.md.",
+        "description": "A pill written in Python, as a template: how full the fullest disk is, with one of each kind of item on hover. How it works: docs/reference/protocol.md.",
         "setting.mounts": "Disks",
         "setting.mounts.note": "The disks to show, by a folder on each.",
         "setting.warnAt": "Warn at",

@@ -1,4 +1,4 @@
-//! The weather services, with a file for each in `service/`. None of them needs an account or a key. To add
+//! The weather services, with a file for each in `provider/`. None of them needs an account or a key. To add
 //! one, write a file there and add it in `ALL` below. The user can also have providers of their own,
 //! which are programs.
 

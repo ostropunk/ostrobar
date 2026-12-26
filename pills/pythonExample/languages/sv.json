@@ -10,7 +10,7 @@
         "checked": "kollad {time}",
         "check_again": "Kolla igen",
         "pill_name": "Python-exempel",
-        "description": "Ett piller skrivet i Python, som mall: hur full den fullaste disken är, med ett av varje slags element vid hovring. Så fungerar det: docs/how-to/python-pill.md.",
+        "description": "Ett piller skrivet i Python, som mall: hur full den fullaste disken är, med ett av varje slags element vid hovring. Så fungerar det: docs/reference/protocol.md.",
         "setting.mounts": "Diskar",
         "setting.mounts.note": "Diskarna som visas, genom en mapp på var och en.",
         "setting.warnAt": "Varna vid",

@@ -10,7 +10,7 @@
         "checked": "{time} に確認",
         "check_again": "もう一度確認",
         "pill_name": "Python のサンプル",
-        "description": "Python で書いたピルのひな形：最も使用量の多いディスクの使用率。ホバーで各種の要素をひとつずつ表示。仕組み：docs/how-to/python-pill.md。",
+        "description": "Python で書いたピルのひな形：最も使用量の多いディスクの使用率。ホバーで各種の要素をひとつずつ表示。仕組み：docs/reference/protocol.md。",
         "setting.mounts": "ディスク",
         "setting.mounts.note": "表示するディスク。それぞれのディスク上のフォルダーで指定。",
         "setting.warnAt": "警告する使用率",

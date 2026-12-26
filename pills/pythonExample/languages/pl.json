@@ -10,7 +10,7 @@
         "checked": "sprawdzono {time}",
         "check_again": "Sprawdź ponownie",
         "pill_name": "Przykład w Pythonie",
-        "description": "Pigułka napisana w Pythonie jako szablon: jak pełny jest najpełniejszy dysk, z jednym elementem każdego rodzaju po najechaniu. Jak działa: docs/how-to/python-pill.md.",
+        "description": "Pigułka napisana w Pythonie jako szablon: jak pełny jest najpełniejszy dysk, z jednym elementem każdego rodzaju po najechaniu. Jak działa: docs/reference/protocol.md.",
         "setting.mounts": "Dyski",
         "setting.mounts.note": "Pokazywane dyski, wskazane folderem na każdym.",
         "setting.warnAt": "Ostrzegaj przy",

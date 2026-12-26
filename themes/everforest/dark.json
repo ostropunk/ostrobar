@@ -1,5 +1,5 @@
 // Everforest (dark, medium), with Gruvbox's colours for the workspaces and the music, https://github.com/sainnhe/everforest
-// docs/how-to/make-a-theme.md explains how themes work, and docs/reference/theme-files.md what each colour is for.
+// docs/reference/theme-files.md explains how themes work, and what each colour is for.
 {
     "name": "Everforest", "variant": "Dark", "order": 1,
     "inherits": "base",     // the icons, the font and the sizes come from themes/base.json

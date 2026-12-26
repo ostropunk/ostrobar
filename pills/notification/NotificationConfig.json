@@ -26,7 +26,7 @@
         "popupSeconds": 6,
         // Lets a screen reader say each new popup. The list can be read with a screen reader even if this is false.
         "announce": true,
-        // Groups of popups, each with its own place on the screen. "Streams" in README.md explains them.
+        // Groups of popups, each with its own place on the screen. "Show some notifications in another place" in README.md explains them.
         "popupGroups": [{ "name": "rest" }]
     },
     // The names that these settings can have inside. ⚠ points out any others, which are probably misspelled.

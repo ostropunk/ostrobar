@@ -10,7 +10,7 @@
         "checked": "verificat {time}",
         "check_again": "Verifică din nou",
         "pill_name": "Exemplu în Python",
-        "description": "O pastilă scrisă în Python, ca șablon: cât de plin e discul cel mai plin, cu câte un element de fiecare fel la trecerea mouse-ului. Cum funcționează: docs/how-to/python-pill.md.",
+        "description": "O pastilă scrisă în Python, ca șablon: cât de plin e discul cel mai plin, cu câte un element de fiecare fel la trecerea mouse-ului. Cum funcționează: docs/reference/protocol.md.",
         "setting.mounts": "Discuri",
         "setting.mounts.note": "Discurile de arătat, printr-un dosar de pe fiecare.",
         "setting.warnAt": "Avertizează la",

@@ -10,7 +10,7 @@
         "checked": "sjekket {time}",
         "check_again": "Sjekk igjen",
         "pill_name": "Python-eksempel",
-        "description": "En pille skrevet i Python, som mal: hvor full den fulleste disken er, med ett av hvert slags element ved sveving. Slik virker det: docs/how-to/python-pill.md.",
+        "description": "En pille skrevet i Python, som mal: hvor full den fulleste disken er, med ett av hvert slags element ved sveving. Slik virker det: docs/reference/protocol.md.",
         "setting.mounts": "Disker",
         "setting.mounts.note": "Diskene som vises, ved en mappe på hver.",
         "setting.warnAt": "Varsle ved",

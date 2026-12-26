@@ -10,7 +10,7 @@
         "checked": "vérifié {time}",
         "check_again": "Vérifier à nouveau",
         "pill_name": "Exemple en Python",
-        "description": "Une pilule écrite en Python, comme modèle : le remplissage du disque le plus plein, avec un élément de chaque sorte au survol. Comment ça marche : docs/how-to/python-pill.md.",
+        "description": "Une pilule écrite en Python, comme modèle : le remplissage du disque le plus plein, avec un élément de chaque sorte au survol. Comment ça marche : docs/reference/protocol.md.",
         "setting.mounts": "Disques",
         "setting.mounts.note": "Les disques à montrer, par un dossier sur chacun.",
         "setting.warnAt": "Avertir à",

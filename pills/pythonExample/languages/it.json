@@ -10,7 +10,7 @@
         "checked": "controllato {time}",
         "check_again": "Controlla di nuovo",
         "pill_name": "Esempio in Python",
-        "description": "Una pillola scritta in Python, come modello: quanto è pieno il disco più pieno, con un elemento di ogni tipo al passaggio del mouse. Come funziona: docs/how-to/python-pill.md.",
+        "description": "Una pillola scritta in Python, come modello: quanto è pieno il disco più pieno, con un elemento di ogni tipo al passaggio del mouse. Come funziona: docs/reference/protocol.md.",
         "setting.mounts": "Dischi",
         "setting.mounts.note": "I dischi da mostrare, con una cartella su ciascuno.",
         "setting.warnAt": "Avvisa al",
