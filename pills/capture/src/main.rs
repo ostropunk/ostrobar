@@ -3,6 +3,8 @@
 mod recorder;
 mod screen_share;
 mod screenshot;
+#[cfg(test)]
+mod stand_ins;
 mod view;
 
 use ostrobar_pill::{
@@ -72,9 +74,10 @@ enum WorkResult {
     RecordingStopped(Result<PathBuf, String>),
     /// Which of the recorders are still running.
     RecordersChecked(Vec<(RecorderKind, bool)>),
-    /// Whether the stream has an address, and a message to show about it. The first is None if the keyring is
-    /// locked, because then it isn't known.
-    AddressChecked(Option<bool>, Option<&'static str>),
+    /// Whether the stream has an address. It is None if the keyring is locked, because then it isn't known.
+    AddressChecked(Option<bool>),
+    /// The same after the user has changed the address, and a message to show about it.
+    AddressSaved(Option<bool>, Option<&'static str>),
 }
 
 /// The countdown before a recording.
@@ -82,6 +85,16 @@ struct Countdown {
     seconds_left: i64,
     next_at: i64,
     recording: PreparedRecording,
+}
+
+/// What is being done about the recording while it is among [`Pill::busy_kinds`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RecordingStep {
+    /// The user picks what to record.
+    Picking,
+    Starting,
+    /// The recorder writes the end of the file.
+    Stopping,
 }
 
 struct Pill {
@@ -95,6 +108,9 @@ struct Pill {
     /// The recorders that are being started or stopped. Nothing else is done with them until that has
     /// finished.
     busy_kinds: HashSet<RecorderKind>,
+    recording_step: RecordingStep,
+    /// The user has stopped the recording before it had started, so it is stopped as soon as it can be.
+    should_stop_recording: bool,
     is_checking: bool,
     next_check_at: i64,
     countdown: Option<Countdown>,
@@ -119,34 +135,8 @@ fn main() -> ExitCode {
 }
 
 impl Program for Pill {
-    fn start(
-        bar: &Bar,
-        Start { instances, surroundings, state_folder: folder, waker }: Start,
-    ) -> io::Result<Self> {
-        let mut pill = Self {
-            texts: load_texts(&surroundings),
-            instances,
-            choices: file::read(&folder.join("choices.json")),
-            work: Work::new(waker.clone()),
-            screen_share: ScreenShareWatch::start(waker),
-            recorders: ALL_KINDS.iter().filter_map(|kind| Some((*kind, kind.running_recorder()?))).collect(),
-            busy_kinds: HashSet::new(),
-            is_checking: false,
-            next_check_at: 0,
-            countdown: None,
-            last_screenshot: file::read(&folder.join("last-screenshot.json")),
-            is_visible: true,
-            folder,
-            open_places: HashSet::new(),
-            receivers: Vec::new(),
-            last_request: 0,
-            last_receiver: String::new(),
-            captures: None,
-            can_stream: false,
-            asked_service: None,
-            stream_message_key: None,
-            sent_views: SentViews::default(),
-        };
+    fn start(bar: &Bar, start: Start) -> io::Result<Self> {
+        let mut pill = Self::new(start);
         bar.send_hello_with(Hello { commands: &COMMANDS, manages_bar: true, ..Hello::default() })?;
         pill.request_captures(bar)?;
         pill.check_address();
@@ -234,6 +224,35 @@ impl Program for Pill {
 }
 
 impl Pill {
+    fn new(Start { instances, surroundings, state_folder: folder, waker }: Start) -> Self {
+        Self {
+            texts: load_texts(&surroundings),
+            instances,
+            choices: file::read(&folder.join("choices.json")),
+            work: Work::new(waker.clone()),
+            screen_share: ScreenShareWatch::start(waker),
+            recorders: ALL_KINDS.iter().filter_map(|kind| Some((*kind, kind.find_recorder()?))).collect(),
+            busy_kinds: HashSet::new(),
+            recording_step: RecordingStep::Picking,
+            should_stop_recording: false,
+            is_checking: false,
+            next_check_at: 0,
+            countdown: None,
+            last_screenshot: file::read(&folder.join("last-screenshot.json")),
+            is_visible: true,
+            folder,
+            open_places: HashSet::new(),
+            receivers: Vec::new(),
+            last_request: 0,
+            last_receiver: String::new(),
+            captures: None,
+            can_stream: false,
+            asked_service: None,
+            stream_message_key: None,
+            sent_views: SentViews::default(),
+        }
+    }
+
     /// Tells the user that a receiver didn't accept what was sent to it.
     fn notify_not_sent(&self, receiver: &str) {
         let title = self.texts.t("it_wasn_t_sent", &[("receiver", receiver.into())]);
@@ -510,6 +529,7 @@ impl Pill {
         let (sound, delay) =
             (self.choices.sound, if self.close_card(bar)? { DISAPPEAR_TIME } else { Duration::ZERO });
         self.busy_kinds.insert(kind);
+        (self.recording_step, self.should_stop_recording) = (RecordingStep::Picking, false);
         self.work.start(move || {
             thread::sleep(delay);
             WorkResult::RecordingPrepared(recorder::prepare_recording(&source, sound, file))
@@ -525,12 +545,20 @@ impl Pill {
             let spoken = self.t("count_in_cancelled");
             bar.send(&FromPill::Large { text: String::new(), spoken })?;
         } else if let Some(recorder) = self.recorders.remove(&kind) {
-            self.busy_kinds.insert(kind);
-            self.work.start(move || WorkResult::RecordingStopped(recorder::stop_recording(&recorder)));
-        } else if self.busy_kinds.contains(&kind) {
-            thread::spawn(recorder::stop_picking);
+            self.finish_recording(recorder);
+        } else if self.busy_kinds.contains(&kind) && self.recording_step != RecordingStep::Stopping {
+            self.should_stop_recording = true;
+            if self.recording_step == RecordingStep::Picking {
+                thread::spawn(recorder::stop_picking);
+            }
         }
         Ok(())
+    }
+
+    fn finish_recording(&mut self, recorder: RunningRecorder) {
+        self.busy_kinds.insert(RecorderKind::Recording);
+        self.recording_step = RecordingStep::Stopping;
+        self.work.start(move || WorkResult::RecordingStopped(recorder::stop_recording(&recorder)));
     }
 
     fn set_replay(&mut self, is_on: bool) {
@@ -608,9 +636,8 @@ impl Pill {
     // ── the stream's address ──
 
     fn check_address(&self) {
-        self.work.start(|| {
-            WorkResult::AddressChecked(keyring::has_secret(ADDRESS_SECRET.0, ADDRESS_SECRET.1), None)
-        });
+        self.work
+            .start(|| WorkResult::AddressChecked(keyring::has_secret(ADDRESS_SECRET.0, ADDRESS_SECRET.1)));
     }
 
     /// Saves the stream's address. If `key` is empty, the saved address is removed.
@@ -635,13 +662,13 @@ impl Pill {
                 )
             };
             match result {
-                Ok(()) => WorkResult::AddressChecked(
+                Ok(()) => WorkResult::AddressSaved(
                     Some(!is_removed),
                     is_removed.then_some("the_streaming_address_is_gone"),
                 ),
                 Err(_) => {
                     let has_address = keyring::has_secret(service, account);
-                    WorkResult::AddressChecked(has_address, Some("the_secret_service_didn_t_take"))
+                    WorkResult::AddressSaved(has_address, Some("the_secret_service_didn_t_take"))
                 }
             }
         });
@@ -665,7 +692,8 @@ impl Pill {
         Ok(())
     }
 
-    fn start_recording(&self, recording: PreparedRecording, delay: Duration) {
+    fn start_recording(&mut self, recording: PreparedRecording, delay: Duration) {
+        self.recording_step = RecordingStep::Starting;
         self.work.start(move || {
             thread::sleep(delay);
             WorkResult::RecorderChanged(RecorderKind::Recording, recording.start().map(Some))
@@ -684,6 +712,10 @@ impl Pill {
                 thread::spawn(move || offer_to_open(&file.to_string_lossy(), &title, &file, &buttons));
             }
             WorkResult::ScreenshotTaken(Err(e)) => self.notify_failure("the_screenshot_failed", &e),
+            WorkResult::RecordingPrepared(Ok(Some(recording))) if self.should_stop_recording => {
+                self.busy_kinds.remove(&RecorderKind::Recording);
+                thread::spawn(move || recording.cancel());
+            }
             WorkResult::RecordingPrepared(Ok(Some(recording))) => {
                 let seconds = number_setting(self.settings(), "countdownSeconds", 0..=60);
                 if seconds == 0 {
@@ -703,6 +735,9 @@ impl Pill {
             WorkResult::RecorderChanged(kind, result) => {
                 self.busy_kinds.remove(&kind);
                 match result {
+                    Ok(Some(recorder)) if kind == RecorderKind::Recording && self.should_stop_recording => {
+                        self.finish_recording(recorder);
+                    }
                     Ok(Some(recorder)) => {
                         self.recorders.insert(kind, recorder);
                         self.next_check_at = now() + CHECK_INTERVAL_MS / 2;
@@ -732,17 +767,20 @@ impl Pill {
                     let Some(recorder) = self.recorders.remove(&kind) else { continue };
                     if kind == RecorderKind::Recording {
                         // The recording ended by itself, but the file may still be complete.
-                        self.work
-                            .start(move || WorkResult::RecordingStopped(recorder::stop_recording(&recorder)));
+                        self.finish_recording(recorder);
                     } else {
                         self.announce(bar, ended_key(kind))?;
+                        self.busy_kinds.insert(kind);
                         self.work.start(move || {
                             WorkResult::RecorderChanged(kind, Err(recorder::clean_up_ended(kind, &recorder)))
                         });
                     }
                 }
             }
-            WorkResult::AddressChecked(has_address, message_key) => {
+            WorkResult::AddressChecked(has_address) => {
+                self.can_stream = has_address.unwrap_or(self.can_stream);
+            }
+            WorkResult::AddressSaved(has_address, message_key) => {
                 self.can_stream = has_address.unwrap_or(self.can_stream);
                 if message_key.is_some() || self.asked_service.is_some() && has_address == Some(true) {
                     self.asked_service = None;
@@ -922,5 +960,109 @@ mod tests {
                 .iter()
                 .all(|address| !is_address(address))
         );
+    }
+
+    #[test]
+    fn with_stand_in_programs() {
+        for name in [
+            "a_recorder_that_was_left_is_stopped",
+            "a_recording_can_be_stopped_while_it_starts",
+            "a_second_press_doesnt_spoil_the_recording",
+            "a_recorder_ends_though_its_file_cant_be_moved",
+            "the_form_for_the_stream_key_stays_when_the_address_has_been_checked",
+        ] {
+            stand_ins::run_test(&format!("tests::{name}"));
+        }
+    }
+
+    /// Returns `None` if the user's own recorders could be reached.
+    fn test_pill() -> Option<(PathBuf, Bar, Pill)> {
+        let folder = stand_ins::folder()?;
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "capture", json!({})).expect("a start");
+        Some((folder, bar, Pill::new(start)))
+    }
+
+    fn unit_file(folder: &Path, kind: &str) -> PathBuf {
+        folder.join(format!("ostrobar-{kind}.running"))
+    }
+
+    fn sent_signals(folder: &Path) -> String {
+        std::fs::read_to_string(folder.join("signals")).unwrap_or_default()
+    }
+
+    /// Handles what the other threads have done, until nothing is being started or stopped.
+    fn wait_until_ready(pill: &mut Pill, bar: &Bar) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while !pill.busy_kinds.is_empty() {
+            assert!(std::time::Instant::now() < deadline, "it takes too long");
+            thread::sleep(Duration::from_millis(20));
+            while let Some(result) = pill.work.take_result() {
+                pill.handle_result(bar, result).expect("handled");
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "with_stand_in_programs runs it"]
+    fn a_recorder_that_was_left_is_stopped() {
+        let Some(folder) = stand_ins::folder() else { return };
+        let started_recorder = serde_json::to_vec(&RunningRecorder::default()).expect("JSON");
+        std::fs::create_dir_all(folder.join("ostrobar/capture")).expect("a folder");
+        std::fs::write(folder.join("ostrobar/capture/ostrobar-replay.json"), started_recorder)
+            .expect("saved");
+        let kinds = ["recording", "replay", "stream"];
+        kinds.iter().for_each(|kind| std::fs::write(unit_file(&folder, kind), "").expect("a unit"));
+        let Some((_, _bar, pill)) = test_pill() else { return };
+        assert_eq!(pill.recorders.keys().collect::<Vec<_>>(), [&RecorderKind::Replay]);
+        assert_eq!(kinds.map(|kind| unit_file(&folder, kind).exists()), [false, true, false]);
+    }
+
+    #[test]
+    #[ignore = "with_stand_in_programs runs it"]
+    fn a_recording_can_be_stopped_while_it_starts() {
+        let Some((folder, bar, mut pill)) = test_pill() else { return };
+        pill.busy_kinds.insert(RecorderKind::Recording);
+        pill.start_recording(
+            PreparedRecording::for_test(folder.join("mine.mp4")),
+            Duration::from_millis(200),
+        );
+        pill.stop_recording(&bar).expect("handled");
+        wait_until_ready(&mut pill, &bar);
+        assert!(pill.recorders.is_empty() && !unit_file(&folder, "recording").exists());
+    }
+
+    #[test]
+    #[ignore = "with_stand_in_programs runs it"]
+    fn a_second_press_doesnt_spoil_the_recording() {
+        let Some((folder, bar, mut pill)) = test_pill() else { return };
+        std::fs::write(unit_file(&folder, "recording"), "").expect("a unit");
+        pill.recorders.insert(RecorderKind::Recording, RunningRecorder::default());
+        pill.stop_recording(&bar).expect("handled");
+        thread::sleep(Duration::from_millis(100));
+        pill.stop_recording(&bar).expect("handled");
+        wait_until_ready(&mut pill, &bar);
+        assert_eq!(sent_signals(&folder), "INT ostrobar-recording\n");
+    }
+
+    #[test]
+    #[ignore = "with_stand_in_programs runs it"]
+    fn a_recorder_ends_though_its_file_cant_be_moved() {
+        let Some(folder) = stand_ins::folder() else { return };
+        std::fs::write(unit_file(&folder, "recording"), "").expect("a unit");
+        let file = folder.join("gone/mine.mp4");
+        let mut recorder = RunningRecorder::default();
+        (recorder.file, recorder.portal) = (file, true);
+        recorder::stop_recording(&recorder).expect_err("the folder is gone");
+        assert_eq!(sent_signals(&folder), "INT ostrobar-recording\n");
+    }
+
+    #[test]
+    #[ignore = "with_stand_in_programs runs it"]
+    fn the_form_for_the_stream_key_stays_when_the_address_has_been_checked() {
+        let Some((_, bar, mut pill)) = test_pill() else { return };
+        pill.asked_service = Some(Service::Twitch);
+        pill.handle_result(&bar, WorkResult::AddressChecked(Some(true))).expect("handled");
+        assert!(pill.can_stream && pill.asked_service.is_some());
     }
 }
