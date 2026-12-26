@@ -148,7 +148,7 @@ pub enum Command<'a> {
         way: HidingWay,
         window_classes: &'a BTreeSet<&'a str>,
     },
-    /// Hides everything but the wallpaper and the windows of these classes in screenshots, recordings and screen sharing.
+    /// Hides everything but the wallpaper, what the user draws on the screen and the windows of these classes in screenshots, recordings and screen sharing.
     /// None ends that.
     ShowOnlyApps(Option<&'a BTreeSet<&'a str>>),
     /// Sets whether captures leave out what no rule can hide, such as the list of an input method. It needs the capture plugin.

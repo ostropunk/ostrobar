@@ -28,6 +28,8 @@ const LENS_PLUGIN: &str = "cursorlens";
 const CAPTURE_PLUGIN: &str = "ostrobarcapture";
 /// The namespace of the layer with the wallpaper, which hyprpaper shows.
 const WALLPAPER_LAYER: &str = "hyprpaper";
+/// The namespace of the layer that wayscriber draws on. What the user draws on the screen is meant for others to see.
+const DRAWING_LAYER: &str = "wayscriber";
 /// What a rule needs for the plugin to leave a window out of captures. Otherwise the window is a black box.
 const LEFT_OUT_TAG: &str = ", tag = \"+left-out-of-captures\"";
 /// The bit for fullscreen in a window's "fullscreen" value. The values are 1 for maximised, 2 for fullscreen
@@ -462,7 +464,7 @@ fn command_in_lua(command: Command) -> String {
                 .map_or_else(|| ".*".to_owned(), |classes| format!("negative:{}", class_pattern(classes)));
             let window_rule = hiding_window_rule("only-chosen-apps", is_used, &pattern, LEFT_OUT_TAG);
             format!(
-                "{window_rule}; hl.layer_rule({{ name = \"only-chosen-layers\", enabled = {is_used}, match = {{ namespace = \"negative:^{WALLPAPER_LAYER}$\" }}, no_screen_share = true, no_anim = true }})"
+                "{window_rule}; hl.layer_rule({{ name = \"only-chosen-layers\", enabled = {is_used}, match = {{ namespace = \"negative:^({WALLPAPER_LAYER}|{DRAWING_LAYER})$\" }}, no_screen_share = true, no_anim = true }})"
             )
         }
         Command::HideWhatHasNoRule(is_hidden) => {
@@ -537,7 +539,7 @@ mod tests {
         };
         assert_eq!(
             show_only(Some(&["org.example.App", "my_app"])),
-            r#"hl.window_rule({ name = "only-chosen-apps", enabled = true, match = { class = "negative:(?i)(my_app|org\\.example\\.App)" }, no_screen_share = true, no_anim = true, tag = "+left-out-of-captures" }); hl.layer_rule({ name = "only-chosen-layers", enabled = true, match = { namespace = "negative:^hyprpaper$" }, no_screen_share = true, no_anim = true })"#
+            r#"hl.window_rule({ name = "only-chosen-apps", enabled = true, match = { class = "negative:(?i)(my_app|org\\.example\\.App)" }, no_screen_share = true, no_anim = true, tag = "+left-out-of-captures" }); hl.layer_rule({ name = "only-chosen-layers", enabled = true, match = { namespace = "negative:^(hyprpaper|wayscriber)$" }, no_screen_share = true, no_anim = true })"#
         );
         // A window without a class is hidden too.
         assert!(show_only(Some(&[])).contains(r#"enabled = true, match = { class = ".*" }"#));

@@ -17,7 +17,8 @@ Done in the plugin. Hyprland draws the screen once more for each captured frame,
 
 ## Step 2: a list of what is shown
 
-Done. Two of Hyprland's rules are enough: one hides every window whose class isn't on the list, and one hides every layer but the wallpaper's. They say what
+Done. Two of Hyprland's rules are enough: one hides every window whose class isn't on the list, and one hides every layer but the wallpaper's and
+the one that wayscriber draws on. They say what
 is *not* to be hidden, with `negative:`, so it doesn't matter which rule comes last. The rules are in the file that Hyprland loads with its config, so they hold from the first moment.
 
 The setting is `onlyChosenApps` with `chosenApps`. The bar and all popups are always hidden then, and an app that is hidden under `apps` isn't shown by the list.

@@ -23,6 +23,9 @@ pub const POPUPS_LAYER: &str = "ostrobar-popups";
 pub const LARGE_TEXT_LAYER: &str = "ostrobar-large";
 pub const INDICATOR_LAYER: &str = "ostrobar-indicator";
 
+/// A pattern for the toolbars of wayscriber, which the user draws on the screen with. The drawing itself is in another layer.
+const DRAWING_TOOLBAR_LAYERS: &str = "wayscriber-toolbar.*";
+
 pub fn popups_layer(group: &str) -> String {
     if group.is_empty() { POPUPS_LAYER.into() } else { format!("{POPUPS_LAYER}-{group}") }
 }
@@ -125,6 +128,8 @@ impl CaptureRules {
         if let Some(file) = file {
             self.save_file(file, compositor.rules_file_text(&commands));
         }
+        // Others should see the drawing and not the tools. Without the plugin, there would be a black box over the drawing.
+        commands.push(Command::SetLayerCaptured(DRAWING_TOOLBAR_LAYERS, !self.has_plugin()));
         // Hyprland shows the user an error about a setting that no plugin has, so it isn't in the file.
         if self.has_plugin() {
             commands.push(Command::HideWhatHasNoRule(chosen_classes.is_some()));
