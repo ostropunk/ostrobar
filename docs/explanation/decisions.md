@@ -27,11 +27,10 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 - **The bar checks that a pill answers once a minute, and when you click it** (2026-12-16). That is when it matters. Asking more often would wake every pill for nothing. Pills in
   the simple form can't be asked.
 - **In the simple form, each entry in the settings is a program of its own** (2026-12-16). It gets its settings when it starts.
-- **The files that come with the bar** (2026-12-16) are in `share/ostrobar` next to the program's `bin` folder, or in the folder it was built in, or where
-  `OSTROBAR_SHIPPED` says.
+- **The files that come with the bar** (2026-12-16) are in `share/ostrobar` next to the program's `bin` folder. For a bar that you build yourself, they are in the folder it was built in. `OSTROBAR_SHIPPED` can name another place.
 - **A pill is told when nobody can see it** (2026-12-17), because there is no room, and separately that the user is away (2026-12-25). The screen is usually still on then, so
   what is shown must stay right, and only the network can rest. The bar works this out once for all pills. A screen that is off to save power shows nothing, so a pill that is only
-  on such screens is hidden. The compositor tells the bar about that (wlr-output-power-management). With a compositor that doesn't, every screen counts as on. So does a screen where the pointer enters the bar, a key is pressed there or a card opens, in case the compositor never says that it is on. A pill with nothing to show
+  on such screens is hidden. The compositor tells the bar about that (wlr-output-power-management). With a compositor that doesn't, every screen counts as on. So does a screen where somebody uses the bar, in case the compositor never says that it is on. A pill with nothing to show
   still counts as seen, since it may be waiting for something.
 
 ## Cards
@@ -45,9 +44,10 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 - **A card is prepared while the cursor rests** (2026-12-16), just before it opens, so that it opens smoothly.
 - **A new version of a view changes what is already there** (2026-12-16). What the user has typed, a slider being moved, the keyboard's place and the scrolling belong to the user and
   aren't lost.
+- **What a pill doesn't accept goes back after three seconds** (2026-12-26). A switch shows what the user chose at once. A pill that can't do it often sends nothing, because its view is the same as before. So the bar
+  looks by itself. A shorter time would make a slow switch go back and forth. A text that the user is writing is never changed.
 - **The bar's own cards are made like a pill's** (2026-12-16), with the same code, so that they always work the same way.
-- **The links in a text are created for screen readers before the text is shown** (2026-12-24). GTK 4.24.2 has a fault that ends the program if a screen reader asks for all parts after a text with a link, which had the
-  keyboard, was hidden. While GTK registers the text it creates the parts for its links, and each of them registers the text once more. Only one of the two is removed. `tests/vm/mail.sh` checks for it. This can be
+- **The links in a text are created for screen readers before the text is shown** (2026-12-24). GTK 4.24.2 has a fault that can end the program. It happens when a text with a link had the keyboard and is then hidden, and a screen reader asks for all parts. While GTK registers the text it creates the parts for its links, and each of them registers the text once more. Only one of the two is removed. `tests/vm/mail.sh` checks for it. This can be
   removed when GTK has fixed it.
 
 ## Too little room
@@ -68,14 +68,15 @@ used here are explained [there too](../developing.md#how-it-fits-together).
   mouse, the keyboard starts at the first field or button.
 - **↓ opens the full card, as Enter does** (2026-12-16). The small card may show less.
 - **`keys.json` only has what the user has changed** (2026-12-19). Everything else has its usual keys.
-- **The bar recognises its shortcuts by their description** (2026-12-19), which Hyprland lists. A key that is used for something else is then never used twice, even if it is set in a file that the bar
-  doesn't read.
+- **The bar recognises its shortcuts by their description** (2026-12-19), which Hyprland lists. The bar then never takes a key that is used for something else. That is true even if the key is set in a file that the bar doesn't read.
 
 ## Commands, and what pills send each other
 
 - **Commands go through D-Bus** (2026-12-16). They get an answer, and we don't need a connection of our own to look after. The command is the bar's own program, so there is nothing more to install.
 - **The bar passes on what pills send, without reading it** (2026-12-16). A pill may stop or not answer, so every question has a time limit, and "it failed" is also an answer.
 - **A receiver is named after its pill** (2026-12-16). A pill can't use another's name, so a mistake can't take what is meant for someone else.
+- **What is taken back waits for its receiver** (2026-12-26). If the receiver is starting again just then, it is told afterwards. Otherwise an alarm that the user has removed could still ring. The bar keeps at most 64
+  for each sender, and only until the bar itself stops.
 - **What comes from outside is shown, never acted on** (2026-12-16). Only a pill that says it just shows things gets them without asking. Otherwise the user chooses.
 - **A theme or language set with a command lasts until the settings change** (2026-12-16), also after a restart. The bar remembers it by itself and never writes it to the user's settings.
 
@@ -94,18 +95,15 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 - **⚙ works out a theme's colours, and the bar only uses and saves them** (2026-12-19). Another pill can then make themes in its own way. The bar checks the names and the colours, but not
   whether they look good together.
 - **Other apps change when a theme has settled** (2026-12-19). While a slider moves there are many themes a second, and each would be written for every app.
-
 - **What captures leave out is one setting** (2026-12-25), `captures`, for the bar, the popups, single pills and apps. Pills and apps can only suggest that they are private. Without the plugin, one hidden pill can turn the whole
   screen black in every screenshot, and nobody should get that without having chosen it.
 - **Captures show a copy of the bar without the hidden pills** (2026-12-26), if the plugin is loaded. [The copy](../developing/captures.md#a-copy-of-the-bar) lies under the bar all the time, because a bar that
   changes when a capture starts would be late, and would miss screenshots.
-- **Without the plugin, the whole bar is hidden as long as one pill is** (2026-12-25). Hyprland can only hide a whole layer. Hiding too much is safe. A plan where the bar told a plugin which of its parts may be shown was stopped the same day, because it was too complicated for what it gave.
-
-- **When something is hidden, all notification popups are, and with an app also the bar** (2026-12-25), unless the user has said that they should be shown. Hiding only Mail otherwise still showed the sender and the subject
+- **Without the plugin, the whole bar is hidden as long as one pill is** (2026-12-25). Hyprland can only hide a whole layer. Hiding too much is safe. There was a plan where the bar told a plugin which of its parts may be shown. It was stopped the same day, because it was too complicated for what it gave.
+- **When a pill or an app is hidden, all notification popups are too** (2026-12-25). When an app is hidden, so is the bar. The user can choose to show them anyway. Hiding only Mail otherwise still showed the sender and the subject
   of each new mail. To tell by the sender's name which popup to hide isn't safe enough, since the name can be missing or late.
-
 - **Hiding the prompter is a setting** (2026-12-25), done with Hyprland's rule as for the bar. A first version took pictures of the screen to check that nobody saw it. That was much code for a roundabout check, and it was taken away.
-- **A layer whose name begins with `ostrobar-private` is hidden by its own program** (2026-12-25), and by the bar's rules in the file that Hyprland loads. The capture pill then knows that something is hidden, without knowing which programs there are.
+- **A layer whose name begins with `ostrobar-private` is hidden by its own program** (2026-12-25). The bar's rules in the file that Hyprland loads hide it too. The capture pill then knows that something is hidden, without knowing which programs there are.
 
 ## The clock
 
@@ -138,8 +136,7 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 - **After deleting something from the keyring, the bar checks that it is gone** (2026-12-17). `secret-tool clear` skips what is locked without saying so.
 - **What a pill saves about you is described in its `<Name>Config.json`** (2026-12-17). ⚙ can show it in your language before the pill has even started.
 - **Pills use `curl` to fetch things** (2026-12-17). It uses the system's certificates and security updates, and tests can easily replace it.
-- **A service that refuses is left alone for half an hour** (2026-12-17). One that doesn't answer is tried again after 1, 2, 4, 8 and 16 minutes, since the network is often a little late after a
-  start.
+- **A service that refuses is left alone for half an hour** (2026-12-17). One that doesn't answer is tried again after 1, 2, 4, 8 and 16 minutes. The network is often a little late after a start.
 - **The forecast for a place you have left is deleted** (2026-12-17). Other pills that ask for the weather aren't told where it is.
 - **A group that means one thing is read as one** (2026-12-17). An hour in the forecast is a time, an icon and a temperature to the eye, but one sentence to the ear.
 
@@ -228,10 +225,9 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 - **There is a simple form for small pills** (2026-12-16). It is forgiving: a missing field is fine. A pill that uses the full protocol says `"api": 1` in its `<Name>Config.json`.
 - **The safeguards are against mistakes, not against hostile programs** (2026-12-16). A pill runs as you and can do what you can. `manages` is there so that you can be told, not to stop anyone.
 - **There is one `unsafe` call, to `malloc_trim`** (2026-12-20), after a card closes. The C library otherwise keeps freed memory for later. The map used 38 to 55 MB with only 14 in use, and now uses 12 to 15. The call takes a
-  number and only touches free memory.
-- **The mail pill stops sending a password only when the server refuses it** (2026-12-25), after 8 times in a row. A server that is busy or hangs up says nothing about the password, so then the pill goes on for
-  ever, at most once an hour. All its connections share one count, so that no click sends a wrong password once more.
-  Whatever goes wrong, it never logs in by itself more than once in 10 seconds and 60 times in an hour. That limit is in the one place where all logins to the server are made.
+  number and only touches free memory. Code that is made from the description of a Wayland protocol has more of them.
+- **The mail pill stops sending a password only when the server refuses it** (2026-12-25), after 8 times in a row. A server that is busy or hangs up says nothing about the password. The pill then goes on trying, and in the end only once an hour. All its connections share one count, so that no click sends a wrong password once more.
+  Whatever goes wrong, it never logs in by itself more than 3 times in 30 seconds and 60 times in an hour. That limit is in the one place where all logins to the server are made.
 - **A pill with a password protects its memory** (2026-12-19), with `ostrobar_pill::private()`, before it reads the password. Encrypting it there wouldn't help, as the key would be next to it. The desktop's file chooser
   refuses such a program, so the pill starts itself once more, without the password, to choose files.
 - **Pictures made by others aren't in the source** (2026-12-19). The cursor's drawings and the themes' paintings are downloaded when first used. The source stays small and under one licence. A local copy is used

@@ -11,13 +11,15 @@ Click the pill to see the list.
 
 You also get a notification about new updates.
 
+When the pill isn't shown, run `ostrobar updates check` to look for updates at once.
+
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "updates": { "updateEveryHours": 12 } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "updates": { "updateEveryHours": 12 } }` instead of `"updates"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `updateEveryHours` | `6` | Hours between checks. `0` checks only when the bar starts and when you press ↻ |
+| `updateEveryHours` | `6` | Hours between checks. `0` checks only when the bar starts and when you ask for it |
 | `helper` | `"auto"` | The program that handles packages from the AUR: `"yay"`, `"paru"` or `"pikaur"`. `"auto"` uses the first one you have, and `"none"` skips the AUR |
 | `terminal` | `""` | The terminal to install updates in. `""` uses `$TERMINAL`, or else the first one it finds |
 

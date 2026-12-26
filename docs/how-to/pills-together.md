@@ -44,5 +44,7 @@ weather pill. Such a pill is called a **background service**.
 Add one under ⚙ → **Pills**, or in `config.json`:
 
 ```json
-{ "services": ["weather"] }
+{ "services": ["weather"], "extras": { "weather.now": true } }
 ```
+
+⚙ also turns on everything that the pill can share. In `config.json`, you write it under `"extras"` yourself.

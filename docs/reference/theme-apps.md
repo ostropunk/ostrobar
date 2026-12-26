@@ -20,7 +20,7 @@ Most apps change at once. Those in the second table change the next time you sta
 | kitty | Needs [a line](#lines-to-add) |
 | Hyprland's window borders | Needs [a line](#lines-to-add) |
 | Hyprland's own windows | |
-| GTK 3 apps | Need the package adw-gtk3 |
+| GTK 3 apps | Need the theme adw-gtk3. The Arch package is `adw-gtk-theme` |
 | Qt and KDE apps | Need qt5ct and qt6ct-kde, and [a line](#lines-to-add). They change after about 3 seconds |
 | Chromium, Chrome, Brave, Edge | The browser must be closed the first time, when the bar starts or the theme changes |
 | cava | Needs [a line](#lines-to-add) |
@@ -29,7 +29,7 @@ Most apps change at once. Those in the second table change the next time you sta
 | Snaps | |
 | Starship | Needs [a line](#lines-to-add). Changes at the next prompt |
 | hyprlock (the lock screen) | Needs [a line](#lines-to-add). Changes the next time you lock |
-| The login screen (SDDM) | Run `sudo theming/apps/sddm/install.sh`, or let the set-up do it. Changes the next time it is shown |
+| The login screen (SDDM) | Let the set-up do it, or run `sudo /usr/share/ostrobar/theming/apps/sddm/install.sh`. If you used the install script, it is under `/usr/local/share`. Changes the next time it is shown |
 
 ### Change the next time you start them
 
@@ -47,7 +47,7 @@ Most apps change at once. Those in the second table change the next time you sta
 ## Lines to add
 
 The set-up adds these for you, except for Starship and Neovim, where it only shows the line. It also only shows the line if you already have
-your own colours in hyprlock or cava, or have no settings file for swayimg.
+a `hyprlock.conf`, your own colours in cava, or no settings file for swayimg.
 
 Where it says `THEME`, write `~/.local/state/ostrobar/theme`.
 
@@ -56,12 +56,14 @@ Where it says `THEME`, write `~/.local/state/ostrobar/theme`.
 | kitty | `kitty.conf` | `include THEME/kitty.conf` |
 | Hyprland | `hyprland.lua`, last | `pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/theme/hyprland.lua")` |
 | Qt and KDE apps | `hyprland.lua` | `hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")` |
-| Starship | Your shell's start-up file | `STARSHIP_CONFIG=THEME/starship.toml` |
+| Starship | Your shell's start-up file, before the line that starts Starship | `export STARSHIP_CONFIG=THEME/starship.toml` |
 | cava | Its settings file, under `[color]` | `theme = 'ostrobar'` |
 | Neovim | `init.lua`, last | `pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/theme/nvim.lua")` |
 | mpv | `mpv.conf` | `include="THEME/mpv.conf"` |
 | swayimg | `init.lua` | `pcall(dofile, os.getenv("HOME") .. "/.local/state/ostrobar/theme/swayimg.lua")` |
 | hyprlock | `hyprlock.conf` | `source = THEME/hyprlock.conf`. Then use its `$ob_…` colours where you want them |
+
+Keep your own settings for Starship in `~/.config/starship.toml`, and write `palette = "ostrobar"` there. The bar copies that file to its own and adds the colours. You can then use the theme's colours there by name, such as `accent`.
 
 If you already have a theme file of your own where the bar would put one, yours is kept. `ostrobar log` tells you.
 
@@ -147,8 +149,8 @@ Apps use the fonts and icons that the theme chooses. `"fonts"` in your `config.j
 
 ## Add support for another app
 
-This is for developers. The bar makes a colour file for each app from a template in `theming/`. To add an app, write its template, and add it to `ALL` in
-`crates/theming/src/apps.rs` and to `reach.rs`, which knows how to find it, its packages and the line it needs.
+This is for developers. The bar makes a colour file for each app from a template in `theming/`. To add an app, write its template. Then add the app in two files: to `ALL` in
+`crates/theming/src/apps.rs`, and to `reach.rs`. The second knows how to find the app, its packages and the line it needs.
 
 | In the template | Becomes |
 |---|---|

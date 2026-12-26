@@ -17,6 +17,8 @@ The text comes up in the middle at the top of the screen that you are using. Pre
 
 To read what you have copied, run `wl-paste | ostrobar prompter -`, or press Ctrl+V in the prompter. With several screens, `ostrobar prompter --screen DP-1 speech.txt` chooses one.
 
+If the prompter is already open, it shows the new text instead. To move it to another screen, close it first.
+
 ## Steer it
 
 | Key | What it does |
@@ -27,6 +29,8 @@ To read what you have copied, run `wl-paste | ostrobar prompter -`, or press Ctr
 | Right, Left | Faster, or slower |
 | Home | Goes to the start |
 | Esc | Closes it |
+
+The mouse wheel also goes one line on or back.
 
 A presenter's remote sends these keys too, so it works at once. If the keys do nothing, click on the prompter.
 
@@ -41,6 +45,8 @@ The other commands are `forward`, `back`, `nextLine`, `previousLine`, `faster`, 
 ## Recordings and screen sharing
 
 The prompter is hidden in screenshots, recordings and screen sharing. A line below the text says what the setting is. Without [the plugin for captures](../reference/setup.md), there is a black box in its place.
+
+While it is open and hidden, you choose the screen in a picker when you start a recording from the bar. You can't record only an area then.
 
 To show it to others, set `hiddenInCaptures` to `false`.
 

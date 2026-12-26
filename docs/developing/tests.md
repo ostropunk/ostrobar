@@ -15,7 +15,7 @@ Some of them guard the project's rules:
 
 | Test | What it checks |
 |---|---|
-| `crates/core/tests/rules.rs` | No code depends on a pill, the bar names no pill, every text exists in every language, every crate is in `THIRD-PARTY.md`, and no name is too vague |
+| `crates/core/tests/rules.rs` | No code depends on a pill, and the bar names no pill. Every text exists in every language. Every crate is in `THIRD-PARTY.md`. No name is too vague |
 | `tests/documented.rs` in `crates/protocol` | Every example on [the protocol's page](../reference/protocol.md) is right, also on [the one about sharing](../reference/sharing.md), and nothing is left out |
 | `tests/recordings.rs` | Recorded output from pills can be drawn without problems |
 
@@ -28,6 +28,8 @@ OSTROBAR_FUZZ_SECONDS=600 cargo test --release -p ostrobar-mail fuzz
 ```
 
 If one fails, it says which file the input is in.
+
+To try events in every order, such as clicks and answers that come late, use `explore` in the same crate. It finds every state that they can lead to.
 
 Some tests start a D-Bus of their own with `dbus-daemon`, through `PrivateBus` in `crates/fuzz`. Nothing they do is seen on your desktop.
 
@@ -50,9 +52,11 @@ The checks that the tests in `tests/vm` share also have a test. It makes sure th
 bash tests/vm/checks-test.sh
 ```
 
+GitHub runs all of these for every push ([test.yml](../../.github/workflows/test.yml)).
+
 ## Tests in a running bar
 
-These are in `tests/vm`. **Run them only in a virtual machine with Hyprland**, never on your own desktop: they stop the bar and move the mouse.
+These are in `tests/vm`. **Run them only in a virtual machine with Hyprland**, never on your own desktop: they stop the bar and move the mouse. You can send a change without having run them. Say so in the pull request.
 
 ```sh
 bash tests/vm/weather.sh
@@ -62,8 +66,7 @@ Each check prints a line that starts with `ok` or `FAIL`. The last line says how
 A warning or a crash in the bar's log is a failure too. If your test causes a warning on purpose, give `finish`, on its last line, a pattern
 for it. First find out where the warning comes from, and write the reason in a comment above the line.
 
-When a test ends, also by an error or because it took too long, the bar and every program that the test has started are stopped, and its folder
-is removed. If a program can't be stopped, the test fails. What the test has changed in the desktop, such as a screen that it added, you put back
+When a test ends, the bar and every program that the test has started are stopped, and its folder is removed. That is so also after an error, or if the test took too long. If a program can't be stopped, the test fails. What the test has changed in the desktop, such as a screen that it added, you put back
 yourself: give those commands to `at_end`, near the top. Don't set a `trap` for `EXIT`, since that would replace all of this.
 
 A test's pictures are in a folder with its name under `/tmp/shots` in the virtual machine, until the same test runs again.
@@ -81,6 +84,8 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `bars.sh` | Screens, edges, clicks, changed files, and starting and stopping a pill |
 | `cards.sh` | Opening, pinning, using and closing cards and panels, on every edge and two screens |
 | `keys.sh` | Using the bar with the keyboard alone, and what a screen reader is told |
+| `screen-reader.sh` | That pills are told when a screen reader runs. That the screen reader is told which pills open a card, and where in a list you are |
+| `im.sh` | Typing Japanese in a card with the input method fcitx5 and mozc |
 | `pinned-card-keyboard.sh` | When an open card keeps the keyboard, and when it gives it up |
 | `narrow.sh` | What shrinks or moves on a narrow screen, the second row, and scrolling |
 | `pill-visibility.sh` | That pills are told when nobody is watching |
@@ -102,7 +107,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `settings-pills.sh` | The pills' settings in ⚙, using `sky`, a test pill with one of every kind |
 | `settings-automations.sh` | Automations, wallpaper, cursor and fonts in ⚙ |
 | `keymap.sh` | Changing shortcuts in ⚙, and the bar's shortcuts in Hyprland |
-| `apps.sh` | Themed apps, and a picture from another pill as wallpaper |
+| `apps.sh` | Themed apps, accessibility and captures in ⚙, and a picture from another pill as wallpaper |
 | `editor.sh` | The theme editor |
 | `dates.sh` | Date and time in ⚙, and that the clock follows |
 | `prompter.sh` | The prompter: its keys and commands, the setting that hides it in captures, and what it costs |
@@ -159,16 +164,28 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `updates.sh` | Package updates |
 | `tray.sh` | Tray icons and their menus |
 | `workspaces.sh` | Workspaces and pictures of their windows |
+| `compositor.sh` | The window's title, submaps and the lock keys |
 
 ### Tools for the tests
 
 | File | What it does |
 |---|---|
 | `checks-test.sh`, `check_zeros.py` | Try the checks that the tests share. They need no virtual machine |
-| `probe.sh` | What all the tests share: starting the bar (`start_bar`), pressing keys (`press_key`), what a tab says (`tab_text`) and where it is (`tab_center`), waiting (`wait_until`) checking the result (`expect`), and looking for warnings at the end (`finish`) |
+| `probe.sh` | What all the tests share: starting the bar (`start_bar`), pressing keys (`press_key`), what a tab says (`tab_text`) and where it is (`tab_center`), waiting (`wait_until`), checking the result (`expect`), and looking for warnings at the end (`finish`) |
 | `magenta_window.sh` | A window that `hidden.sh`, `chosen.sh`, `shared_screen.sh` and `bar_copy.sh` look for in captures |
 | `lock_screen.py` | Locks the screen for a few seconds, for `chosen.sh` and `shared_screen.sh` |
 | `panel.py` | A panel of another program, which pushes the bar down in `bar_copy.sh` |
 | `orca.sh`, `orca-pills.sh` | Show what a screen reader is told, and what Orca says, also on the way through the bar's own pills |
 | `ringing.sh` | Stand-ins for sound, notifications and music players. Used by the tests that ring |
-| `giver`, `taker`, `sky`, `badPill` | Pills made for the tests |
+| `answer_questions.py` | Runs a program in a terminal and answers its questions |
+| `record_focus.py`, `focused_details.py`, `accessible_parts.py` | Say what a screen reader is told: where the keyboard is, more about that place, and the names of everything on the bar |
+| `fake_screen_reader.py` | A stand-in for a screen reader |
+| `dbus_service.py` | A stand-in for the system's services, such as Bluetooth, the network and the battery |
+| `fake_kde_connect.py`, `smtp.py` | Stand-ins for KDE Connect, and for a server that sends mail |
+| `notification_app.py`, `trayapp.py` | Made-up apps with notifications and with a tray icon |
+| `mprisapp.py`, `player.py` | Stand-ins for music players |
+| `make_wallpapers.py` | Makes plain pictures to use as wallpaper |
+| `watch_captures.py` | Takes pictures of the screen without pause, and counts those that show what is hidden |
+| `check_focus_ring.py`, `check_tab_alignment.py` | Measure in a picture whether the keyboard's ring and a tab's text are in the right place |
+| `hyprcursor.py` | Says what Hyprland finds in a cursor theme |
+| `giver`, `taker`, `sky`, `badPill`, `changer`, `grid`, `recorded`, `simple` | Pills made for the tests |

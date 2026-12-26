@@ -1,11 +1,9 @@
 # The prompter
 
-This page is the design for a prompter: a text that scrolls near the camera while you present or record a video. It is for those who
+This page describes how the prompter is made: a text that scrolls near the camera while you present or record a video. It is for those who
 change the program.
 
 What the user can do is [described here](../how-to/prompter.md).
-
-**Built:** the first version, described last. It has not been tried in a running Hyprland yet.
 
 ## A program of its own
 
@@ -64,7 +62,7 @@ The keys are in the settings, since remotes differ. A command goes to the prompt
 ## Speed and time left
 
 The speed is in words per minute, since that is how speech is measured. The usual is 130. The prompter counts the words and measures the height of the whole text, and works
-out how far to move in a second. The same speed therefore takes the same time, whatever the size of the text. The time left is the words left divided by the speed.
+out how far to move in a second. The same speed then takes the same time, whatever the size of the text. The time left is the words left divided by the speed.
 
 It counts three seconds down before it starts from the beginning.
 
@@ -91,7 +89,7 @@ recording of an area. A recording straight from the screen would show it. The pi
 The text is laid out once, and only moved after that. It moves by whole pixels, so that the letters stay sharp. At the usual speed and size that is some 20 to 40 steps in a second, and
 nothing is drawn between them. It doesn't redraw at the screen's own rate, and does nothing while it is paused.
 
-The goal is less than 2 % of one processor core on the test machine. This is measured before the first version is called finished.
+It should use less than 2 % of one processor core while it scrolls. `tests/vm/prompter.sh` checks that. In the virtual machine it uses about 1.3 %.
 
 ## What others do
 
@@ -100,9 +98,11 @@ Only ideas have been taken from these, and no code:
 - [QPrompt](https://github.com/Cuperino/QPrompt-Teleprompter) (GPL-3.0) is a whole program for studios. It can write and mark the text itself.
 - [Textream](https://github.com/f/textream) (MIT, only for macOS) keeps the text near the camera, on top of all programs, and can follow the voice.
 
-## The first version, and later
+## What could come later
 
-**First:** the text from a file or another program, the box at the top, the keys, the commands, speed, time left, mirrored, hidden from others with the words above, and the
-capture pill's side of it.
+These are only ideas. None of them is made.
 
-**Later:** follow the voice on the computer itself, marks in the text where it stops, a click that chooses where to read from, and a place that you choose by moving the box.
+- The text follows your voice, without sending it anywhere.
+- Marks in the text say where it stops.
+- A click chooses where to read from.
+- You move the box to another place.

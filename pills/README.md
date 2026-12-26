@@ -1,6 +1,6 @@
 # The pills
 
-Add and remove pills under ⚙ → **Pills**. In `config.json`, use the names in the second column.
+Add and remove pills under ⚙ → **Pills**. To move a pill, choose it there and change **Place on the bar**. In `config.json`, use the names in the second column.
 
 | Pill | Name | What it shows |
 |---|---|---|

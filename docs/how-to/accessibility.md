@@ -40,7 +40,7 @@ When you move along the bar with the keyboard, cards don't open by themselves. P
   Alacritty or GNOME Console.
 - **Browser:** the set-up offers Firefox, and turns on accessibility in Chromium.
 - **Logging in:** a screen reader can't read the graphical login screen, SDDM. You log in on the text console instead, which can also speak
-  (`espeakup`). Hyprland starts right after.
+  (`espeakup`). Hyprland starts right after. If you already use SDDM, the set-up tells you how to turn it off.
 
 ## Zoom
 
@@ -67,12 +67,11 @@ It is built on your computer, and the bar builds it again after a Hyprland updat
 can install.
 
 After that, the same page has a switch for it, and settings for how much it enlarges, its size and the colour of its border. It isn't seen in
-screenshots, recordings and screen sharing unless you choose that. While it is on, you therefore choose which screen to record each time. A
+screenshots, recordings and screen sharing unless you choose that. While it is on, you choose which screen to record each time. A
 recording of an area shows it anyway, and so does a recording that you started before you turned it on. The recorder then reads the picture
 straight from the graphics card.
 
-To turn it on and off with a key, go to ⚙ → **Keyboard shortcuts** and choose keys for **Magnifying glass on or off**, **enlarge more** and
-**enlarge less**. The [commands](../reference/commands.md) do the same: `ostrobar lens toggle`.
+To use it with the keyboard, go to ⚙ → **Keyboard shortcuts**. Choose keys for **Magnifying glass on or off**, **enlarge more** and **enlarge less**. The [commands](../reference/commands.md) do the same: `ostrobar lens toggle`.
 
 ## What the other aids change
 

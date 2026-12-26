@@ -27,7 +27,7 @@ Your settings are in `~/.config/ostrobar/config.json`. `ostrobar config open` op
 | Setting | Default | What it does |
 |---|---|---|
 | `theme` | `"everforest/dark"` | The [theme](theme-files.md), and which version of it |
-| `look` | `{}` | Changes the theme's [sizes](theme-files.md#sizes), such as `{ "cardRadius": 16 }`. `"opacity"` is how solid the background is, in % (30 to 100). `"animation"` is how long animations take, in milliseconds |
+| `look` | `{}` | Changes sizes. `{ "scale": 125 }` makes the whole bar larger, in % (75 to 200). `{ "cardRadius": 16 }` changes one of the theme's [sizes](theme-files.md#sizes). `"opacity"` is how solid the background is, in % (30 to 100). `"animation"` is how long animations take, in milliseconds |
 | `fonts` | the theme's | `"bar"`, `"desktop"` (your other apps) and `"monospace"` (terminals). `fc-list : family` lists the fonts you have |
 | `contrast` | `"theme"` | `"readable"` changes text colours that are hard to read |
 | `reduceMotion` | `false` | `true` turns off all animations, and everything that moves by itself |
@@ -41,7 +41,7 @@ Your settings are in `~/.config/ostrobar/config.json`. `ostrobar config open` op
 | Setting | Default | What it does |
 |---|---|---|
 | `language` | `"en"` | The bar's language, such as `"sv"`. The names are those of the files in [languages](../../languages/README.md) |
-| `dateTime`, `units` | your language's | [Dates, times and temperatures](../how-to/dates-and-units.md) |
+| `dateTime`, `units` | your language's, but the date is written as 2026-11-25 | [Dates, times and temperatures](../how-to/dates-and-units.md) |
 | `location` | Stockholm | The place for the weather and the sunset: `{ "name": "Stockholm", "lat": 59.33, "lon": 18.07 }`. `"home"` uses your home. `"keyring"` means that it is saved in your keyring |
 | `home` | | Your home, written in the same way |
 | `roundHome` | `false` | `true` hides [exactly where your home is](privacy.md#your-location) |
@@ -54,12 +54,33 @@ It is easier to choose your place in the [weather](../../pills/weather/README.md
 | Setting | Default | What it does |
 |---|---|---|
 | `hoverPeek` | `true` | Opens a pill's small card when you rest the cursor on it. `false` opens cards only when you click |
-| `cardTimes` | | Times in milliseconds: `opens` (180) before a card opens, `closes` (400) before it closes, `fadeIn` (200), `fadeOut` (80), and `indicator` (1500), how long the volume is shown on the screen |
+| `cardTimes` | | Times in milliseconds: `opens` (180) before a card opens, `closes` (400) before it closes, `fadeIn` (200), and `fadeOut` (80). `indicator` (1500) is how long the volume is shown on the screen |
 | `awayAfterMinutes` | `5` | After this many minutes without the mouse or keyboard, the pills stop fetching things from the network. What they show goes on, such as the time and countdowns. `0` turns this off. When all screens with the bar are off, the pills rest in any case |
 | `afterUpdate` | `"restart"` | Restarts the bar after an update. With any other value, the new version starts the next time you log in |
-| `captures` | all is shown | What [screenshots, recordings and screen sharing](setup.md#what-others-may-see) show. Name what to hide, such as `{ "pills": { "mail": "leftOut" }, "apps": { "org.keepassxc.KeePassXC": "leftOut" } }`. An app can also be a `"blackBox"`. `bar` and `popups` are `"shown"`, `"leftOut"` or `"automatic"`, which hides them as soon as a pill or an app is hidden. `"onlyChosenApps": true` hides everything but the apps in `chosenApps`, such as `["kitty"]`. `"sharedScreen": "DP-1"` gives you [an extra screen to share](setup.md#share-an-extra-screen) that shows the screen `DP-1` |
+| `captures` | all is shown | [What others see](#captures) in screenshots, recordings and screen sharing |
 | `prompter` | | [The prompter](../how-to/prompter.md#settings): its speed, size and keys |
-| `lens` | | The [magnifying glass](../how-to/accessibility.md#magnifying-glass): `zoom` (1.25–10), `size` (its width, 50–2000) and `borderWidth` (0–50) in pixels, `color` of the border (a theme colour or `#ffb000`) and `inCaptures` (whether screenshots and recordings show it). What you leave out is as in Hyprland's own config |
+| `lens` | | The [magnifying glass](../how-to/accessibility.md#magnifying-glass): `zoom` is how much it enlarges (1.25–10). `size` is its width (50–2000) and `borderWidth` its border's (0–50), in pixels. `color` is the border's colour: a theme colour, or one such as `#ffb000`. `inCaptures` is whether screenshots and recordings show it. What you leave out is as in Hyprland's own config |
+
+### Captures
+
+`captures` decides [what others may see](setup.md#what-others-may-see) in screenshots, recordings and screen sharing. This hides the mail pill, a password manager, and all windows that ask
+for a password:
+
+```json
+{ "captures": {
+    "pills": { "mail": "leftOut" },
+    "apps": { "org.keepassxc.KeePassXC": "leftOut", "passwordPrompts": "leftOut" }
+} }
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `pills` | `{}` | The pills to hide, by [name](../../pills/README.md): `"leftOut"` |
+| `apps` | `{}` | The apps to hide: `"leftOut"`, or `"blackBox"` for a black box. `hyprctl clients` lists their names as `class`. `passwordPrompts` stands for all windows that ask for a password |
+| `bar`, `popups` | `"automatic"` | `"shown"`, `"leftOut"` or `"automatic"`, which hides them as soon as a pill or an app is hidden |
+| `onlyChosenApps` | `false` | `true` hides everything but the apps in `chosenApps` |
+| `chosenApps` | `[]` | Those apps, such as `["kitty"]` |
+| `sharedScreen` | `""` | `"DP-1"` gives you [an extra screen to share](setup.md#share-an-extra-screen), which shows the screen `DP-1` |
 
 ## Keyboard and accessibility
 
@@ -87,16 +108,17 @@ The shortcuts are in [a file of their own](keys.md#the-shortcuts-file).
 | Write | To get |
 |---|---|
 | `"weather"` | A pill in a box of its own |
-| `{ "clock": ["calendar", "clock"] }` | Several pills in one box. You choose the box's name, here `clock` |
+| `{ "clock": ["calendar", "clock"] }` | Several pills in one box, a pillbox. You choose the box's name, here `clock` |
 | `{ "lockKey": { "key": "caps" } }` | A pill with settings of its own. This works inside a box too |
 
-If you write `bar`, write all of it: it replaces the usual bar. [All pills and their names](../../pills/README.md).
+If you write `bar`, write all of it, since it replaces the usual bar. To start from the usual one, copy `bar` from `config.default.json`. It is
+[with the bar's other files](setup.md#where-the-files-are), such as in `/usr/share/ostrobar`. [All pills and their names](../../pills/README.md).
 
 **These work for every pill**, together with its own settings:
 
 | Setting | What it does |
 |---|---|
-| `opensAs` | `"card"` or `"panel"`: whether its card grows out of the bar, or opens below it |
+| `opensAs` | `"card"` or `"panel"`: a card grows out of the bar, and a panel opens a little below it |
 | `sideText` | `true` shows its text on a side bar too, not only its icon |
 | `hiddenByCards` | `true` hides the pill while another card in the same part of the bar is open |
 | `dateTime`, `units` | [Another date format or unit](../how-to/dates-and-units.md#a-different-format-for-one-pill) for this pill |
@@ -108,7 +130,8 @@ If you write `bar`, write all of it: it replaces the usual bar. [All pills and t
 | `"anchor": true` | Puts this box, or a certain pill in it, exactly in the middle of the screen |
 | `"cardsOpenTowards"` | Which way its cards open: `"left"`, `"right"` or `"center"` |
 
-They are written next to the pills: `{ "clock": ["calendar", "clock"], "anchor": true }`.
+They are written next to the pills: `{ "clock": ["calendar", "clock"], "anchor": true }`. For a certain pill, write `anchor` among its settings:
+`{ "clock": ["calendar", { "clock": { "anchor": true } }] }`.
 
 ## Where the bar is
 
@@ -154,7 +177,7 @@ On a narrow screen, some pills shrink or move away. They come back when there is
 - `move` moves a pill's whole box to a second row. Press ⋯ on the bar to see it.
 - `[]` turns this off.
 
-If that isn't enough, the bar moves more boxes by itself. It never moves the one with the notifications, or the first and last on the bar.
+If that isn't enough, the bar moves more boxes by itself. It never moves the first and the last box on the bar.
 
 With `"overflow": "scroll"`, there is no second row. You scroll the bar sideways instead.
 

@@ -18,6 +18,10 @@ If you are new to this, begin with [developing ostrobar](../developing.md#how-it
 - [Popups](#popups)
 - [Limits for a pill](#limits-for-a-pill)
 - [Without being on the bar](#without-being-on-the-bar)
+- [Shown, hidden and away](#shown-hidden-and-away)
+- [Misspelled settings](#misspelled-settings)
+- [Private things](#private-things)
+- [How the settings are shown](#how-the-settings-are-shown)
 - [For the set-up](#for-the-set-up)
 - [Managing the bar](#managing-the-bar)
 - [The simple form](#the-simple-form)
@@ -29,7 +33,15 @@ Sending things to other pills has [a page of its own](sharing.md).
 The bar starts the pill. The pill reads messages from stdin and writes its own to stdout. Each message is one line of JSON in UTF-8, at most 1 MiB. What the pill writes to stderr ends up in
 the bar's log.
 
-The bar says hello. The pill answers, and shows its tab and its peek:
+The program is a file called `pill` in the pill's folder. Write `"api": 1` in its `<Name>Config.json`. Without that, the bar expects [the simple form](#the-simple-form).
+
+The bar says hello, with the pill's settings in `instances`. This pill has one entry, called `disks`:
+
+```json bar
+{"msg": "hello", "api": 1, "pill": "disks", "instances": {"disks": {"warnAt": 0.85}}, "surroundings": {"language": "en", "locale": "en_GB", "dateTime": {"clock": "24h"}, "units": {"temperature": "celsius"}, "theme": "nord/dark", "light": false, "reduceMotion": false, "colors": {"text": "#ECEFF4"}}, "stateDir": "/home/ada/.local/state/ostrobar/pills/disks"}
+```
+
+The pill answers, and shows its tab and its peek. In `place`, it uses the name from `instances`:
 
 ```json pill
 {"msg": "hello", "api": 1, "commands": ["refresh"]}
@@ -56,7 +68,7 @@ The bar takes care of the cursor, the keyboard, Esc, and opening and closing car
 | Field | What it is |
 |---|---|
 | `place` | Where something is: `instance` (which of the pill's entries in the settings), `screen`, and `tab` for a pill with several tabs. From a pill, no `screen` means all of them |
-| `part` | `tab` (on the bar), `peek` (the small card) or `full` (the pinned card) |
+| `part` | `tab` (on the bar), `peek` (the small card) or `full` (the full card). A card that stays open after a click is **pinned** |
 | `request` | A number chosen by the one that asks. The answer has the same number |
 
 A `?` after a field means that it can be left out.
@@ -166,9 +178,9 @@ A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.r
 |---|---|---|
 | `show` | `place`, `part`, `view` | Shows a [view](#a-view) |
 | `update` | `place`, `part`, `nodes` | Replaces the elements that have the same `id`. If one of them is wrong, none are replaced |
-| `hide` | `place` | Removes the pill from the bar until the next `show` |
-| `settingsProblems` | `instance`, `problems` | Something is wrong with an entry's settings, such as two that don't fit together. `problems` is a list of texts in the user's language, at most 8, and an empty list means that all is well again. ⚠ on the bar shows them, with a button that opens the settings |
-| `tabs` | `place`, `tabs` | Gives an entry several tabs, each with its own cards. `tabs` is a list of names, in order. Then `show` each of them with its name as `tab` in `place`. At most 64 |
+| `hide` | `place` | Removes the pill from the bar, and forgets its cards. To bring it back, `show` the tab and the cards again |
+| `settingsProblems` | `instance`, `problems` | Something is wrong with an entry's settings, such as two that don't fit together. `problems` is a list of texts in the user's language, at most 8 of 300 characters each. An empty list means that all is well again. ⚠ on the bar shows them, with a button that opens the settings |
+| `tabs` | `place`, `tabs` | Gives an entry several tabs, each with its own cards. `tabs` is a list of names, in order. Then `show` each of them with its name as `tab` in `place`. At most 64, each with a name of its own of at most 64 bytes |
 | `open` | `place`, `part` | Opens its card. Without a `screen`, on the one the user is on |
 | `close` | `place`, `away`? | Closes its card. Use `away` when a window is about to take over, so that the bar lets go of the keyboard |
 | `popups` | `place`, `popups` and [more](#popups) | Shows popups |
@@ -182,7 +194,7 @@ A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.r
 |---|---|---|
 | `set` | `instance`, `setting`, `value` | Changes one of the pill's own settings, in the user's `config.json`. Null goes back to the usual value |
 | `keep` | `request`, `instance`, `setting`, `value` | The same for a secret setting, which is saved in the keyring. `value` is `{"secret": "…"}`, and an empty one removes it. The setting must be listed under `"secrets"` in `<Name>Config.json` |
-| `setBarLocation` | `request`, `location` | Changes the bar's location, to one that the user has chosen in the pill's card. It must come within 5 seconds of an `action`, and only once for each |
+| `setBarLocation` | `request`, `location` | Changes the bar's location, to one that the user has chosen in the pill's card. It must come within 5 seconds of an `action`, and only once for each. The pill must have asked for the location with `needs` in its `hello` |
 
 `keep` and `setBarLocation` are answered with `saved`. The user may have to unlock the keyring first.
 
@@ -232,7 +244,7 @@ A tab only uses `root` and `title`.
 | `onEscape`? | In a card: an action that Esc sends instead of closing the card, for going back a step |
 | `wheel`? | An action for the mouse wheel. `value` is the number of steps, where up is positive. There must be another way to do the same thing. On a `slider`, ← and → send it too |
 | `extra`? | On a tab: left out when there is too little room. Keep the most important |
-| `only`? | On a tab, in a `line` or `column`: only shown in one place. `across` is a bar at the top or bottom, `side` is a side bar, and `folded` is a pill that is folded out from a side bar |
+| `only`? | On a tab, in a `line` or `column`: only shown in one place. `across` is a bar at the top or bottom, and `side` is a side bar. `folded` is a pill that is folded out from a side bar |
 
 ## Elements
 
@@ -254,7 +266,7 @@ A tab only uses `root` and `title`.
 
 | `type` | Fields | What it is |
 |---|---|---|
-| `glyph` | `icon`, `size`?, `color`?, `breathes`? | An icon. `breathes` makes it fade in and out while something is going on. On a tab, one without a `color`, or in `text`, `textSoft`, `textDim` or `buttonText`, turns to `buttonHover` under the cursor and while the card is open |
+| `glyph` | `icon`, `size`?, `color`?, `breathes`? | An icon. `breathes` makes it fade in and out while something is going on. On a tab, the icon turns to `buttonHover` under the cursor and while the card is open. That is so if it has no `color`, or one of `text`, `textSoft`, `textDim` and `buttonText` |
 | `appIcon` | `app`, `size`?, `faint`? | An app's icon. `app` is its id (`firefox`), an icon's name or a path |
 | `avatar` | `picture`?, `app`?, `icon`, `faint`? | A round picture with the app's icon in the corner. Without a picture, the app's icon is used, and then `icon` |
 | `picture` | `path`, `ratio`? | A picture. `ratio` is its width divided by its height, from 0.1 to 10. With it, the space is kept free even before there is a picture |
@@ -376,7 +388,7 @@ A drawing to point in, such as for picking a colour.
 | Field | What it is |
 |---|---|
 | `width`, `height`, `shapes` | As in a drawing |
-| `x`?, `y`? | Where the mark is, from 0 to 1. With only one of them, it only moves that way |
+| `x`?, `y`? | Where the mark is, from 0 to 1. With only one of them, it only moves that way. At least one is needed |
 | `step`? | How far an arrow key moves it. Usually 0.02 |
 | `action` | Sent all the time while it moves, with a text such as `0.25 0.8` |
 
@@ -430,22 +442,24 @@ If there is a serious fault in a view, it is **refused**: the last good one stay
 
 | Refused | |
 |---|---|
-| Too large | More than 2000 elements (each of the `choices` counts), more than 32 inside each other, or more than 5000 shapes and areas |
-| A wrong `id` | The same `id` twice, or an `update` of one that doesn't exist. Fields, `scroll` and `choices` must have an `id` |
+| Too large | More than 2000 elements (each of the `choices` counts), more than 32 inside each other, or more than 5000 shapes and areas. Also more than 8 popups |
+| A wrong `id` | The same `id` twice, also among the `choices` or the popups, or an `update` of one that doesn't exist. Fields, `scroll` and `choices` must have an `id` |
 | A wrong colour or space | A bare `#rrggbb`, a data colour that isn't a colour, or a space that isn't one of the steps |
 | A wrong number | Outside its limits, such as a `meter` above 1, `minutes` from 1440 and up, or a slider whose `min` isn't below its `max`. Also no columns or rows, or a drawing without a size |
-| Something empty | A button with neither text nor icon, or a blend of fewer than two colours |
+| Something empty | A button with neither text nor icon, a blend of fewer than two colours, or a `pad` with neither `x` nor `y` |
 
 | Reported | |
 |---|---|
-| No `spoken` | On a button with only an icon, a `surface`, `press`, `picture`, `cover`, `playhead`, `bars`, `pad`, `drawing` or area. Use `""` for decoration |
-| No label | On a field |
-| No `title` | On the view |
-| A name that doesn't exist | A colour that the theme doesn't have, or an unknown `id` in `focus`, `marked` or `picks` |
+| No `spoken` | On something that can be used: a button with only an icon, a `surface`, `press`, `playhead`, `pad` or area. It always needs words |
+| No `spoken`, not even `""` | On a `picture`, `cover`, `bars`, `drawing`, or a `meter` with an empty `label`. Use `""` if it is only decoration |
+| An empty `label` | On a field without `spoken`, or on one of the `choices` |
+| An empty `title` | On the view |
+| A name that doesn't exist | A colour that the theme doesn't have, or an unknown `id` in `focus`, `marked`, `picks` or a group's `current` |
 
 ## Popups
 
-Popups are small views that open by themselves, such as a notification. They are shown below the pill, or in the top right corner if the pill isn't there. They wait while a card is open.
+Popups are small views that open by themselves, such as a notification. They are shown next to the pill, and wait while a card is open on that screen. If the pill isn't there, they are
+shown in the top right corner.
 
 ```json pill
 {"msg": "popups", "place": {"instance": "mail"}, "popups": [{"id": "7", "seconds": 6, "view": {"root": {"type": "text", "text": "Lunch?"}, "title": "Mail from Anna: Lunch?"}}]}
@@ -468,7 +482,7 @@ The message always has all the popups that should be there, at most 8. Those tha
 |---|---|
 | `id` | Its name. Use the same one to change it |
 | `view` | What it shows. If it has `focus`, it gets the keyboard, for typing in. If the user goes elsewhere, the `onEscape` action is sent |
-| `seconds`? | How long it stays. Then `popupGone` is sent, and you remove it from the list. The time stops while the cursor is on it, and while an open card hides it. Without it, the popup stays |
+| `seconds`? | How long it stays. Then `popupGone` is sent, and you remove it from the list. The time stops while the cursor is on it, and then starts from the beginning. It also stops while an open card hides it, and then goes on. Without it, the popup stays |
 | `urgent`? | Gives it a red border, and a screen reader says it at once |
 | `unspoken`? | A screen reader doesn't say it |
 
@@ -507,7 +521,7 @@ It works as usual, but `visible` is always `false`, and what it shows isn't show
 
 | Field | What it means |
 |---|---|
-| `visible` | The pill is shown on a screen that is on: a tab or an open card. It is `false` if there is no room for it, if the screens that show it are off to save power and nobody uses the bar there, or if it only runs as a [background service](#without-being-on-the-bar) |
+| `visible` | The pill is shown on a screen that is on: a tab or an open card. It is `false` if there is no room for the pill, or if it only runs as a [background service](#without-being-on-the-bar). It is also `false` if the screens that show it are off to save power and nobody uses the bar there |
 | `userAway` | The mouse and the keyboard haven't been used for a while (`awayAfterMinutes`). The screen is usually still on |
 
 | | What to do |
@@ -521,8 +535,31 @@ It works as usual, but `visible` is always `false`, and what it shows isn't show
 ⚠ points out a setting in the user's config that isn't among the `"settings"` in `<Name>Config.json`. For a setting that is an object, or a list of objects,
 list the names that it can have inside: `"innerNames": {"groups": ["name", "where"], "groups.where": ["x", "y"]}`. Without a list, any names are accepted.
 
+## Private things
+
 If your pill shows something private, such as messages, write `"private": true` in `<Name>Config.json`. ⚙ then suggests hiding it in screenshots and recordings. Nothing is
 hidden until the user chooses it.
+
+## How the settings are shown
+
+⚙ shows the `"settings"` in `<Name>Config.json`. These fields beside them are optional:
+
+| Field | What it is |
+|---|---|
+| `shownWhen` | Settings that only matter when another one has a certain value: `{"model": {"provider": "openmeteo"}}`. Give a list if there are several such values. ⚙ hides the setting otherwise, and removes it from `config.json` when the other one is changed |
+| `idSetting` | The setting that tells the pill's entries apart, if the user can have many of them. ⚙ then shows them all on one page |
+| `sideText` | `true` if the pill shows its text on a side bar too, and not only its icon. The user can change it |
+
+The [names and explanations](../../languages/README.md#for-developers-add-a-text) of the settings are in the pill's languages. If one is missing, ⚙ shows the comment above the setting instead.
+
+To give a setting a list of choices, write each one in that comment, with at least two spaces after the value:
+
+```jsonc
+// Which disks to show:
+// "all"   every disk
+// "full"  only those that are almost full
+"show": "all",
+```
 
 ## For the set-up
 
@@ -575,7 +612,7 @@ The answer is `managed`. A command that changes something gives null, if nothing
 | `preview` | `light`?, `colors`, or null | Tries colours without saving them. Null ends it |
 | `saveTheme` | `name`, `light`, `colors`, `recipe`? | Saves a theme and starts using it. Gives its name as `theme`. The errors are `name` (it has no letters or digits) and `builtin` (it is one of the bar's own) |
 | `apps` | | Lists the installed apps that can follow the theme: `app`, `title`, and in `needs` what is missing (`file` and `line`, or only a command to run once) |
-| `setUp` | | Says what the set-up can add: `accessibility` (accessibility aids, and whether each is set up), `capture` and `lens` (whether each plugin for Hyprland is loaded) and the `command` to run in a terminal, with `--accessibility`, `--capture` or `--lens` after it |
+| `setUp` | | Says what the set-up can add. `accessibility` has the accessibility aids, and whether each is set up. `capture` and `lens` say whether each plugin for Hyprland is loaded. `command` is what to run in a terminal, with `--accessibility`, `--capture` or `--lens` after it |
 | `lens` | `"on"`, `"off"`, `"toggle"`, `"zoomIn"` or `"zoomOut"` | Turns the magnifying glass on or off, or changes how much it enlarges |
 | `forgetUser` | | Deletes the locations and what the bar remembers, and tells all pills to do the same |
 | `open` | `"config"` or `"privacy"` | Opens the settings file, or shows what is saved and sent |
@@ -596,7 +633,7 @@ The answer is `managed`. A command that changes something gives null, if nothing
 | `others` | The other pills: `pill`, `title`, `description`, `serviceText`, `needs` (packages) and `installed` |
 | `bars` | Where pills can be: `path` (such as `bar`, `bar/side/left` or `monitors/DP-1`), `screen`, `mode`, `edge` and `rows` |
 | `keys` | [The shortcuts](#shortcuts-in-get) |
-| `captures` | What captures show: `bar`, `popups`, `pills` and `apps`, with `name`, `title`, `visibility` (`shown`, `leftOut` or `blackBox`) `isSuggested` and `isOpen` for each pill and app. `bar` and `popups` say what is shown in the end, with all that is hidden. `isBarShownByChoice` and `arePopupsShownByChoice` if the user has chosen to show them anyway, and `leavesSomethingOut` if anything isn't shown. `hasOnlyChosenApps` if captures show only chosen apps, with `isChosen` for each of them, and `canHaveOnlyChosenApps` if that can be turned on now. `canShowRestOfBar` if captures can show the rest of the bar when a pill is hidden |
+| `captures` | What captures show: `bar`, `popups`, `pills` and `apps`. Each pill and app has `name`, `title`, `visibility` (`shown`, `leftOut` or `blackBox`), `isSuggested`, `isOpen` and `isNotFound`. The last means that it is hidden, but there is nothing with that name. `bar` and `popups` say what is shown in the end, with all that is hidden. `isBarShownByChoice` and `arePopupsShownByChoice` if the user has chosen to show them anyway, and `leavesSomethingOut` if anything isn't shown. `hasOnlyChosenApps` if captures show only chosen apps, with `isChosen` for each of them, and `canHaveOnlyChosenApps` if that can be turned on now. `canShowRestOfBar` if captures can show the rest of the bar when a pill is hidden. `sharedScreen` is the screen that the virtual screen for sharing shows, or empty. `screens` are those to choose from. `canShareScreen` says whether there can be a virtual screen now |
 | `lens` | The magnifying glass: `on`, `zoom`, `size`, `color` and `inCaptures`. Null if it isn't installed |
 
 ### A pill in `get`
@@ -604,6 +641,8 @@ The answer is `managed`. A command that changes something gives null, if nothing
 | Field | What it is |
 |---|---|
 | `pill`, `instance`, `title` | Which one it is |
+| `idSetting` | The setting that tells its entries apart, or null |
+| `rows` | The rows it is in, such as `bar/right` |
 | `opens`, `opensAs` | How its card opens, and what the user has chosen |
 | `sideText` | Whether it shows text on a side bar. Null if it isn't on one |
 | `settings` | Its settings: `key`, `name`, `note`, `kind`, `value`, `default`, `isSetByUser` and `options` |
@@ -623,7 +662,7 @@ The answer is `managed`. A command that changes something gives null, if nothing
 
 ## The simple form
 
-A shorter way to make a small pill. In Python, [`ostrobar.py`](../../python/ostrobar.py) does it for you. See [the example](../../pills/pythonExample/pill.py).
+A shorter way to make a small pill. It has a text, an icon and one card. It can't send things to other pills, show popups, answer commands or save its settings. For those, use the messages above. In Python, [`ostrobar.py`](../../python/ostrobar.py) does it for you. See [the example](../../pills/pythonExample/pill.py).
 
 A pill uses the simple form unless its `<Name>Config.json` has `"api": 1`. Each line that it writes is everything it shows:
 
@@ -632,7 +671,8 @@ A pill uses the simple form unless its `<Name>Config.json` has `"api": 1`. Each 
 ```
 
 - With `"hidden": true`, or neither `text` nor `icon`, the pill isn't on the bar.
-- `width` is `XS`, `S`, `M`, `L` or `XL`. A number of pixels becomes the nearest of them.
+- `name` is what a screen reader calls the pill. Without it, the card's title is used, or else the name of the pill's folder.
+- `width` is `XS` (the usual), `S`, `M`, `L` or `XL`. A number of pixels becomes the nearest of them.
 - `color` is one of [the theme's](#colours-spaces-and-text-sizes), or `#rrggbb`. If it isn't known, the usual colour is used.
 
 **What it reads:**

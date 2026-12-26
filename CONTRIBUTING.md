@@ -28,9 +28,10 @@ A pill of your own doesn't have to be part of ostrobar. Anyone can put it in the
 1. Read [Developing ostrobar](docs/developing.md), above all [the rules](docs/developing.md#the-rules).
 2. Make your change on a branch. Keep it to one thing.
 3. Add a test that fails without your change, if it can be tested.
-4. Run [the checks](docs/developing.md#before-you-commit). GitHub runs them too.
-5. If the change can be seen, try it in a running bar.
-6. Open a pull request. Say what it changes and why, and what you have tested. Add a picture if the change can be seen, with made-up data in it.
+4. Change the documentation too. If users will notice the change, add a line under "Unreleased" in `CHANGELOG.md`.
+5. Run [the checks](docs/developing.md#before-you-commit). GitHub runs them too.
+6. If the change can be seen, [try it next to your own bar](docs/developing.md#run-it-from-the-source). You don't need a virtual machine for that.
+7. Open a pull request. Say what it changes and why, and what you have tested. Add a picture if the change can be seen, with made-up data in it.
 
 Your contribution gets the same [MIT licence](LICENSE) as the rest.
 

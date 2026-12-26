@@ -7,7 +7,7 @@ Shows whether Num Lock or Caps Lock is on. The pill is bright when it is on, and
 | `1` | Num Lock |
 | `a` or `A` | Caps Lock |
 
-To show both, add the pill twice:
+To show both, add the pill twice. Write this in [your `bar`](../../docs/reference/config.md#the-pills-on-the-bar):
 
 ```json
 { "lockKeys": [{ "lockKey": { "key": "num" } }, { "lockKey": { "key": "caps" } }] }
@@ -15,11 +15,11 @@ To show both, add the pill twice:
 
 ## Turn it on and off with a click
 
-This needs permission to press keys on your keyboard. `ostrobar setup` offers to give it. You can also do it yourself, in this pill's folder:
+This needs permission to press keys on your keyboard. `ostrobar setup` offers to give it. You can also do it yourself. The files are in `/usr/share/ostrobar`, or in `/usr/local/share/ostrobar` if you used the install script:
 
 ```sh
-sudo sh install.sh            # give permission
-sudo sh install.sh --remove   # take it back
+sudo sh /usr/share/ostrobar/pills/lockKey/install.sh            # give permission
+sudo sh /usr/share/ostrobar/pills/lockKey/install.sh --remove   # take it back
 ```
 
 It works from the next time you log in. The permission only lets the bar press keys, never read what you type.

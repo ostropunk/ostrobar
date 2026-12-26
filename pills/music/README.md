@@ -35,11 +35,11 @@ left:
 
 ## Settings
 
-Change this under ⚙ → **Pills**, or in `config.json`: `{ "music": { "seekSeconds": 10 } }`.
+Change this under ⚙ → **Pills**. In `config.json`, write `{ "music": { "seekSeconds": 10 } }` instead of `"music"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `seekSeconds` | `5` | How many seconds ← and → move on the track's line (1 to 60) |
+| `seekSeconds` | `5` | How many seconds ← and → move when the track's line is selected (1 to 60) |
 
 ## What it needs
 

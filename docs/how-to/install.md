@@ -36,8 +36,7 @@ There are three ways to install. If you are unsure, use the first.
 The script downloads the bar ready to use. If you would rather build it on your own computer, run `bash install.sh --build`. That takes
 a few minutes. The script also does this by itself if there is no ready-built bar for your computer, such as one with an ARM processor.
 
-If your system has a library that is too old for the bar, the script asks before it updates it, since other programs may use the
-same one. If you say no, nothing is changed.
+If your system has a library that is too old for the bar, the script asks before it updates it. Other programs may use the same library. If you say no, nothing is changed.
 
 ## Arch packages
 
@@ -125,13 +124,15 @@ Click ⚙ on the bar and choose **Pills**.
 
 ## Uninstall
 
-1. Take back what the set-up changed in your files. If you have run it several times, repeat this for each run:
+1. If you also want to delete what the bar has saved about you, click ⚙ and choose **Privacy** → **Forget everything**.
+2. Take back what the set-up changed in your files. If you have run it several times, repeat this for each run. [What a pill has set up in
+   the system](../reference/setup.md#what-undo-leaves) stays, and you have to take that back before you remove the bar.
 
    ```sh
    ostrobar setup --undo
    ```
 
-2. Remove the bar, in the same way as you installed it:
+3. Remove the bar, in the same way as you installed it:
 
    | Installed with | Command |
    |---|---|
@@ -139,4 +140,12 @@ Click ⚙ on the bar and choose **Pills**.
    | Arch packages | `sudo pacman -Rs $(pacman -Qq \| grep '^ostrobar')` |
    | NixOS | `nix profile remove ostrobar` |
 
-Your own settings stay in `~/.config/ostrobar`. Delete that folder if you don't want them any more.
+   If you no longer have `install.sh`, download it first, without running it:
+
+   ```sh
+   curl -fsSLO https://raw.githubusercontent.com/ostropunk/ostrobar/main/install.sh
+   ```
+
+4. Your settings are still there. If you don't want them any more, delete `~/.config/ostrobar`, `~/.local/state/ostrobar`, `~/.local/share/ostrobar` and `~/.cache/ostrobar`.
+
+Your calendars, and the passwords in your keyring, stay until you remove them. [Where they are](../reference/privacy.md).

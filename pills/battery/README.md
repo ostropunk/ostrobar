@@ -12,7 +12,7 @@ You get a notification when the battery is low.
 
 ## Settings
 
-Change this under ⚙ → **Pills**, or in `config.json`: `{ "battery": { "warnAt": 15 } }`.
+Change this under ⚙ → **Pills**. In `config.json`, write `{ "battery": { "warnAt": 15 } }` instead of `"battery"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

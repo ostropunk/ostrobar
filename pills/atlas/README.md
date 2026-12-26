@@ -9,12 +9,20 @@ A map with search and directions. The map comes from OpenStreetMap.
 - **Right-click on the map** to see what is there.
 - **Get directions:** choose a place, and then car, bike, walking or public transport. *Start here* makes a place the start of your
   next trip.
-- **Send a route to your phone:** get directions, and choose your phone under *Send the route to*. It opens in Google Maps there. Turn on
-  `phone.send` first.
+- **Send a route to your phone:** first [turn on](../../docs/how-to/pills-together.md#turn-it-on) `phone.send`. Then get directions, and choose your phone under
+  *Send the route to*. It opens in Google Maps there.
 - **Change how the map looks:** choose between standard, terrain, cycling, public transport and humanitarian. You can also make it light or
   dark, or let it follow the theme.
 - **Change the bar's place:** choose a place and press ⌂. The weather and the calendar then use it.
 - **Start over:** the crosshair button clears the place and the route, and shows where you are.
+
+## Set it up
+
+You can use the map without this. Run it if you want location links (`geo:`) to open in the map, or if the map can't find where you are:
+
+```sh
+ostrobar setup --pill atlas
+```
 
 ## Shortcuts
 
@@ -40,7 +48,7 @@ Turn these on under ⚙ → **Pills**. [More about sharing](../../docs/how-to/pi
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "atlas": { "zoom": 12 } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "atlas": { "zoom": 12 } }` instead of `"atlas"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -55,7 +63,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "atlas": { "zoom":
 ## What it needs
 
 - `curl`
-- `geoclue`, if you want the map to find where you are. Otherwise it uses the bar's place
+- `geoclue`, and Wi-Fi, if you want the map to find where you are. Otherwise it uses the bar's place
 
 The map uses free services run by volunteers, meant for light, personal use. [Privacy](../../docs/reference/privacy.md) says what each of them
 gets, and [THIRD-PARTY.md](../../THIRD-PARTY.md#the-map) has their terms.

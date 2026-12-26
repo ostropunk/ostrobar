@@ -7,11 +7,14 @@ Shows new notifications as they arrive, and lists earlier ones under a bell.
 - **Click the bell** to see the list.
 - **Click a notification** to open it and go to its app.
 - **Close a notification** with ×, a right-click or the Delete key.
+- **Open a link** by clicking it. With the keyboard, `o` opens the first link in the notification.
 - **Reply** directly in the notification, if the app allows it. Enter sends, and Esc cancels.
 - **Do not disturb:** click the bell with the middle button. Only critical notifications then pop up.
 
 New notifications pop up under the bell on the screen you are using. At most four are shown at a time, and "+2" means that there are two more. They stay a few
 seconds, or as long as you point at one or write a reply. Critical ones stay until you close them.
+
+If [a mode](../../docs/how-to/bar-modes.md) holds back notifications, they come when the mode ends. A dot by the bell means that some are not in the list yet.
 
 While the list is open, nothing in it moves. New notifications are added at the end, and closed ones turn grey.
 
@@ -28,7 +31,7 @@ If there is no bell on the screen, notifications pop up in the top right corner.
 
 ## Show some notifications in another place
 
-You can make groups, called **streams**, that pop up somewhere else on the screen. This one puts chat messages in the bottom left corner:
+You can make groups that pop up somewhere else on the screen. This one puts chat messages in the bottom left corner. Write it instead of `"notification"` in your `bar`:
 
 ```json
 { "notification": { "popupGroups": [
@@ -55,7 +58,7 @@ With `notification.doNotDisturb` turned on, [automations](../../docs/how-to/auto
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "notification": { "popupSeconds": 10 } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "notification": { "popupSeconds": 10 } }` instead of `"notification"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -66,7 +69,7 @@ Change these under ⚙ → **Pills**, or in `config.json`: `{ "notification": { 
 ## If the bell shows ⚠
 
 Only one program can receive notifications. ⚠ means that another program does it, such as mako, dunst or swaync. The card says which. Close that program, and the bell
-takes over.
+takes over. If it starts again by itself, uninstall it.
 
 ## What it needs
 

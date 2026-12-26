@@ -1,14 +1,14 @@
 # The scene: captures show only what you choose
 
 This page is about recordings and shared screens that show a list of chosen apps, and nothing else. The bar and the plugin
-[ostrobar-capture](https://github.com/ostropunk/ostrobar-capture) do it together.
+[ostrobar-capture](https://github.com/ostropunk/ostrobar-capture) do it together. It needs a version of the plugin that [isn't published yet](captures.md#how-it-is-hidden).
 
 ## What the user gets
 
 The user works as usual, with everything on the screen. Others see a copy of it: the same windows in the same places, but only the chosen ones, with the
 wallpaper behind. A window that opens, a notification or a password prompt isn't in the copy until the user has allowed it.
 
-The capture pill turns this on and off, has the list of apps, and shows clearly that it is on.
+The capture pill and ⚙ turn this on and off, and have the list of apps. The capture pill also shows clearly that it is on.
 
 ## Step 1: windows are left out, not only layers
 
@@ -28,7 +28,7 @@ hidden layer is seen, and the edge of a hidden window's menu. So are the titles 
 `ostrobarcapture`. If it goes away, the bar says so in ⚠ at once. The rules stay, so nothing that was hidden is shown: it becomes black boxes.
 
 The plugin's setting `draw_always` leaves out what has no rules, such as the list of an input
-method and Hyprland's own messages. Hyprland reports an unknown setting as a mistake when the plugin isn't loaded, so the bar only sends it when it is. It isn't in the file with the rules. When Hyprland reads its config, such a list can therefore be seen until the bar has sent the setting again.
+method and Hyprland's own messages. Hyprland reports an unknown setting as a mistake when the plugin isn't loaded, so the bar only sends it when it is. It isn't in the file with the rules. When Hyprland reads its config, such a list can be seen until the bar has sent the setting again.
 
 This already works for every program that gets its picture from Hyprland, and with the user's ordinary screen. It doesn't work for programs that [go past Hyprland](captures.md#ways-past-hyprland).
 
@@ -37,7 +37,7 @@ This already works for every program that gets its picture from Hyprland, and wi
 Done. The same drawing goes to a virtual screen called `ostrobar-shared`, which other programs find as an ordinary screen. The user
 sees which screen is shared, and the real one is never chosen by mistake. The setting is `sharedScreen`, with the name of the real screen to show.
 
-**The bar creates the screen, and the plugin draws on it.** The bar has Hyprland make it (`hyprctl output create headless`) with the same size and refresh rate as the real one. The plugin's settings
+**The bar creates the screen, and the plugin draws on it.** The bar has Hyprland make it with `hyprctl output create headless`. It gets the same size and refresh rate as the real one. The plugin's settings
 `shared_screen` and `shared_screen_shows` name the two screens. Programs that share the virtual screen get a new picture each time the real one changes. The virtual one is only drawn when
 a program waits for a picture of it.
 

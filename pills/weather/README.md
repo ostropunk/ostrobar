@@ -9,7 +9,7 @@ day.
 
 With the keyboard, ↑ and ↓ move between the parts, and ← and → along the hours.
 
-If the service doesn't answer, you see the last forecast, marked "offline".
+If the service doesn't answer, you see the last forecast, marked "offline". If the forecast is old, the card says when it was fetched.
 
 ## Choose your place
 
@@ -20,7 +20,7 @@ If the service doesn't answer, you see the last forecast, marked "offline".
 
 This changes the location for the whole bar, but not your home address.
 
-Your location is saved in your keyring. If the keyring is locked when the bar starts, you are asked to unlock it. If you didn't, click the pill to be asked again.
+Your location is saved in your keyring. If the keyring is locked when the bar starts, you are asked to unlock it. If you closed that question, click the pill to be asked again.
 
 You can also use a command: `ostrobar location set Stockholm 59.33 18.07`.
 
@@ -46,7 +46,7 @@ With `weather.now` turned on, automations can follow the weather, and the calend
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "weather": { "provider": "openmeteo" } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "weather": { "provider": "openmeteo" } }` instead of `"weather"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

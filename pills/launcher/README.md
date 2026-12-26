@@ -60,7 +60,7 @@ Replace 1000 with your user number, which `id -u` shows.
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "launcher": { "browser": "firefox" } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "launcher": { "browser": "firefox" } }` instead of `"launcher"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

@@ -14,7 +14,7 @@ A faint icon means that the app has nothing to tell you. If you see a plain app 
 
 ## Settings
 
-Change this under ⚙ → **Pills**, or in `config.json`: `{ "tray": { "hiddenIds": ["nm-applet"] } }`.
+Change this under ⚙ → **Pills**. In `config.json`, write `{ "tray": { "hiddenIds": ["nm-applet"] } }` instead of `"tray"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

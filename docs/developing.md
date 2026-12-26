@@ -35,7 +35,8 @@ Some words that you will meet:
 |---|---|
 | Tab | What a pill shows on the bar |
 | Peek | The small card that opens when the cursor rests on the pill |
-| Full view | The larger card that opens on a click, and stays open |
+| Full card | The larger card that opens on a click. It is **pinned**, which means that it stays open |
+| Box, pillbox | One or more pills with the same background on the bar |
 | Card, panel | A card grows out of the bar. A panel opens a little below it |
 | View | A description of what to show, in JSON |
 | Element | A part of a view, such as a text or a button |
@@ -74,10 +75,13 @@ A pill has a folder of its own:
 
 | File | What it is |
 |---|---|
-| `pill` | The program. In the simple form, `pill.py` |
-| `<Name>Config.json` | Its settings and what it needs. The comments become the explanations in ⚙ |
+| `pill` | The program, which must be executable. In Python, `pill.py`, which doesn't have to be |
+| `<Name>Config.json` | Its settings and what it needs. ⚙ shows the comments as explanations, if the pill's languages have none |
 | `languages/` | Its texts, one file for each [language](../languages/README.md) |
 | `README.md` | How to use it |
+
+If you copy an example, change its name everywhere: the folder, `<Name>Config.json`, and the first part of the names of texts, such as `pill.t("pythonExample.disks")`. The bar
+helps `pill.py` find the library `ostrobar.py`, so you don't have to copy that.
 
 **A pill of your own** goes in `~/.config/ostrobar/pills/<name>/`. Then add it to your bar under ⚙ → **Pills**.
 
@@ -97,8 +101,8 @@ A running bar starts the new version by itself. The bar and the other pills don'
 
 - **A pill works alone.** It never uses another pill's code or files, and works even if no other pill is there. It reaches other pills only through Share.
 - **Our pills use nothing that other people's pills can't.**
-- **The bar never waits for a pill and never trusts one.** It checks everything before drawing it.
-- **Only `crates/bar` may use GTK.** Only an adapter in `crates/compositor` may know about a certain compositor, such as Hyprland.
+- **The bar never waits for a pill and never trusts one.** Otherwise, one slow or faulty pill could stop the whole bar. It checks everything before drawing it.
+- **Only the bar and the prompter may use GTK.** Pills never do. Only an adapter in `crates/compositor` may know about a certain compositor, such as Hyprland.
 - **Old and new versions must work together.** If a message or field is unknown, it is ignored. The version number of the protocol only changes when that isn't
   enough.
 - **A list doesn't move while its card is open**, so that nobody clicks on the wrong thing. The kit has `keep_order` for this.
@@ -127,10 +131,11 @@ A running bar starts the new version by itself. The bar and the other pills don'
 
 - **Look before you write.** Use the kit, the standard library or a well-known crate. If you solve a common problem in your own way, explain why in
   [decisions](explanation/decisions.md).
-- **If two pills need it, put it in the kit.** Fix a fault for all pills at once, with a test that fails if it comes back.
+- **If two pills need it, put it in the kit.** A fault is then fixed for all pills at once. Add a test that fails if it comes back.
 - **Use names that say what things are and do.** [Names in the code](developing/names.md) has the rules and the words we use. A function does one thing.
 - **Wait for something to happen, not for some time to pass.** Timers are for things that are about time.
-- **No `unwrap`, `panic` or `unsafe`** outside tests. There is [one exception](explanation/decisions.md#the-protocol), in `memory.rs`.
+- **No `unwrap`, `panic` or `unsafe`** outside tests. There is [one exception](explanation/decisions.md#the-protocol), in `memory.rs`. Code that is made from the description of
+  a Wayland protocol may also have it.
 - **Write comments for someone who is new to the code.** Use whole sentences that name the thing they are about. Say what the code can't: why it is done, what a value
   means, what goes wrong otherwise. Don't put a comment in parentheses, and leave it out if the code already says it.
 - **Tidy up in a commit of its own**, which doesn't change what the program does.
@@ -153,6 +158,7 @@ the bar runs on. A program built there also runs on newer systems, but not the o
 - Write whole sentences with everyday words. Start with what most people need, and put exceptions last.
 - Explain a new word once, and then use the same word everywhere.
 - Keep pages for users apart from pages for developers.
+- Follow the four principles of ISO 24495-1, the standard for plain language. Readers get what they need, find it easily, understand it easily and can use it.
 
 | Folder | What goes there |
 |---|---|
@@ -169,7 +175,9 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-None of them needs a running bar or a network. GitHub runs the same three on every push. It also tests the install script, and that links in comments lead somewhere
-([test.yml](../.github/workflows/test.yml)). If the change can be seen, also [test it in a running bar](developing/tests.md).
+None of them needs a running bar or a network. If you change a card's fields or buttons, also run `bash tests/fields.sh`. It needs GTK, but shows nothing on your desktop.
+
+GitHub runs all of this on every push. It also tests the install script, the shared parts of the tests for a virtual machine, and that links in comments lead somewhere
+([test.yml](../.github/workflows/test.yml)). Once a week it checks if any crate has a known security hole ([audit.yml](../.github/workflows/audit.yml)). If the change can be seen, also [test it in a running bar](developing/tests.md).
 
 If you change how text is drawn, try it with your own font, with a fallback font, and in another script, such as Japanese. Those are where the height goes wrong.

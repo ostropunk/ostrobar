@@ -6,6 +6,8 @@ A screen reader reads the bar aloud to people who can't see it. The bar tells it
 Most of the time, the text you show is enough. When it isn't, write what should be said in `spoken`: for an icon without text, a picture, a drawing, or anything
 unusual that can be clicked.
 
+In [the simple form](../reference/protocol.md#the-simple-form), only `spoken` can be used. `spokenDetails` and `announce` need the whole protocol.
+
 ## How to write it
 
 | Do | Example |
@@ -22,7 +24,7 @@ quickly through a list then only hear the first part.
 **When something changes** where the keyboard isn't, such as "Nothing found" or "Saved", add `"announce": true` to it. Otherwise nobody hears it. Don't add it to
 something that changes all the time, such as a clock. If there is nothing left on the card to read, send the message `announce` instead.
 
-If something is only decoration, write `"spoken": ""`. The screen reader then skips it.
+If something is only decoration, write `"spoken": ""`. The screen reader then skips it. Something that can be used always needs words.
 
 ## Check it
 

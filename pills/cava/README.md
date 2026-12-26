@@ -4,7 +4,7 @@ Shows the sound as moving bars, while something plays on your computer.
 
 ## Use it
 
-It looks best next to the music, in the same box:
+It looks best next to the music, in the same box. Write this in [your `bar`](../../docs/reference/config.md#the-pills-on-the-bar):
 
 ```json
 { "player": ["musicClient", "cava", "music"] }
@@ -16,7 +16,7 @@ They don't move for music on your phone, and aren't shown if you have turned on 
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "cava": { "bars": 16 } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "cava": { "bars": 16 } }` instead of `"cava"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

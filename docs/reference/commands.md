@@ -41,12 +41,17 @@ For scripts: a command that works ends with exit code 0. One that fails ends wit
 | `ostrobar theme get` | Shows the current theme |
 | `ostrobar theme set nord/dark` | Changes the theme. With only `nord`, it stays light or dark as it is now |
 | `ostrobar theme light` | Changes to the theme's light version. `dark` and `toggle` work the same way |
-| `ostrobar lens toggle` | Turns the [magnifying glass](../how-to/accessibility.md#magnifying-glass) on or off. `on` and `off` choose, and `get` answers `on`, `off` or `none` if it isn't installed |
-| `ostrobar lens zoomIn` | Makes it enlarge more until it is turned off. `zoomOut` makes it enlarge less |
 | `ostrobar lang get` | Shows the current language |
 | `ostrobar lang set sv` | Changes the language |
 
 These changes aren't written to your settings. They last until you change the theme or the language there.
+
+## Magnifying glass
+
+| Command | What it does |
+|---|---|
+| `ostrobar lens toggle` | Turns the [magnifying glass](../how-to/accessibility.md#magnifying-glass) on or off. `on` and `off` choose, and `get` answers `on`, `off` or `none` if it isn't installed |
+| `ostrobar lens zoomIn` | Makes it enlarge more until it is turned off. `zoomOut` makes it enlarge less |
 
 ## Modes and automations
 
@@ -152,6 +157,7 @@ A command works only while its pill is running. Those called `toggle` open the p
 | `ostrobar atlas open "geo:59.33,18.07?q=Name"` | Shows a place on the map |
 | `ostrobar atlas chosenPlace` | Shows the chosen place: its name, a tab, and its position |
 | `ostrobar atlas scheme dark` | Makes the map `light`, `dark` or `auto`. Without a choice, it follows your settings |
+| `ostrobar battery get` | Shows the battery's level |
 | `ostrobar brightness up` | Makes the screen brighter. `down` makes it darker |
 | `ostrobar brightness set 50` | Sets the screen's brightness, from 0 to 100 |
 | `ostrobar brightness get` | Shows the brightness |
@@ -180,3 +186,5 @@ Many commands already have [a shortcut or can get one](keys.md#shortcuts-anywher
 ```lua
 hl.bind("SUPER + M", hl.dsp.exec_cmd("ostrobar launcher tab emoji"))
 ```
+
+A few pills, such as the weather, have no command that opens their card. For those, use `ostrobar bar focusPill weather`. It moves the keyboard to the pill and opens its small card.

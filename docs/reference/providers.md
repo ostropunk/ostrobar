@@ -1,6 +1,6 @@
 # Providers of your own
 
-This page is for those who want the weather or the departures from a service that ostrobar doesn't have, or from a station of their own. A **provider** is a small
+This page is for those who want the weather or the departures from a service that ostrobar doesn't have. It can also be a weather station of your own. A **provider** is a small
 program that the pill runs and asks. It can be written in any language, and nothing needs to be rebuilt.
 
 - [Get started](#get-started)
@@ -45,7 +45,8 @@ The folder's name is what you write in `config.json`. It can have letters, digit
 | `api` | The version of this format: 1 |
 | `pill` | The pill it is for: `weather` or `departures` |
 | `name` | What the card calls it |
-| `credits`? | Where the data comes from, with a link if you like. Many services require it. The card shows it |
+| `credits`? | Where the data comes from, with a link if you like. Many services require it. The card shows the first five. A link starts with `https://` or `http://` |
+| `trips`? | Only for `departures`: `true` if it can also plan trips |
 
 ## Questions and answers
 
@@ -136,12 +137,11 @@ A `stop` in a question is an `id` that the provider has given itself.
 ## What the pill looks after
 
 - **How often the weather asks.** Every half hour, or as set with `updateEveryMinutes`. After an error, it waits longer and longer.
-- **How often the departures ask.** For a board when the old one is running out, when the user opens the card or asks for it, and at most once a minute by
-  itself. After an error, it waits three minutes. For stops while the user types.
+- **How often the departures ask.** They ask for a board when the old one is running out, and when the user opens the card or asks for it. By themselves, they ask at most once a minute. After an error, it waits three minutes. For stops while the user types.
 - **The time.** A program that hasn't answered after 20 seconds is stopped, with everything it has started. Don't leave anything running in the background.
 - **The size.** An answer can be at most 4 MB. The weather uses at most 31 days ahead. Departures use the first 100 departures or trips and 8 stops, and at
   most 300 characters of a text.
 - **The values.** What is missing or makes no sense is left out, such as a departure without a time. The rest is shown.
-- **What goes wrong.** If the program fails or answers with something else, the card says that it can't be reached, as when a service is down. The reason is in
+- **What goes wrong.** If the program fails or answers with something else, the card says that it can't be reached. The reason is in
   the log: `ostrobar log`.
 - **Your changes.** A changed program is used the next time the pill asks. The same goes for `Provider.json`.

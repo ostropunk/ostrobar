@@ -6,7 +6,7 @@ Click the pill and choose. For hibernate, restart and shut down, you have to pre
 
 ## Settings
 
-Change this under ⚙ → **Pills**, or in `config.json`: `{ "power": { "lockCommand": "swaylock" } }`.
+Change this under ⚙ → **Pills**. In `config.json`, write `{ "power": { "lockCommand": "swaylock" } }` instead of `"power"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

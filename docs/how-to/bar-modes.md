@@ -21,7 +21,7 @@ Modes are written in `~/.config/ostrobar/config.json`. This one shows only three
 - `when` says which windows turn the mode on.
 - `bar` says which pills are on the bar meanwhile. The other pills stop until the mode ends.
 
-If several modes could be on at the same time, the first one in the file is used.
+If several modes could be on at the same time, `game` goes first, and then the others in the order that you have written them.
 
 ## Turn a mode on and off yourself
 
@@ -36,7 +36,7 @@ You can put this on a key: see [`mode.<name>` in the keyboard shortcuts](../refe
 |---|---|
 | `ostrobar mode set game` | Turns the mode on, whatever windows are open |
 | `ostrobar mode set off` | Turns modes off |
-| `ostrobar mode set auto` | Lets the windows decide again |
+| `ostrobar mode set auto` | Lets the windows and your [automations](automations.md) decide again |
 | `ostrobar mode get` | Shows which mode is on |
 
 ## Run a command when a mode starts and ends
@@ -73,12 +73,12 @@ If you write a mode called `game`, it replaces the one that comes with the bar. 
 |---|---|
 | `when` | Which windows turn the mode on. See below. Without it, only you or an [automation](automations.md) can turn the mode on |
 | `bar` | The pills on the bar, on every screen. `false` hides the bar. Leave it out to keep your usual bar |
-| `aboveFullscreen` | `true` shows the bar on top of fullscreen windows |
+| `aboveFullscreen` | Fullscreen windows normally cover the bar. `true` shows the bar on top of them |
 | `startCommand` | The command that starts the program, when you turn the mode on and no such window is open |
 | `onStart` | A command to run when the mode turns on |
 | `onEnd` | A command to run when the mode turns off |
 | `notifications` | Which notifications you get. See below |
-| `giveWay` | Which pills shrink or move away when the screen is too narrow, in that order |
+| `giveWay` | Which pills shrink or move away when the screen is too narrow, in that order. It only counts together with `bar`. A mode with a `bar` doesn't use your usual `giveWay` |
 
 **Under `when`:**
 
@@ -100,4 +100,4 @@ Upper and lower case don't matter in `apps` and `titles`. They can be patterns (
 | `popupGroups` | Which [groups of popups](../../pills/notification/README.md) are shown |
 | `critical` | `false` holds back critical notifications too. Otherwise they are always shown |
 
-Notifications that are held back appear when the mode ends.
+For no popups at all, write `"notifications": { "popups": [], "critical": false }`. Notifications that are held back appear when the mode ends.

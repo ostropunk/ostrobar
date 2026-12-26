@@ -13,8 +13,11 @@
 | `capture/` | Installs the plugins for Hyprland: screenshots without the bar, and the magnifying glass |
 | `packaging/` | Packages for Arch and Nix. `build.sh` builds everything, and `lay-out.sh` decides where each file is installed |
 | `recordings/` | Recorded output from pills, for the tests |
+| `examples/` | Examples of [providers](../reference/providers.md), which are the user's own programs that give a pill its data |
 | `tests/` | [Tests in a running bar](tests.md) |
 | `docs/` | The documentation |
+| `install.sh` | Installs the bar without a package |
+| `.github/workflows/` | What GitHub runs: the tests, a weekly check of the crates, and the releases |
 
 ## The bar
 
@@ -48,6 +51,7 @@ What the bar works out before anything is drawn. It doesn't use GTK.
 | `home_folder` | Paths that start with "~/" |
 | `texts` | Joins parts of a text, and writes lengths of time |
 | `config` | The settings, and what is wrong with them |
+| `entries` | What is wrong inside the settings, mostly in the pills', and how to correct it |
 | `edit` | Changes the settings file without touching the rest of it |
 | `json_text` | JSON with comments |
 | `manage` | What ⚙ may ask for and change |
@@ -62,11 +66,15 @@ What the bar works out before anything is drawn. It doesn't use GTK.
 | `own_theme` | A theme made in ⚙ |
 | `language` | Texts in the user's language |
 | `clock`, `dates` | How times and dates are written |
+| `formats` | Which clock, date and unit of temperature the user wants |
 | `keys`, `keymap` | Keyboard shortcuts, and how ⚙ shows them |
 | `focus_moves` | Where an arrow key goes in a card |
+| `element_diff` | Which elements are the same as before when a view changes |
 | `pills` | Which pills run, and where their programs are |
 | `catalogue` | All pills to choose from |
 | `share` | What pills send each other |
+| `providers` | The user's own programs that give a pill its data |
+| `captures` | What screenshots, recordings and screen sharing show |
 | `location`, `keyring` | The bar's location, and what is saved in the keyring |
 | `automations`, `sun` | When automations are active, and when the sun rises and sets |
 | `limits` | Pauses between restarts, and limits on how much a pill may send |
@@ -78,11 +86,18 @@ What the bar works out before anything is drawn. It doesn't use GTK.
 
 ### `crates/bar`
 
-The bar itself. The only part that uses GTK.
+The bar itself. Only this and the prompter use GTK.
 
 | File | What it does |
 |---|---|
-| `app` | Puts everything together |
+| `app` | Puts everything together. The rows below that begin with `app/` are parts of it |
+| `app/automations` | Does what the automations say, and takes it back |
+| `app/mode_commands` | Runs a mode's commands when it starts and ends |
+| `app/keys` | The shortcuts that work anywhere on the desktop |
+| `app/keyring_tasks` | What is kept in the keyring: places, and the pills' secret settings |
+| `app/theming`, `app/preview` | Starts `ostrobar-theming`, and shows a theme while it is being made |
+| `app/updated` | Restarts the bar after an update, and tells what is new |
+| `app/programs` | Runs the bar's own helper programs |
 | `hub`, `scope` | The pills' programs, and their limits |
 | `window` | A window for each screen and edge |
 | `screen_bar` | One bar on a screen: its boxes, what is open, and the cursor |
@@ -100,6 +115,7 @@ The bar itself. The only part that uses GTK.
 | `lens` | The magnifying glass, and loading the plugins for Hyprland |
 | `commands`, `ask` | Commands from outside, and the question of which pill gets something |
 | `idle` | Whether the user is away |
+| `screen_power` | Which screens are off to save power |
 | `style` | The theme as CSS |
 | `watch` | Files that change |
 | `timer` | A task that runs after a while, unless it is stopped |
@@ -121,6 +137,7 @@ The bar itself. The only part that uses GTK.
 | `run` | The steps, and taking a run back |
 | `ask` | Questions in the terminal |
 | `changes`, `diff` | Changes in the user's files, with copies |
+| `summary` | Says in words what changes in the settings |
 | `packages`, `system` | Installing packages, and what a pill needs of the system |
 | `pills` | Adding or removing one pill |
 | `hyprland`, `lua`, `example` | Hyprland's settings |
@@ -177,10 +194,11 @@ The system's services over D-Bus, for pills: the network, Bluetooth and the batt
 | `players` | Music players |
 | `files` | Choosing files |
 | `notifications` | Notifications that can be answered |
+| `test_service` | A made-up program on the bus, for the tests |
 
 ### `crates/fuzz`
 
-Only for tests: gives a function lots of broken input, and starts a D-Bus that only the test uses. [More about it](tests.md#tests-that-run-anywhere).
+Only for tests: gives a function lots of broken input, tries events in every order, and starts a D-Bus that only the test uses. [More about it](tests.md#tests-that-run-anywhere).
 
 ### `crates/pill`
 
@@ -197,11 +215,15 @@ The kit: ready-made code for pills in Rust.
 | `calendar_event`, `gpx`, `places` | Events, trips and places sent between pills |
 | `polyline` | Reads routes in the format that many services use |
 | `web` | Asks a service on the internet |
+| `retry_pause` | How long to wait before something that failed is tried again |
+| `provider` | Asks the user's own programs for data |
 | `file`, `temporary_folder` | What a pill saves |
+| `temporary_values` | What other pills and automations have set, and what comes back afterwards |
 | `keep_order` | Keeps a list still while its card is open |
 | `notification` | Notifications |
 | `clipboard` | Copies to the clipboard |
 | `work` | Work on another thread |
+| `wake_limit` | Stops a pill from being woken without rest |
 | `memory` | Gives back memory that isn't needed |
 | `sent_tabs` | Pills with several tabs |
 | `launch`, `latest_command` | Starting other programs, and programs that change something while a slider moves |
@@ -226,6 +248,7 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 |---|---|
 | `atlas` | `chart` (where the map is, and drawing it), `tiles` (fetching and saving it), `mvt` (reading map data), `themed` (drawing it in the theme's colours), `names` (names on the map), `services` (places and routes), `locate` (where the computer is), `setup` |
 | `brightness` | `light` (reading it, and changing it through logind) |
+| `button` | `guard` (refusing commands that are too dangerous) |
 | `calendar` | `agenda` (events from khal), `calendars` (folders and colours), `change` (changing events), `month` (which days are shown), `event_place` (where an event is), `share` (events from other pills), `setup` |
 | `capture` | `recorder` (recording), `screenshot`, `screen_share` (whether another app is recording), `stand_ins` (programs that take the place of the real ones in the tests) |
 | `cava` | `cava_process` (running cava) |
@@ -233,11 +256,11 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 | `departures` | `board` (the departures), `provider` (the services, with a file each in `provider/`, and the user's own in `provider/user_provider.rs`), `live_board` (when to fetch), `trip`, `search`, `reminder`, `choices` (what the user has chosen) |
 | `launcher` | `apps`, `maths`, `web`, `symbols` (emoji and symbols), `clips` (clipboard history) |
 | `lockKey` | `keys` (the lights, and pressing the key) |
-| `mail` | `account`, `account_worker` (talking to the server), `imap`, `connection` (encryption), `draft` (writing and sending), `model` (reading a mail), `html`, `contacts`, `other_programs` (mail from other pills, and the mail program) |
+| `mail` | `account`, `account_worker` (talking to the server), `login` (when the password may be sent), `imap`, `connection` (encryption), `connectivity` (noticing when the network is back), `draft` (writing and sending), `model` (reading a mail), `html`, `contacts`, `other_programs` (mail from other pills, and the mail program), `test_server` (a stand-in for a mail server, for the tests) |
 | `music` | `mpd` (queue and playlists), `covers` |
 | `notification` | `server` (receiving them), `notification` (one of them), `list`, `popups`, `popup_groups`, `mode` (what a mode holds back), `window` (the app's window) |
 | `phone` | `kde_connect` (KDE Connect), `sms`, `share` (things from other pills), `setup` |
-| `settings` | `pages` (the pages in ⚙), and a file each for `apps`, `automations`, `dates`, `desktop`, `theme_editor` and `theme_maker`, `setup_pages` (adding pills), `keys`, `pill_settings`, `privacy`, `share`, and `elements` (pieces that they share) |
+| `settings` | `pages` (the pages in ⚙), and a file each for `apps`, `automations`, `dates`, `desktop`, `theme_editor` and `theme_maker`, `captures` (changing what others may see), `setup_pages` (the pages for accessibility and captures), `aids` (the switches for accessibility), `lens` (the magnifying glass), `keys`, `pill_settings` (also adding pills), `privacy`, `share`, and `elements` (pieces that they share) |
 | `sound` | `pipewire` (reading and changing the volume), `microphone` (measuring how loud it is) |
 | `system` | `computer` (processor, memory and temperatures), `processes`, `gpu` |
 | `tray` | `host` (the icons), `menu`, `watcher` (the list where apps register) |

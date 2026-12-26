@@ -29,7 +29,7 @@ If you have the phone pill, an alarm can also ring on your phone.
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "clock": { "snoozeMinutes": 10 } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "clock": { "snoozeMinutes": 10 } }` instead of `"clock"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

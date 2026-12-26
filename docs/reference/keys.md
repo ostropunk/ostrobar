@@ -51,6 +51,8 @@ These have no key until you choose one:
 | `bar.lensZoomIn`, `bar.lensZoomOut` | Makes the magnifying glass enlarge more or less |
 | `mode.<name>` | Turns a [mode](../how-to/bar-modes.md) on or off, such as `mode.game` |
 
+Any other command can have a key too. [Use a command as a shortcut](commands.md#use-a-command-as-a-shortcut) shows how.
+
 ### If they don't work
 
 Hyprland handles these shortcuts, and reads them from a file that the bar writes. The file also loads the rules for [what others may see](setup.md#what-others-may-see). Your `hyprland.lua` needs this line. `ostrobar setup` adds
@@ -91,4 +93,4 @@ Your changes are saved in `~/.config/ostrobar/keys.json`. You can also edit the 
 
 For a sign that you type with Shift, write only the sign: `?`, not `Shift+?`.
 
-The usual keys are in the bar's `keys` folder, and in each pill's `<Name>Config.json`.
+The usual keys are in the `keys` folder [with the bar's other files](setup.md#where-the-files-are), and in each pill's `<Name>Config.json`.

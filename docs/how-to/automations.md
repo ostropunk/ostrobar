@@ -16,7 +16,7 @@ automation starts or ends.
 
 If two active automations change the same thing, the one highest in the list decides.
 
-To turn all of them off, use the switch under ⚙ → **Theme**. It also shows what they are doing now.
+To turn all of them off, use the switch under ⚙ → **Automations** or **Theme**. It also shows what they are doing now.
 
 ## Write them in the settings file
 
@@ -31,21 +31,23 @@ Automations are kept in `~/.config/ostrobar/config.json`:
 ] }
 ```
 
+`doNotDisturb` and some other settings [need something turned on](#what-some-of-them-need) first.
+
 Three settings, `forecast`, `event` and `set`, can only be written here. ⚙ leaves them as they are.
 
 ### When it is active
 
-If you give several conditions, all of them must be true. Without `from` and `to`, it can be active all day.
+If you give several conditions, all of them must be true. Write both `from` and `to`, or neither. Without them, it can be active all day.
 
 | Setting | What to write |
 |---|---|
 | `from`, `to` | A time (`22:30`), `sunrise` or `sunset`. You can add or subtract time: `sunset-00:30` is half an hour before sunset |
 | `repeat` | Which days. See below |
 | `weather` | One or more of `clear`, `partly`, `cloudy`, `fog`, `rain`, `sleet`, `snow` and `thunder` |
-| `forecast` | The same words, for the coming hours. `within` sets how many hours. The default is 3 |
+| `forecast` | The same words, for the coming hours. `within` sets how many hours, at most 12: `"forecast": "rain", "within": 6`. The default is 3 |
 | `temperature` | `{ "below": 0 }`, `{ "above": 25 }` or both, in °C |
 | `event` | `true` during any calendar event that has a time. Or write words from the event's title, or the name of its calendar |
-| `app` | An app, for as long as one of its windows is open |
+| `app` | An app, or a list of apps, for as long as one of their windows is open. Write the names as [under `apps` for a mode](bar-modes.md#all-settings-of-a-mode) |
 
 **Under `repeat`:**
 
@@ -55,6 +57,12 @@ If you give several conditions, all of them must be true. Without `from` and `to
 | `week` | `"days": ["mon", "tue"]` |
 | `month` | `"days": [1, 15]` |
 | `year` | `"between": ["12-01", "02-28"]` |
+
+This one gives a light theme during working hours, every other week:
+
+```json
+{ "from": "08:00", "to": "16:00", "repeat": { "every": "week", "days": ["mon", "tue"], "interval": 2, "start": "2026-12-28" }, "variant": "light" }
+```
 
 - `"interval": 2` means every other day, week and so on.
 - `start` and `until` are the first and last date, such as `2026-12-24`.
@@ -87,7 +95,7 @@ If you give several conditions, all of them must be true. Without `from` and `to
 
 `ostrobar nightLight toggle` turns the night light off until its time ends. Run it again to turn it back on.
 
-The night light also pauses while you watch or edit video, play a game, or have a window in fullscreen. The setting `"nightLightExceptions"` has the list of
+The night light also pauses while you watch video, edit pictures or video, play a game, or have a window in fullscreen. The setting `"nightLightExceptions"` has the list of
 apps.
 
 `ostrobar automations now` shows what is active.

@@ -10,7 +10,7 @@ The player has a hidden workspace of its own, so it doesn't take up room among y
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "musicClient": { "command": "spotify" } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "musicClient": { "command": "spotify" } }` instead of `"musicClient"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

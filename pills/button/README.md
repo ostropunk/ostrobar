@@ -41,7 +41,7 @@ Without a check, the switch only remembers what you clicked last, and it is off 
 
 ## In the settings file
 
-Each button is written where it is on the bar, in `~/.config/ostrobar/config.json`:
+Each button is written where it is on the bar, in `~/.config/ostrobar/config.json`. Keep your other pills in the list:
 
 ```json
 { "bar": { "right": [
@@ -68,10 +68,8 @@ Nothing in your file changes until you press one of those buttons.
 
 ## Dangerous commands
 
-- **`sudo` and `pkexec` don't work.** That is true inside your scripts too, and in programs that you start from a button, such as a
-  terminal. A command can still ask a system service to do something, and the system may then ask you for your password.
-- **Commands that would destroy a lot are refused.** Some examples are deleting your home folder or a system folder, formatting a disk,
-  and running a script straight from the internet. ⚠ on the bar shows what was refused. If it was the check, the switch works
+- **`sudo` and `pkexec` don't work.** They don't work inside your scripts either, or in a terminal that you open from a button. A command can still ask a system service to do something, and the system may then ask you for your password.
+- **Commands that would destroy a lot are refused.** Such commands delete your home folder or a system folder, format a disk, or run a script straight from the internet. ⚠ on the bar shows what was refused. If it was the check, the switch works
   as if it had none.
 
 This protects you from mistakes, but it can't stop everything. A button can still delete your own files, and the bar doesn't look inside
@@ -83,6 +81,7 @@ the scripts that you run. Only use commands that you understand.
 - A command has no terminal, so it can't ask you for anything.
 - While a switch's command is running, a new click does nothing for the first five seconds.
 - If a command fails within five seconds, you get a notification.
+- If a switch's command fails, the switch goes back to how it was.
 - A check that takes longer than ten seconds counts as off.
 - To run a command when you start and stop playing a game, use [a mode](../../docs/how-to/bar-modes.md) instead.
 

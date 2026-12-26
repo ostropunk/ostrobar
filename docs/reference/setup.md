@@ -45,21 +45,31 @@ It also asks about these, when they apply to you:
 - saving clipboard history, if you chose a pill that shows it. The history is kept in memory, not on disk
 - the input method (fcitx5 or IBus), so that it works in every app
 - the top row of an Apple keyboard: F1–F12, or brightness, sound and music
+- another program that shows notifications, such as mako. Only one program can show them
+
+It also offers the bar's two plugins for Hyprland: the [magnifying glass](../how-to/accessibility.md#magnifying-glass), and the one for
+[screenshots without the bar](#what-others-may-see).
 
 ## Starting at login
 
 The set-up can install the login screen SDDM, with the bar's look. If you already have another login screen, it is left alone. If the
 computer logs you in by itself on the first text console, that is kept, and you are not asked about SDDM. You can also do without a login
-screen: Hyprland then starts when you log in on the first text console.
+screen: Hyprland then starts when you log in on the first text console. If you chose a screen reader, SDDM isn't offered, because a screen
+reader can't read it.
 
 ## What others may see
 
-You can hide the bar, the notification popups, single pills and apps in screenshots, recordings and screen sharing. You still see them yourself. Choose under
-⚙ → **Captures**, or with [`captures`](config.md#how-the-bar-behaves) in `config.json`. ⚙ suggests what can show private things, such as mail and
-password managers.
+You can hide the bar, the notification popups, single pills and apps in screenshots, recordings and screen sharing. You still see them yourself.
+
+1. Run `ostrobar setup --capture`, which installs the [plugin](https://github.com/ostropunk/ostrobar-capture). Without it, hiding a pill hides the whole bar, and hiding the bar can make the
+   whole screen black for others. If ⚙ says afterwards that the plugin isn't running, log in again.
+2. Click ⚙, choose **Captures**, and choose what to hide. ⚙ suggests what can show private things, such as mail, password managers and windows that ask for a password.
+3. Take a screenshot to see what is hidden. Before a meeting, also try the program that you will use there. [Some programs show everything anyway](#what-can-still-be-seen).
+
+You can also write [`captures`](config.md#captures) in `config.json`.
 
 - **A pill:** others see the rest of the bar, with a gap where the pill is. On your own screen, the pill gets a box of its own with a coloured border, so that you
-  see what is hidden. Without the [plugin](https://github.com/ostropunk/ostrobar-capture), the whole bar is hidden instead. All notification popups are hidden
+  see what is hidden. Without the plugin, the whole bar is hidden instead. All notification popups are hidden
   too, and so is the pill with the list of notifications. A popup about a new mail shows who wrote it, and the bar can't always know
   which program a popup comes from.
 - **An app:** it can be hidden, or shown as a black box. The bar and all notification popups are hidden too, since they can show the app's windows and messages. An app
@@ -111,10 +121,10 @@ extra screen can't be seen. It comes back when you choose **None**.
 The bar writes what is hidden to a file that Hyprland loads together with [the shortcuts](keys.md#if-they-dont-work). `ostrobar setup` adds the line for it to your
 `hyprland.lua`. Without that line, what is hidden can show for a moment each time Hyprland reads its config. ⚙ says so if the line is missing.
 
-Hyprland paints what is hidden black. Without the plugin below, hiding the bar can make the whole screen black. Lists that open from the bar, such as the choices in ⚙, can still be seen.
+Lists that open from the bar, such as the choices in ⚙, can still be seen.
 
-With the plugin [ostrobar-capture](https://github.com/ostropunk/ostrobar-capture), the picture shows what is behind the bar instead. A hidden app is still a black box. The
-set-up can build the plugin for you. The bar builds it again after each Hyprland update.
+Without the plugin, Hyprland paints what is hidden black. With it, the picture shows what is behind the bar instead. What is behind a hidden app is only shown with the newest version of the plugin. Otherwise, the app is a black box. The bar builds the plugin again after
+each Hyprland update.
 
 The capture card says what is hidden before you start a recording. While something is hidden, you choose the screen in a picker, and you can't record only an
 area. **Some programs show everything anyway**, because they read the picture straight from the graphics card. Some programs for remote control do that. So does a
@@ -127,7 +137,7 @@ projector that mirrors your screen.
 - anything you have changed in the files since
 - installed packages
 - [the colours in Firefox](theme-apps.md#firefox-and-its-kin-at-once), if you let the set-up install them for the whole system
-- what a pill has set up in the system. Run that pill's `install.sh` with `--remove` to take it out
+- what a pill has set up in the system. Run the `install.sh` in that pill's folder with `--remove` to take it out. The folder is [with the bar's other files](#where-the-files-are)
 
 The set-up copies your files before each run, to `~/.local/state/ostrobar/setup`.
 
@@ -137,14 +147,17 @@ The set-up copies your files before each run, to `~/.local/state/ostrobar/setup`
 |---|---|
 | `bash install.sh` | Installs the bar, or updates it to the newest version on GitHub |
 | `bash install.sh --no-setup` | Does the same, without starting the set-up |
+| `bash install.sh --build` | Builds the bar on your computer instead of downloading it ready to use |
 | `bash install.sh --uninstall` | Removes the bar |
 | `PREFIX=/opt/ostrobar bash install.sh` | Installs in another place than `/usr/local`. Use the same `PREFIX` to uninstall |
 
 If you run the script from a downloaded copy of the source, it builds that copy.
 
-It installs what it needs to build the bar with your system's package manager: pacman, dnf, apt, zypper or xbps. Building needs Rust 1.98 or
-newer. If your system has an older version, the script downloads a newer one to `~/.cache/ostrobar-install`, only for this. If you
-don't have the bar's font, it is put in `~/.local/share/fonts`.
+It installs the libraries that are missing with your system's package manager: pacman, dnf, apt, zypper or xbps. If you don't have the bar's
+font, it is put in `~/.local/share/fonts`. On NixOS, the script installs the bar in your Nix profile instead.
+
+If the script builds the bar, it also installs the build tools. Building needs Rust 1.98 or newer. If your system has an older version, or
+none, the script downloads a newer one to `~/.cache/ostrobar-install`, only for this.
 
 The set-up uses Arch's names for the programs that pills need. On other systems, it lists those it can't find, for you to install by hand.
 

@@ -18,7 +18,7 @@ Click the pill to see:
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "system": { "show": ["cpu", "temp"] } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "system": { "show": ["cpu", "temp"] } }` instead of `"system"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

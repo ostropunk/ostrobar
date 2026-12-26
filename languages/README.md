@@ -2,8 +2,8 @@
 
 ostrobar comes in several languages. This page is for those who want to correct a translation or add a language.
 
-**Only English and Swedish have been checked by someone who speaks the language.** The others are complete, but may have odd wording. Corrections are
-welcome.
+**Only English and Swedish have been checked by someone who speaks the language.** The others are complete, but may have odd wording. Corrections are welcome: send a pull request, or write the better text in
+an issue.
 
 ## Where the texts are
 
@@ -19,7 +19,7 @@ Find the text in the file, and change what is on the right side of the colon:
 ```jsonc
 "text": {
     "close": "Stäng",
-    "reply_placeholder": "Svara {name}…"
+    "reply_to": "Svara {name}…"
 }
 ```
 
@@ -38,7 +38,8 @@ Many languages use different forms for one and several. Write each form that you
 ```
 
 The forms have the same names as in the standard CLDR. Most languages use `one` and `other`. The rules for each language are in `plural_form` in
-`crates/core/src/language.rs`. If your language needs other rules, they must be added there.
+`crates/core/src/language.rs`. If your language needs other rules, they must be added there,
+and in `plural_of` in `python/ostrobar.py`, which has the same rules for pills in Python.
 
 ## Add a language
 
@@ -83,6 +84,10 @@ Give the text a name, called a key, and add it to `en.json` and to every other l
 words.t("on_wrote", &[("when", when.into()), ("who", who.into())])
 ```
 
+In Python, write the pill's name first: `pill.t("pythonExample.disks")` finds `disks` in the pill's own files.
+
+A pill of your own that isn't part of ostrobar only needs `en.json`. A text that is missing in another language is shown in English.
+
 - Keys are short and say what the text is.
 - Never put sentences together from pieces. Use `{name}` for what changes, since the word order differs between languages.
 - For a number, use `{count}`, so that each language can choose its form.
@@ -97,3 +102,9 @@ words.t("on_wrote", &[("when", when.into()), ("who", who.into())])
 | `setting.<name>.note` | What the setting does |
 | `setting.<name>.option.<value>` | The name of one of its choices |
 | `setting.<name>.option.<value>.note` | What that choice does, if it needs explaining |
+| `setting.<name>.own.note` | What the user should know about [providers of their own](../docs/reference/providers.md), if the setting chooses the provider |
+| `config.extra.<id>` | What something under `extras` does |
+| `config.serviceText` | What the pill does in the background |
+| `key_<action>` | The name of a shortcut. Capitals become `_` and a small letter, so `replyAll` is `key_reply_all` |
+
+In `<value>`, write `_` for everything but letters from a to z, digits and `_`. For an empty value, write `empty`.

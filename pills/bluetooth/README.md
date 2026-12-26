@@ -10,7 +10,7 @@ To pair a new device, press ⚙ in the card. It opens a program for that.
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "bluetooth": { "lowBattery": 15 } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "bluetooth": { "lowBattery": 15 } }` instead of `"bluetooth"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

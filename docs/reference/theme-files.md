@@ -18,7 +18,12 @@ same name as one of the bar's themes, yours is used.
 }
 ```
 
-You only write what is different. The rest comes from the theme in `inherits`, which is normally `base`. That theme can in turn inherit another.
+To use a theme of your own:
+
+1. Save the file, for example as `~/.config/ostrobar/themes/mine/dark.json`.
+2. Choose it under ⚙ → **Theme**, or write `"theme": "mine/dark"` in `config.json`. To only try it, run `ostrobar theme set mine/dark`.
+
+While the theme is in use, changes to the file show as soon as you save. You only write what is different. The rest comes from the theme in `inherits`, which is normally `base`. That theme can in turn inherit another.
 
 ## What a theme can have
 
@@ -33,6 +38,7 @@ You only write what is different. The rest comes from the theme in `inherits`, w
 | `colors` | [The colours the bar uses](#colours). Write a name from the palette, the name of another colour, or a code such as `"#83C092"` |
 | `icons` | The bar's icons by name: a character from a Nerd Font, an emoji, or any text |
 | `font`, `sizes`, `animation` | [Text and sizes](#sizes) |
+| `opacity` | How solid the background is, in % (30 to 100). Normally 100 |
 | `desktop` | For your other apps: `font` (`family`, `monospace`, `size`), `icons` (`dark` and `light`, an icon theme for each) and `nvim`, a colour scheme for Neovim |
 | `wallpaper`, `cursor` | [Wallpaper and cursor](#wallpaper-and-cursor) |
 | `recipe` | Written by the editor in ⚙, so that you can continue where you were. Leave it as it is |
@@ -66,7 +72,7 @@ Sizes are in pixels, for a screen at 100 %. The user's own `look` setting goes f
 |---|---|---|
 | `barHeight` | 34 | The height of the bar |
 | `pillHeight` | 24 | The height of a box |
-| `radius` | 5 | How round a box's corners are |
+| `radius` | 5 | How round a box's corners are, at most half of `pillHeight` |
 | `cardRadius` | 5 | The same for cards |
 | `tabRadius` | 5 | The same for the pills along an open card |
 | `boxGap` | 4 | The space between boxes |
@@ -80,7 +86,7 @@ Sizes are in pixels, for a screen at 100 %. The user's own `look` setting goes f
 |---|---|---|
 | `family` | | The font's name |
 | `size` | 14 | Text on the bar |
-| `sizes` | `tiny` 10, `small` 11, `body` 12, `medium` 13, `title` 16 | Text on cards |
+| `sizes` | `tiny` 10, `small` 11, `body` 12, `medium` 13, `title` 16, `display` 34 | Text on cards |
 
 `"animation": { "duration": 280 }` is how long animations take, in milliseconds.
 

@@ -35,7 +35,7 @@ The test `crates/core/tests/rules.rs` refuses some words that say too little, su
 | The same settings where the pill runs, on any number of screens | `instance` |
 | Where a service's data comes from | `provider` |
 | Something that is wrong | `problem`, or a type that ends with `Error` |
-| A pill that can receive something | `receiver` |
+| Something in a pill that takes what others send, or answers questions | `receiver` |
 | Where on earth the bar or the user's home is | `location` |
 | Another place on a map, such as a stop | `place` |
 | Where on the bar something is | the protocol's `Place`, and `box_position` for a box |

@@ -14,7 +14,7 @@ While the card is open, it listens to your microphone to show the level. Nothing
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "sound": { "maxVolume": 100 } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "sound": { "maxVolume": 100 } }` instead of `"sound"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

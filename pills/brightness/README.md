@@ -18,7 +18,7 @@ automation ends. [More about sharing](../../docs/how-to/pills-together.md).
 
 ## Settings
 
-Change these under ⚙ → **Pills**, or in `config.json`: `{ "brightness": { "step": 10 } }`.
+Change these under ⚙ → **Pills**. In `config.json`, write `{ "brightness": { "step": 10 } }` instead of `"brightness"` [in your `bar`](../../docs/reference/config.md#the-pills-on-the-bar).
 
 | Setting | Default | What it does |
 |---|---|---|

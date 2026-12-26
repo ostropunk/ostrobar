@@ -26,7 +26,7 @@ You can also write your choices in `~/.config/ostrobar/config.json`:
 | `weekNumbers` | `true` or `false`: whether the calendar shows them |
 | `temperature` | `celsius` or `fahrenheit` |
 
-Leave a setting out to follow your language. The date is the exception: without a choice, it is written as `iso`.
+Leave a setting out to follow your language. There are two exceptions. Without a choice, the date is written as `iso`, and the week numbers are shown.
 
 | `date` | Example |
 |---|---|
@@ -55,8 +55,10 @@ The bar leaves the year out where there is little room.
 
 ## A different format for one pill
 
-Write the setting on the pill itself, where it is listed in your bar:
+Write the setting on the pill itself, where it is listed in your bar. This example shows only the clock. Keep your other pills in the list:
 
 ```json
 { "bar": { "center": [{ "clock": { "dateTime": { "clock": "12h" } } }] } }
 ```
+
+`units` works in the same way.

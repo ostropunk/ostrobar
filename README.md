@@ -23,7 +23,8 @@ Hyprland-config and themes other apps in one place.
 - **Messages:** notifications, a mail client, and shortcuts that open special workspaces 
 - **Sound:** volume, and controls for the music that is playing
 - **Your computer:** network, Bluetooth, battery, brightness, processor and memory use, and waiting updates
-- **Tools:** an app launcher, screenshots, screen recording and streaming
+- **Tools:** an app launcher, screenshots, screen recording, streaming and a prompter
+- **Privacy:** hide single pills and apps from others in screenshots, recordings and screen sharing
 - **Windows:** workspaces, the active window's title, and the icons of apps running in the background
 
 | | |
@@ -40,6 +41,7 @@ The bar comes with several themes and languages. It can be used with the mouse, 
 
 ## Guides
 
+- [Change the look](docs/reference/config.md#look): the theme, the size of the bar and the fonts
 - [Use the keyboard](docs/reference/keys.md): the shortcuts, and how to change them
 - [Dates, times and temperatures](docs/how-to/dates-and-units.md): choose how they are written
 - [Themes in your other apps](docs/reference/theme-apps.md): give your terminal, browser and other apps the bar's colours
@@ -48,7 +50,9 @@ The bar comes with several themes and languages. It can be used with the mouse, 
 - [Automations](docs/how-to/automations.md): for example, a dark theme after sunset
 - [Modes](docs/how-to/bar-modes.md): for example, a smaller bar while you play a game
 - [Let pills work together](docs/how-to/pills-together.md): for example, show the weather in the calendar
-- [Accessibility](docs/how-to/accessibility.md): screen reader, larger text and other aids
+- [What others may see](docs/reference/setup.md#what-others-may-see) (**Captures** in ⚙): hide pills and apps when you record or share your screen
+- [Accessibility](docs/how-to/accessibility.md): screen reader, larger text, a magnifying glass and other aids
+- [If something is wrong](docs/how-to/if-something-is-wrong.md): what ⚠ means, and what to do
 - [Settings](docs/reference/config.md): every setting, for those who prefer to write them in a file
 - [Commands](docs/reference/commands.md): control the bar from a terminal or a script
 - [Privacy](docs/reference/privacy.md): what is stored about you, and what is sent to others
@@ -59,7 +63,7 @@ The bar comes with several themes and languages. It can be used with the mouse, 
 
 A pill is a small program, and you can write it in any language. Start with one of these:
 
-- [An example in Python](pills/pythonExample/pill.py)
+- [An example in Python](pills/pythonExample)
 - [An example in Rust](pills/example)
 
 These pages tell you the rest:

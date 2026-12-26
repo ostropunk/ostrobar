@@ -62,6 +62,11 @@ Its text is in the file, and [below](#mit).
 [Bibata](https://github.com/ful1e5/Bibata_Cursor) by Abdulkaiz Khatri, GPL-3.0. Not in the repo: fetched when the cursor is turned on, with its
 licence, and recoloured on your computer. Whoever gives out the drawings, or a cursor made from them, does so under the GPL-3.0.
 
+## The font
+
+The bar's font is Hurmit Nerd Font, from [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts), under the SIL Open Font License 1.1. Not in the repo:
+`install.sh` fetches it if you don't have it.
+
 ## The wallpapers
 
 The themes link to paintings from the [National Gallery of Art](https://www.nga.gov/), Washington: CC0, public domain. Each theme's file
@@ -77,6 +82,20 @@ The departures pill shows data from the provider that's chosen, under its terms.
 | `swiss` | [transport.opendata.ch](https://transport.opendata.ch/), serving [opentransportdata.swiss](https://opentransportdata.swiss/) | [Docs](https://transport.opendata.ch/docs.html): name the source; don't ask the same thing every few seconds. The data: [terms of use](https://opentransportdata.swiss/en/terms-of-use/) |
 | `entur` | [Entur](https://entur.no) | [Terms](https://developer.entur.no/terms-of-service): [NLOD](https://data.norge.no/nlod/no/2.0), credit Entur; the app named in every request, in `ET-Client-Name` |
 | `transitous` | [Transitous](https://transitous.org), from the operators' [open data](https://transitous.org/sources/), and [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) | [Usage policy](https://transitous.org/api/): open source and non-commercial only, light on its resources; the app, its version and a contact in every request; links to the sources and to OpenStreetMap |
+
+## The weather
+
+The weather pill shows data from the service that's chosen, under its terms. The card names the service.
+
+| Provider | Data from | Terms |
+|---|---|---|
+| `smhi` | [SMHI](https://www.smhi.se), Sweden | [Terms](https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning): CC BY 4.0. Credit SMHI, say if the data is changed, and don't download the same data again and again |
+| `metno` | [MET Norway](https://www.met.no/en) | [Licence](https://api.met.no/doc/License): NLOD 2.0 and CC BY 4.0. [Terms](https://api.met.no/doc/TermsOfService): credit MET Norway, name the app and a contact in every request, and keep a copy instead of asking again |
+| `fmi` | [The Finnish Meteorological Institute](https://en.ilmatieteenlaitos.fi) | [Licence](https://en.ilmatieteenlaitos.fi/open-data-licence): CC BY 4.0 |
+| `brightsky` | [Bright Sky](https://brightsky.dev/), with data from Germany's weather service, DWD | Bright Sky is free to use. The data has [DWD's terms](https://www.dwd.de/EN/service/legal_notice/legal_notice.html) |
+| `openmeteo` | [Open-Meteo](https://open-meteo.com) | [Licence](https://open-meteo.com/en/licence): CC BY 4.0, with a link to Open-Meteo. [Terms](https://open-meteo.com/en/terms): non-commercial use only, and fewer than 10,000 requests a day |
+
+The set-up finds towns with Open-Meteo's search, which has its place names from [GeoNames](https://www.geonames.org) (CC BY 4.0).
 
 ## The map
 
@@ -95,10 +114,13 @@ The map pill shows data from these, named under the map with links. All of it is
 | Routes | [Valhalla](https://valhalla1.openstreetmap.de/), FOSSGIS | Light use |
 | Public transport routes | [Transitous](https://transitous.org/sources/), from the operators' open data | As under Departures |
 
+The calendar pill uses Photon too, to find an event's place.
+
 ## The themes' palettes
 
 Those in `themes/` come from these projects, under their own licences. Their names only say where the colours
-come from; none of these projects made or endorses ostrobar.
+come from; none of these projects made or endorses ostrobar. The High contrast theme, in `themes/highcontrast/`, was made for
+ostrobar.
 
 | Theme | Files | From | Licence |
 |---|---|---|---|
