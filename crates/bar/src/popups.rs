@@ -16,7 +16,7 @@ use ostrobar_protocol::{
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 /// Where the popups are: under a tab, with the place given as if the bar was at the top, or at a corner of
@@ -32,6 +32,11 @@ struct PopupTimer {
     seconds: Cell<Option<f64>>,
     /// Whether the cursor is on the popup. The popup doesn't go away meanwhile.
     is_hovered: Cell<bool>,
+    /// Whether the popup is hidden behind an open card. Its time stands still meanwhile.
+    is_paused: Cell<bool>,
+    /// How much was left when the timer last started or was paused.
+    time_left: Cell<Option<Duration>>,
+    started_at: Cell<Option<Instant>>,
     /// The timer that is running.
     timer: Timer,
     /// Called when the time is up.
@@ -39,13 +44,35 @@ struct PopupTimer {
 }
 
 impl PopupTimer {
+    fn new(seconds: Option<f64>, on_timeout: impl Fn() + 'static) -> Rc<Self> {
+        Rc::new(Self {
+            seconds: Cell::new(seconds),
+            is_hovered: Cell::default(),
+            is_paused: Cell::default(),
+            time_left: Cell::default(),
+            started_at: Cell::default(),
+            timer: Timer::default(),
+            on_timeout: Box::new(on_timeout),
+        })
+    }
+
     /// Starts the time from the beginning.
     fn restart(self: &Rc<Self>) {
+        let seconds = self.seconds.get().filter(|s| *s >= 0.0);
+        self.time_left.set(seconds.and_then(|s| Duration::try_from_secs_f64(s).ok()));
+        self.run();
+    }
+
+    /// Runs for the time that is left, unless something holds the popup.
+    fn run(self: &Rc<Self>) {
         self.stop();
-        let seconds = self.seconds.get().filter(|s| s.is_finite() && *s >= 0.0 && !self.is_hovered.get());
-        let Some(duration) = seconds.and_then(|s| Duration::try_from_secs_f64(s).ok()) else { return };
+        let Some(time_left) = self.time_left.get() else { return };
+        if self.is_hovered.get() || self.is_paused.get() {
+            return;
+        }
+        self.started_at.set(Some(Instant::now()));
         let weak_timer = Rc::downgrade(self);
-        self.timer.start(duration, move || {
+        self.timer.start(time_left, move || {
             if let Some(popup_timer) = weak_timer.upgrade() {
                 (popup_timer.on_timeout)();
             }
@@ -53,7 +80,26 @@ impl PopupTimer {
     }
 
     fn stop(&self) {
+        self.started_at.take();
         self.timer.stop();
+    }
+
+    /// Stops the time and remembers how much is left.
+    fn pause(&self) {
+        self.is_paused.set(true);
+        if let Some(started_at) = self.started_at.get() {
+            self.time_left.set(self.time_left.get().map(|time| time.saturating_sub(started_at.elapsed())));
+        }
+        self.stop();
+    }
+
+    /// Goes on with the time that was left at [`Self::pause`].
+    fn resume(self: &Rc<Self>) {
+        if self.is_paused.replace(false) {
+            // GTK doesn't always say that the cursor has left something that was hidden.
+            self.is_hovered.set(false);
+            self.run();
+        }
     }
 }
 
@@ -196,6 +242,7 @@ impl Popups {
         announced.retain(|(id, _)| popups.iter().any(|popup| popup.id == *id));
         self.window.present();
         for shown_popup in &self.shown_popups {
+            shown_popup.timer.resume();
             let Popup { id, view, urgent, unspoken, .. } = &shown_popup.popup;
             let announcement = (id.clone(), view.title.clone());
             if !unspoken && !announced.contains(&announcement) {
@@ -205,6 +252,20 @@ impl Popups {
             }
         }
         self.update_keyboard_focus();
+    }
+
+    pub fn is_above_fullscreen(&self) -> bool {
+        self.is_above_fullscreen
+    }
+
+    /// Hides the popups until the next [`Self::set_popups`]. The window is kept, because a new one takes long to draw
+    /// the first time.
+    pub fn hide(&self) {
+        // The user didn't go elsewhere, so the action must not be sent.
+        self.leave_action.take();
+        self.set_takes_keyboard(false);
+        self.shown_popups.iter().for_each(|shown_popup| shown_popup.timer.pause());
+        self.window.set_visible(false);
     }
 
     /// Makes a screen reader say the text, as soon as the window is on the screen. The window says it,
@@ -234,12 +295,7 @@ impl Popups {
         frame.append(&content.widget);
         self.column.append(&frame);
         let (id, on_timeout) = (popup.id.clone(), self.on_timeout.clone());
-        let timer = Rc::new(PopupTimer {
-            seconds: Cell::new(popup.seconds),
-            is_hovered: Cell::new(false),
-            timer: Timer::default(),
-            on_timeout: Box::new(move || on_timeout(&id)),
-        });
+        let timer = PopupTimer::new(popup.seconds, move || on_timeout(&id));
         let motion = gtk::EventControllerMotion::new();
         let (enter_timer, leave_timer) = (timer.clone(), timer.clone());
         motion.connect_enter(move |_, _, _| {
@@ -414,11 +470,62 @@ impl ShownPopup {
 
 impl Drop for Popups {
     fn drop(&mut self) {
-        // The user didn't go elsewhere, so the action must not be sent.
-        self.leave_action.take();
-        if let Some(click_catcher) = self.click_catcher.take() {
-            click_catcher.destroy();
-        }
+        self.hide();
         self.window.destroy();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_time_stands_still_while_a_popup_is_hidden() {
+        crate::timer::with_main_loop(check_that_the_time_stands_still);
+    }
+
+    fn check_that_the_time_stands_still(context: &glib::MainContext) {
+        let timeout_count = Rc::new(Cell::new(0));
+        let popup_timer = PopupTimer::new(Some(60.0), {
+            let timeout_count = timeout_count.clone();
+            move || timeout_count.set(timeout_count.get() + 1)
+        });
+        let whole_time = Duration::from_secs(60);
+        popup_timer.restart();
+        std::thread::sleep(Duration::from_millis(5));
+        popup_timer.pause();
+        let time_left = popup_timer.time_left.get().unwrap();
+        assert!(time_left <= whole_time - Duration::from_millis(5), "{time_left:?}");
+
+        std::thread::sleep(Duration::from_millis(5));
+        popup_timer.pause();
+        assert_eq!(popup_timer.time_left.get(), Some(time_left), "no time passes while it is hidden");
+        popup_timer.resume();
+        assert!(popup_timer.timer.is_running());
+        assert_eq!(popup_timer.time_left.get(), Some(time_left));
+
+        // GTK can say that the cursor has left the popup after it was hidden, and that starts its time again.
+        popup_timer.pause();
+        popup_timer.restart();
+        assert!(!popup_timer.timer.is_running());
+        popup_timer.resume();
+        assert!(popup_timer.timer.is_running());
+        assert_eq!(popup_timer.time_left.get(), Some(whole_time));
+
+        // The time runs out as usual afterwards.
+        popup_timer.pause();
+        popup_timer.time_left.set(Some(Duration::from_millis(1)));
+        popup_timer.resume();
+        while popup_timer.timer.is_running() {
+            context.iteration(true);
+        }
+        assert_eq!(timeout_count.get(), 1);
+
+        // A popup without a time stays.
+        popup_timer.seconds.set(None);
+        popup_timer.restart();
+        popup_timer.pause();
+        popup_timer.resume();
+        assert!(!popup_timer.timer.is_running());
     }
 }

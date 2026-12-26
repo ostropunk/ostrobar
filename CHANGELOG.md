@@ -37,6 +37,7 @@ What changed from one version to the next. The newest is first.
 - **Weather**: the card tells the truth if your place was saved but not your contact details.
 - **When to leave**: the calendar names the place that the trip starts from, and only says "home" if it is your home.
 - **Night light**: a pause only lasts for the night when you made it, so the next evening `ostrobar nightLight` no longer says that it is paused.
+- **Popups**: a notification goes away in time even if you open and close cards meanwhile, and the cards close more smoothly.
 - **Several tabs in a pill**: if there is no room for one of them, the others are still updated.
 - **What you have typed stays**: a text with several lines, such as a mail you are writing, no longer goes back to an earlier text in the card when the theme changes or the card gets another size.
 - **Rounded corners**: `look.radius` is at most half of your own `pillHeight`, and not of the theme's.

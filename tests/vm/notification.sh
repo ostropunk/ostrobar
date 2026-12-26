@@ -103,6 +103,12 @@ expect "the popup is hidden by its own rule, and not only under the bar's" "$(po
 expect "the user can have the popups shown" "$(popup_visibility '{"bar": "shown", "popups": "shown", "apps": {"org.example.Mail": "leftOut"}}')" "bar shown, popup shown"
 configure_notifications; sleep 1
 
+echo "== cards that are opened and closed meanwhile"
+# Two seconds in all, and not two seconds from the last time that a card was closed
+send_notifications '{"title": "Between cards"}'; expect "the popup is there first" "$(popup_boxes | wc -l)" 1; for _ in 1 2 3 4 5; do click $(tab_center clock); press_key $ESC; sleep 0.5; done; expect "its time goes on when cards are opened and closed meanwhile" "$(popup_boxes | wc -l) $(card_state)" "0 "; move_cursor 600 600; sleep 1
+send_notifications '{"title": "Read slowly"}'; read -r x y width height < <(popup_boxes); move_cursor $((x + 40)) $((y + 20)); ostrobar bar focusPill clock >/dev/null; press_key $ENTER; expect "the popup makes room for a card that is opened with the keyboard" "$(popup_boxes | wc -l) $(card_state)" '0 "open":"full"'
+press_key $ESC $ESC; sleep 3; expect "afterwards it stays under the pointer" "$(popup_boxes | wc -l)" 1; move_cursor 600 600; expect "and goes when the pointer has left" "$(sleep 2; wait_until 'popup_boxes | wc -l' 0)" 0
+
 echo "== another program has them"
 stop_bar; kill $NOTIFIER_PID; python3 "$REPO/tests/vm/notification_app.py" --server & OTHER_SERVER_PID=$!; sleep 1; configure_notifications; start_bar; click $BELL_X 17; sleep 0.6; screenshot Virtual-1 note-other; press_key $ESC; move_cursor 600 600
 expect "the bell says so" "$(tab_text notification 0.4 | grep -o 'Another program shows your notifications')" "Another program shows your notifications"
