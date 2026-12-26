@@ -914,6 +914,7 @@ dependencies = [
  "cairo-rs",
  "gio",
  "jiff",
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "pangocairo",
