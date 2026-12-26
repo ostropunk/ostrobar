@@ -201,7 +201,7 @@
         "screen_sharing": "Condivisione dello schermo",
         "screen_to_share": "Schermo aggiuntivo da condividere",
         "no_screen_to_share": "Nessuno",
-        "what_the_screen_to_share_is": "Lo schermo aggiuntivo mostra lo schermo che scegli qui, senza quello che nascondi. Quando un programma chiede che cosa condividere, scegli ostrobar-shared. Così non condividi mai il tuo schermo per errore.",
+        "what_the_screen_to_share_is": "Lo schermo aggiuntivo mostra lo schermo che scegli qui, senza quello che nascondi. Quando un programma chiede che cosa condividere, scegli lo schermo aggiuntivo, che si chiama ostrobar-shared. Così non condividi mai il tuo schermo per errore.",
         "others_see_only_chosen_apps": "Gli altri vedono le app che attivi qui sotto e il tuo sfondo, e nient’altro. Un’app che apri più tardi è nascosta finché non la attivi qui.",
         "chosen_apps_need_the_plugin": "Il plugin di cattura non è in esecuzione. Tutto quello che non hai scelto è ora un riquadro nero, e il bordo di un menu può vedersi comunque.",
         "show_name": "Mostra: {name}",
