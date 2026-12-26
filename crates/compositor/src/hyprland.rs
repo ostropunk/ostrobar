@@ -4,11 +4,11 @@
 
 use crate::{
     Area, Bind, Change, Command, Compositor, HidingWay, Keyboard, Lens, LensAction, PRIVATE_LAYER_PREFIX,
-    Screen, Shortcut, State, Window, Workspace, binds, escape_regex,
+    SHARED_SCREEN, Screen, Shortcut, State, Window, Workspace, binds, escape_regex,
 };
 use serde_json::Value as Json;
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     io::{self, BufRead, BufReader, Read, Write},
     os::unix::net::UnixStream,
     path::{Path, PathBuf},
@@ -71,7 +71,7 @@ impl Hyprland {
 impl Compositor for Hyprland {
     fn focused_screen(&self) -> Option<String> {
         let screens = self.request_json("monitors").ok()?;
-        let focused = screens.as_array()?.iter().find(|screen| screen["focused"] == Json::Bool(true))?;
+        let focused = real_screens(&screens).find(|screen| screen["focused"] == Json::Bool(true))?;
         Some(focused["name"].as_str()?.into())
     }
 
@@ -139,9 +139,8 @@ impl Compositor for Hyprland {
     }
 
     fn has_capture_plugin(&self) -> io::Result<bool> {
-        // Without the plugin, or with one that is too old, Hyprland answers in words that there is no such option.
         let answer = self.request("j/getoption plugin:ostrobar_capture:draw_always")?;
-        Ok(serde_json::from_str::<Json>(&answer).is_ok_and(|option| option.is_object()))
+        Ok(is_option(&answer))
     }
 
     fn own_layer_areas(&self, layer: &str) -> io::Result<Vec<Area>> {
@@ -163,6 +162,23 @@ impl Compositor for Hyprland {
 
     fn configure_lens(&self, settings: &[(&str, Json)]) -> io::Result<()> {
         self.run_request(&format!("eval {}", lens_config_in_lua(settings)))
+    }
+
+    fn can_share_screen(&self) -> io::Result<bool> {
+        let answer = self.request("j/getoption plugin:ostrobar_capture:shared_screen")?;
+        Ok(is_option(&answer))
+    }
+
+    fn screen_modes(&self) -> io::Result<BTreeMap<String, String>> {
+        Ok(parse_screen_modes(&self.request_json("monitors")?))
+    }
+
+    fn create_shared_screen(&self) -> io::Result<()> {
+        self.run_request(&format!("output create headless {SHARED_SCREEN}"))
+    }
+
+    fn remove_shared_screen(&self) -> io::Result<()> {
+        self.run_request(&format!("output remove {SHARED_SCREEN}"))
     }
 
     fn has_private_layer(&self) -> io::Result<bool> {
@@ -191,16 +207,37 @@ fn config_text() -> String {
     std::fs::read(config_path()).map(|text| String::from_utf8_lossy(&text).into_owned()).unwrap_or_default()
 }
 
+/// Whether this is an answer about an option that there is. Without the plugin, or with one that is too old, Hyprland answers in words.
+fn is_option(answer: &str) -> bool {
+    serde_json::from_str::<Json>(answer).is_ok_and(|option| option.is_object())
+}
+
+/// Returns the screens that the user can see: all but [`SHARED_SCREEN`].
+fn real_screens(screens: &Json) -> impl Iterator<Item = &Json> {
+    screens.as_array().into_iter().flatten().filter(|screen| screen["name"] != SHARED_SCREEN)
+}
+
+fn parse_screen_modes(screens: &Json) -> BTreeMap<String, String> {
+    let name_and_mode = |screen: &Json| {
+        let (width, height) = (screen["width"].as_i64()?, screen["height"].as_i64()?);
+        let (width, height) = if is_turned(screen) { (height, width) } else { (width, height) };
+        let refresh_rate = screen["refreshRate"].as_f64()?;
+        Some((screen["name"].as_str()?.to_owned(), format!("{width}x{height}@{refresh_rate:.2}")))
+    };
+    screens.as_array().into_iter().flatten().filter_map(name_and_mode).collect()
+}
+
 fn parse_state(screens: &Json, workspaces: &Json, windows: &Json, active: &Json, submap: &str) -> State {
     let to_list = |list: &Json| list.as_array().cloned().unwrap_or_default();
     let to_text = |value: &Json| value.as_str().unwrap_or_default().to_owned();
-    let screens = to_list(screens).into_iter().map(|entry| Screen {
+    let screens = real_screens(screens).map(|entry| Screen {
         name: to_text(&entry["name"]),
         is_focused: entry["focused"] == Json::Bool(true),
         shown_workspace: to_text(&entry["activeWorkspace"]["name"]),
         special_workspace: Some(to_text(&entry["specialWorkspace"]["name"])).filter(|name| !name.is_empty()),
     });
-    let workspaces = to_list(workspaces).into_iter().map(|entry| {
+    let workspaces = to_list(workspaces).into_iter().filter(|entry| entry["monitor"] != SHARED_SCREEN);
+    let workspaces = workspaces.map(|entry| {
         let id = to_text(&entry["name"]);
         let special = id.starts_with(SPECIAL_PREFIX);
         Workspace {
@@ -242,7 +279,7 @@ fn parse_state(screens: &Json, workspaces: &Json, windows: &Json, active: &Json,
 
 /// Returns the areas of the windows on the workspaces that are shown, without what is outside all screens.
 fn visible_areas(screens: &Json, windows: &Json) -> Vec<Area> {
-    let screens = screens.as_array().map(Vec::as_slice).unwrap_or_default();
+    let screens: Vec<_> = real_screens(screens).collect();
     let shown_workspaces: Vec<_> = screens
         .iter()
         .flat_map(|screen| {
@@ -251,7 +288,9 @@ fn visible_areas(screens: &Json, windows: &Json) -> Vec<Area> {
         })
         .collect();
     // A window can lie across two screens, so it is only cut at the edge of them all.
-    let Some(desktop_area) = screens.iter().map(screen_area).reduce(Area::union) else { return Vec::new() };
+    let Some(desktop_area) = screens.iter().map(|screen| screen_area(screen)).reduce(Area::union) else {
+        return Vec::new();
+    };
     let is_visible = |window: &&Json| {
         let workspace = window["workspace"]["name"].as_str().filter(|name| !name.is_empty());
         let is_shown = workspace.is_some()
@@ -302,9 +341,13 @@ fn screen_area(screen: &Json) -> Area {
     let number = |key: &str| screen[key].as_f64().unwrap_or_default();
     let scale = if number("scale") > 0.0 { number("scale") } else { 1.0 };
     let [width, height] = ["width", "height"].map(|key| (number(key) / scale).round() as i64);
-    let is_turned = screen["transform"].as_i64().is_some_and(|transform| transform % 2 != 0);
-    let (width, height) = if is_turned { (height, width) } else { (width, height) };
+    let (width, height) = if is_turned(screen) { (height, width) } else { (width, height) };
     Area { x: number("x") as i64, y: number("y") as i64, width, height }
+}
+
+/// Whether the screen is turned by a quarter, so that its width is what the user sees as its height.
+fn is_turned(screen: &Json) -> bool {
+    screen["transform"].as_i64().is_some_and(|transform| transform % 2 != 0)
 }
 
 fn parse_keyboards(devices: &Json) -> Vec<Keyboard> {
@@ -342,6 +385,7 @@ fn parse_event(line: &str) -> Option<Change> {
         "submap" => Change::Mode(data.into()),
         "urgent" => Change::UrgentWindow(address_without_prefix(data)),
         "fullscreen" => Change::Unknown,
+        "focusedmonv2" if data.split(',').next() == Some(SHARED_SCREEN) => Change::SharedScreenFocused,
         "workspacev2" | "focusedmonv2" | "createworkspacev2" | "destroyworkspacev2" | "moveworkspacev2"
         | "renameworkspace" | "activespecialv2" | "closewindow" | "movewindowv2" | "monitoraddedv2"
         | "monitorremovedv2" => Change::Unknown,
@@ -424,6 +468,21 @@ fn command_in_lua(command: Command) -> String {
         Command::HideWhatHasNoRule(is_hidden) => {
             format!("hl.config({{ plugin = {{ ostrobar_capture = {{ draw_always = {is_hidden} }} }} }})")
         }
+        // To the left of the others, it doesn't push away those that Hyprland places by itself.
+        Command::PlaceSharedScreen { mode } => {
+            let mode = quoted(mode);
+            format!(
+                "hl.monitor({{ output = \"{SHARED_SCREEN}\", mode = {mode}, position = \"-20000x0\", scale = 1 }}); hl.workspace_rule({{ workspace = \"name:{SHARED_SCREEN}\", monitor = \"{SHARED_SCREEN}\", default = true }})"
+            )
+        }
+        Command::ShowOnSharedScreen(screen) => {
+            let shared_screen = if screen.is_empty() { "" } else { SHARED_SCREEN };
+            let screen = quoted(screen);
+            format!(
+                "hl.config({{ plugin = {{ ostrobar_capture = {{ shared_screen = \"{shared_screen}\", shared_screen_shows = {screen} }} }} }})"
+            )
+        }
+        Command::FocusScreen(screen) => format!("hl.dsp.focus({{ monitor = {} }})", quoted(screen)),
     }
 }
 
@@ -546,6 +605,38 @@ mod tests {
         assert_eq!(state.active_window().map(|window| window.app_id.as_str()), Some("kitty"));
         assert_eq!(state.key_mode, "");
         assert!(parse_state(&json!([]), &json!([]), &json!([]), &json!({}), "").active_window_id.is_none());
+    }
+
+    #[test]
+    fn the_shared_screen_is_left_out() {
+        let screens = json!([
+            { "name": SHARED_SCREEN, "focused": true, "activeWorkspace": { "name": SHARED_SCREEN },
+                "x": -20000, "y": 0, "width": 1920, "height": 1080, "scale": 1.0 },
+            { "name": "DP-2", "activeWorkspace": { "name": "1" }, "x": 0, "y": 0, "width": 1920, "height": 1080, "scale": 1.0 }]);
+        let workspaces = json!([{ "id": 1, "name": "1", "monitor": "DP-2" },
+            { "id": -1337, "name": SHARED_SCREEN, "monitor": SHARED_SCREEN }]);
+        let state = parse_state(&screens, &workspaces, &json!([]), &json!({}), "");
+        assert_eq!(state.screens.iter().map(|screen| &screen.name).collect::<Vec<_>>(), ["DP-2"]);
+        assert_eq!(state.workspaces.iter().map(|workspace| &workspace.id).collect::<Vec<_>>(), ["1"]);
+        let window = |workspace: &str, x: i64| json!({ "at": [x, 0], "size": [100, 100], "workspace": { "name": workspace } });
+        let windows = json!([window(SHARED_SCREEN, -20000), window("1", -50)]);
+        assert_eq!(visible_areas(&screens, &windows), [Area { x: 0, y: 0, width: 50, height: 100 }]);
+        let came_to = |screen: &str| parse_event(&format!("focusedmonv2>>{screen},1"));
+        assert_eq!(came_to(SHARED_SCREEN), Some(Change::SharedScreenFocused));
+        assert_eq!(came_to("DP-2"), Some(Change::Unknown));
+    }
+
+    #[test]
+    fn the_shared_screen_gets_the_size_of_the_real_one() {
+        let screens = json!([{ "name": "DP-2", "width": 2560, "height": 1440, "refreshRate": 59.95099, "scale": 1.5 },
+            { "name": "DP-3", "width": 1920, "height": 1080, "refreshRate": 60.0, "transform": 1 }]);
+        let modes = parse_screen_modes(&screens);
+        assert_eq!((modes["DP-2"].as_str(), modes["DP-3"].as_str()), ("2560x1440@59.95", "1080x1920@60.00"));
+        let rule = command_in_lua(Command::PlaceSharedScreen { mode: &modes["DP-2"] });
+        assert!(rule.contains(r#"output = "ostrobar-shared", mode = "2560x1440@59.95""#), "{rule}");
+        let shown = |screen| command_in_lua(Command::ShowOnSharedScreen(screen));
+        assert!(shown("DP-2").contains(r#"shared_screen = "ostrobar-shared", shared_screen_shows = "DP-2""#));
+        assert!(!shown("").contains(SHARED_SCREEN), "nothing is shared");
     }
 
     #[test]

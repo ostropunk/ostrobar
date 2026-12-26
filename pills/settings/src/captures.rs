@@ -77,6 +77,10 @@ fn change_parts(
             setting.into_iter().map(|setting| ("onlyChosenApps", setting)).collect()
         }
         ("chosenApp", _) => vec![("chosenApps", summary.choose_app(target, *value == true))],
+        ("sharedScreen", _) => {
+            let setting = value.as_str().and_then(|screen| summary.share_screen(screen));
+            setting.into_iter().map(|setting| ("sharedScreen", setting)).collect()
+        }
         ("hideSuggested", _) => {
             let lists = [("pills", &mut summary.pills), ("apps", &mut summary.apps)];
             let hide_suggested = |(member, parts): (&'static str, &mut Vec<ListedPart>)| {
@@ -138,6 +142,20 @@ mod tests {
         );
         // It can always be turned off, and the choice of apps stays.
         assert_eq!(change("onlyChosenApps", "", false), [("onlyChosenApps", Json::Null)]);
+    }
+
+    #[test]
+    fn a_screen_to_share_can_always_be_turned_off() {
+        let mut summary = CaptureSummary { screens: vec!["DP-1".into()], ..CaptureSummary::default() };
+        assert_eq!(change(&mut summary, "sharedScreen", "", &json!("DP-1")), [], "the plugin can't do it");
+        summary.can_share_screen = true;
+        assert_eq!(change(&mut summary, "sharedScreen", "", &json!("DP-9")), [], "there is no such screen");
+        assert_eq!(
+            change(&mut summary, "sharedScreen", "", &json!("DP-1")),
+            [("sharedScreen", json!("DP-1"))]
+        );
+        summary.can_share_screen = false;
+        assert_eq!(change(&mut summary, "sharedScreen", "", &json!("")), [("sharedScreen", Json::Null)]);
     }
 
     #[test]

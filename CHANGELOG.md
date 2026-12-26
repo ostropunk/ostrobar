@@ -8,6 +8,7 @@ What changed from one version to the next. The newest is first.
 - **Accessibility switches**: large text, high contrast and less motion turn on and off right away under ⚙ → Accessibility.
 - **A prompter**: `ostrobar prompter speech.txt` shows a text that scrolls near the camera while you present or record. It is hidden in recordings and screen sharing.
 - **Show only chosen apps**: under ⚙ → Captures, and in the capture card, you can choose the only apps that others see. Everything else is hidden, also what you open later. It needs the capture plugin.
+- **An extra screen to share**: under ⚙ → Captures you can get a screen that shows yours without what you hide. Share that one in a meeting, and you never share your own by mistake. It needs the newest capture plugin.
 - **A magnifying glass**: a round one can follow the cursor and enlarge what is under it. It is a plugin for Hyprland that you install under ⚙ → Accessibility.
 - **Fewer programs to install**: screenshots no longer need `hyprshot`, and the brightness no longer needs `brightnessctl`.
 - **Providers of your own**: the weather and the departures can come from a program that you write, if your service isn't among ours.

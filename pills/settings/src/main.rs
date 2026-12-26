@@ -935,7 +935,7 @@ impl SettingsPill {
             }
             "setUp" => return self.start_setup_step(bar, target),
             "captures" | "capturedPill" | "capturedApp" | "hideSuggested" | "onlyChosenApps"
-            | "chosenApp" => {
+            | "chosenApp" | "sharedScreen" => {
                 return self.change_captures(bar, kind, target, &value);
             }
             // Esc on a page sends this, and the keyboard focus goes back to the chip of that page.

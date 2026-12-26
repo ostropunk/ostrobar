@@ -28,6 +28,9 @@ move_cursor 900 600; expect_soon "the bar isn't in captures, and the wallpaper i
 load_bar_files; open_window other
 expect_unseen "nor when Hyprland reads its config again" "$(watch_while read_config_again)"; expect_soon "the plugin is told again" draws_always 1
 
+python3 "$(dirname "$0")/lock_screen.py" 3 >"$TEST_DIR/lock" & locker=$!; expect_soon "the screen is locked" 'grep -c locked "$TEST_DIR/lock"' 1; sleep 0.5; screenshot Virtual-1 chosen-locked
+expect "then a capture is only black" "$(magick "$SCREENSHOT_DIR/chosen-locked.png" -format '%k %[fx:maxima]' info:)" "1 0"; wait $locker; sleep 0.5
+
 echo "== the plugin goes away"
 expect_unseen "the window isn't seen then either" "$(watch_while 'run_hyprctl plugin unload "$PLUGIN_FILE" >/dev/null; sleep 3')"; expect_soon "the bar says so at once" problem_count 1; screenshot Virtual-1 chosen-plugin-gone
 run_hyprctl plugin load "$PLUGIN_FILE" >/dev/null; expect_soon "until it is back" problem_count 0

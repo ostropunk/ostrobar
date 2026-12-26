@@ -425,17 +425,22 @@ impl App {
             let change_sender = change_sender.clone();
             move || _ = change_sender.send_blocking(CompositorChange::Lens)
         });
-        compositor::on_reload_plugin_or_layer_change(move |change| _ = change_sender.send_blocking(change));
+        compositor::on_change_outside_state(move |change| _ = change_sender.send_blocking(change));
         glib::spawn_future_local({
             let this = self.clone();
             async move {
                 while let Ok(change) = change_receiver.recv().await {
                     if change == CompositorChange::Reloaded {
                         this.schedule_shortcuts();
-                        this.update_captures(true);
+                        this.react_to_screens(true);
                     }
                     if change == CompositorChange::CapturePlugin {
                         this.react_to_capture_plugin();
+                        continue;
+                    }
+                    if change == CompositorChange::SharedScreenFocused {
+                        // Hyprland takes the user there when it is the only screen left.
+                        this.react_to_screens(false);
                         continue;
                     }
                     if change == CompositorChange::Layers {
@@ -492,6 +497,9 @@ impl App {
                 glib::idle_add_local_once(move || {
                     if let Some(this) = this.upgrade() {
                         this.rebuild_bars();
+                        this.react_to_screens(false);
+                        // ⚙ has a list of the screens.
+                        this.tell_managers_of_change();
                     }
                 });
             }
@@ -1440,6 +1448,32 @@ impl App {
         self.captures.update(compositor.as_ref(), &settings, groups, file.as_deref(), is_forgotten);
     }
 
+    /// Has the virtual screen follow the real one that it shows. `is_forgotten` is as in [`Self::update_captures`].
+    fn react_to_screens(&self, is_forgotten: bool) {
+        let Some(compositor) = &self.compositor else { return };
+        self.captures.read_screens(compositor.as_ref());
+        self.update_captures(is_forgotten);
+        if compositor.focused_screen().is_none() {
+            self.leave_shared_screen();
+        }
+    }
+
+    /// Brings the user back from the virtual screen that they share. They can't see what they do there.
+    fn leave_shared_screen(&self) {
+        if window::is_secondary_bar() {
+            return;
+        }
+        let loaded_settings = self.loaded_settings.borrow();
+        let settings = CaptureSettings::new(loaded_settings.config.all_settings());
+        let (Some(compositor), Some(screen)) = (&self.compositor, settings.shared_screen()) else { return };
+        if !self.captures.is_screen_connected(screen) {
+            return;
+        }
+        if let Err(e) = compositor.send(Command::FocusScreen(screen)) {
+            log::warn!("the user is left on the screen that they share: {e}");
+        }
+    }
+
     /// Finds out which pills the copies for captures are drawn without. Returns whether that has changed. The bars must then get
     /// their boxes again, because those are divided at these pills.
     fn update_pills_left_out_of_copy(&self) -> bool {
@@ -1495,7 +1529,8 @@ impl App {
     /// Finds out whether the capture plugin is there, now that the bar has tried to load it or it has come or gone.
     fn react_to_capture_plugin(self: &Rc<Self>) {
         let Some(compositor) = &self.compositor else { return };
-        let had_plugin = self.captures.has_plugin();
+        let plugin_abilities = || (self.captures.has_plugin(), self.captures.can_share_screen());
+        let earlier_abilities = plugin_abilities();
         self.captures.check_plugin(compositor.as_ref());
         self.update_captures(false);
         let are_boxes_changed = self.update_pills_left_out_of_copy();
@@ -1503,7 +1538,7 @@ impl App {
             self.refill_bars();
         }
         self.update_bar_copies();
-        if self.captures.has_plugin() != had_plugin {
+        if plugin_abilities() != earlier_abilities {
             self.tell_managers_of_change();
         }
     }
@@ -1513,7 +1548,9 @@ impl App {
         let windows = self.compositor.as_ref().and_then(|c| c.state().ok()).map(|state| state.windows);
         let app_titles = apps::installed_titles();
         let loaded_settings = self.loaded_settings.borrow();
-        CaptureSummary::new(
+        let screens =
+            self.monitors().iter().filter_map(|monitor| Some(monitor.connector()?.into())).collect();
+        let summary = CaptureSummary::new(
             &CaptureSettings::new(loaded_settings.config.all_settings()),
             self.captures.has_plugin(),
             &loaded_settings.folders,
@@ -1521,7 +1558,8 @@ impl App {
             &self.active_pills(),
             windows.into_iter().flatten().map(|window| window.app_id),
             |app| app_titles.get(&app.to_lowercase()).cloned(),
-        )
+        );
+        CaptureSummary { screens, can_share_screen: self.captures.can_share_screen(), ..summary }
     }
 
     /// Returns the lens as it is now, or None if there is none.
@@ -1640,9 +1678,12 @@ impl App {
 
     // ── the bars ──
 
+    /// Returns the screens that the user can see, and not the virtual one that they share.
     fn monitors(&self) -> Vec<gdk::Monitor> {
         let monitors = self.display.monitors();
-        (0..monitors.n_items()).filter_map(|i| monitors.item(i).and_downcast()).collect()
+        let is_real =
+            |monitor: &gdk::Monitor| monitor.connector().is_none_or(|name| name != compositor::SHARED_SCREEN);
+        (0..monitors.n_items()).filter_map(|i| monitors.item(i).and_downcast()).filter(is_real).collect()
     }
 
     /// Returns all the bars. A bar that has the keyboard comes first, then the bars on the user's screen.
@@ -1704,17 +1745,22 @@ impl App {
         let mut problems = entries::problems(loaded_settings);
         problems.extend(self.key_problems(loaded_settings));
         let file = loaded_settings.config.user_path();
-        let has_only_chosen_apps =
-            CaptureSettings::new(loaded_settings.config.all_settings()).has_only_chosen_apps();
-        if has_only_chosen_apps && self.captures.is_plugin_missing() {
-            problems.push(Problem {
-                key: "problem.no_capture_plugin",
-                values: Vec::new(),
-                file: file.to_path_buf(),
-                line: None,
-                fixes: Vec::new(),
-            });
-        }
+        let captures = CaptureSettings::new(loaded_settings.config.all_settings());
+        let is_plugin_too_old = self.captures.has_plugin() && !self.captures.can_share_screen();
+        let plugin_problems = [
+            (
+                "problem.no_capture_plugin",
+                captures.has_only_chosen_apps() && self.captures.is_plugin_missing(),
+            ),
+            (
+                "problem.nothing_to_share",
+                captures.shared_screen().is_some()
+                    && (self.captures.is_plugin_missing() || is_plugin_too_old),
+            ),
+        ];
+        problems.extend(plugin_problems.into_iter().filter(|(_, is_there)| *is_there).map(|(key, _)| {
+            Problem { key, values: Vec::new(), file: file.to_path_buf(), line: None, fixes: Vec::new() }
+        }));
         let is_managed = !self.managers.borrow().is_empty();
         for ((pill, instance), texts) in &*self.reported_problems.borrow() {
             problems.extend(texts.iter().map(|text| {

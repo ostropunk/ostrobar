@@ -5,6 +5,7 @@ use crate::{
     hyprland, lua,
     run::{Run, is_in_hyprland},
 };
+use ostrobar_compositor::SHARED_SCREEN;
 use serde::Deserialize;
 use std::{collections::BTreeMap, fs, process::Command};
 
@@ -59,7 +60,9 @@ pub fn choose_screens(run: &mut Run) -> Result<(), String> {
     let result = Command::new("hyprctl").args(["monitors", "-j"]).output();
     let screens: Vec<Screen> =
         result.ok().and_then(|output| serde_json::from_slice(&output.stdout).ok()).unwrap_or_default();
-    let lines: Vec<_> = screens.iter().filter_map(|screen| choose_screen(run, screen)).collect();
+    // The bar takes care of the virtual screen that the user shares.
+    let real_screens = screens.iter().filter(|screen| screen.name != SHARED_SCREEN);
+    let lines: Vec<_> = real_screens.filter_map(|screen| choose_screen(run, screen)).collect();
     if lines.is_empty() {
         println!("  {}", run.t("left_as_it_is", &[]));
         return Ok(());

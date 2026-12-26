@@ -1,4 +1,4 @@
-# Helpers for hidden.sh, chosen.sh and bar_copy.sh, which look for a magenta window in captures: `. tests/vm/magenta_window.sh` after probe.sh. The line that
+# Helpers for hidden.sh, chosen.sh, shared_screen.sh and bar_copy.sh, which look for a magenta window in captures: `. tests/vm/magenta_window.sh` after probe.sh. The line that
 # loads the bar's files is added to Hyprland's own config, and what was there is put back at the end.
 HYPRLAND_CONFIG=~/.config/hypr/hyprland.lua; cp "$HYPRLAND_CONFIG" "$TEST_DIR/hyprland.before"
 run_hyprctl() { timeout 5 hyprctl "$@"; }

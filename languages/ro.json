@@ -116,6 +116,7 @@
         "problem.unknown_capture_choice": "„{setting}” nu poate fi „{value}”. Este ascuns în capturi până când alegi una dintre aceste valori: {choices}.",
         "problem.wrong_captures": "„{setting}” este scris greșit. Bara și notificările pop-up sunt ascunse în capturi până când corectezi setarea.",
         "problem.no_capture_plugin": "Ceilalți ar trebui să vadă doar aplicațiile pe care le-ai ales, dar pluginul de captură nu rulează. Tot restul este acum un dreptunghi negru, iar marginea unui meniu se poate vedea în continuare.",
+        "problem.nothing_to_share": "Nu există un ecran suplimentar de partajat, pentru că pluginul de captură nu rulează sau este prea vechi. Actualizează-l cu ostrobar setup --capture, apoi autentifică-te din nou.",
         "problem.wrong_kind": "„{setting}” ar trebui să fie {want}, dar este {got}. Se folosește valoarea implicită.",
         "problem.row_not_a_list": "bar.{row} ar trebui să fie o listă",
         "problem.pill_no_file": "Pastila ta „{pill}” nu are niciun program. Ar trebui să aibă un fișier numit {file}, sau pill.py dacă este scrisă în Python.",

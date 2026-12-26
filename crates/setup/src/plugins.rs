@@ -61,18 +61,19 @@ pub fn loaded_plugins() -> [(&'static str, Json); 2] {
 pub fn offer_capture(run: &mut Run, is_only_this: bool) -> Result<(), String> {
     let own_settings = [("captures".to_owned(), run.own_object("captures").into())].into_iter().collect();
     let is_wanted = CaptureSettings::new(&own_settings).leaves_something_out();
-    offer_plugin(run, &CAPTURE_PLUGIN, is_only_this || is_wanted)
+    offer_plugin(run, &CAPTURE_PLUGIN, is_only_this, is_only_this || is_wanted)
 }
 
 /// Offers the lens. The usual answer is "yes" if the user's config says how it should look, or if the run is
 /// only about the lens.
 pub fn offer_lens(run: &mut Run, is_only_this: bool) -> Result<(), String> {
     let is_wanted = is_only_this || !run.own_object("lens").is_empty();
-    offer_plugin(run, &LENS_PLUGIN, is_wanted)
+    offer_plugin(run, &LENS_PLUGIN, is_only_this, is_wanted)
 }
 
-/// Offers to build a plugin and to load it from `hyprland.lua`.
-fn offer_plugin(run: &mut Run, plugin: &Plugin, is_wanted: bool) -> Result<(), String> {
+/// Offers to build a plugin and to load it from `hyprland.lua`. One that is there already is built again only if the run is only about it,
+/// because that is how the user gets a newer version.
+fn offer_plugin(run: &mut Run, plugin: &Plugin, is_only_this: bool, is_wanted: bool) -> Result<(), String> {
     let file = hyprland::config_file(run);
     if !file.exists() {
         return Ok(());
@@ -85,7 +86,9 @@ fn offer_plugin(run: &mut Run, plugin: &Plugin, is_wanted: bool) -> Result<(), S
     println!("\n{}: {}", run.t_bold(plugin.title_key), run.t(plugin.about_key, &values));
     if has_load_line && library_file.exists() {
         println!("  ✓ {}", run.t("loads_it_already", &[name_value()]));
-        return Ok(());
+        if !is_only_this {
+            return Ok(());
+        }
     }
     if !run.confirm_change(&run.t("build_and_load_it", &[]), is_wanted) {
         return Ok(());
