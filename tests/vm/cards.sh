@@ -83,7 +83,8 @@ echo "== again and again"
 memory_before=$(awk '/^Pss_Anon:/{print int($2/1024)}' /proc/$BAR_PID/smaps_rollup)
 for i in $(seq 25); do click $LIST_X 17; click $DRAWING_X 17; click $FIELDS_X 17; ydotool key 1:1 1:0; done; move_cursor $AWAY_POINT; sleep 1
 memory_after=$(awk '/^Pss_Anon:/{print int($2/1024)}' /proc/$BAR_PID/smaps_rollup); expect "75 openings: its memory is level ($memory_before → $memory_after MB)" "$((memory_after < memory_before + 12))" 1
-ticks_before=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); sleep 4; ticks_after=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); expect "and nothing goes on (CPU over 4 s)" "$((ticks_after - ticks_before))" 0
+# The bar asks its pills now and then whether they answer. That takes far less than a hundredth, but can be what fills one.
+ticks_before=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); sleep 4; ticks_after=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); expect "and nothing goes on ($((ticks_after - ticks_before)) hundredths of a second of work in 4 s)" "$((ticks_after - ticks_before < 2))" 1
 awk '/^Pss:/{printf "the bar: PSS %.0f MB\n", $2/1024}' /proc/$BAR_PID/smaps_rollup
 grep -B3 "recorded: ended" "$BAR_LOG"
 finish 'badPill: ' 'Pillret ”nopill” finns inte'
