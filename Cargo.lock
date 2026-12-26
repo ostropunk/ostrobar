@@ -1054,6 +1054,7 @@ version = "0.2.0"
 dependencies = [
  "jiff",
  "log",
+ "ostrobar-fuzz",
  "ostrobar-protocol",
  "pure-rust-locales",
  "serde",
