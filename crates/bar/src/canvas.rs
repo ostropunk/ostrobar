@@ -265,12 +265,23 @@ impl Canvas {
     /// so the pill's place is ignored.
     pub fn update_pad(&self, shapes: &[Shape], point: (Option<f32>, Option<f32>)) {
         self.imp().shapes.replace(shapes.to_vec());
-        if !self.is_dragged()
-            && let Some(pad) = self.imp().pad.borrow_mut().as_mut()
-        {
+        if !self.is_dragged() {
+            self.set_point(point);
+        }
+        self.queue_draw();
+    }
+
+    /// Puts the mark at this place, without telling the pill.
+    pub fn set_point(&self, point: (Option<f32>, Option<f32>)) {
+        if let Some(pad) = self.imp().pad.borrow_mut().as_mut() {
             pad.point = point;
         }
         self.queue_draw();
+    }
+
+    #[cfg(test)]
+    pub fn point(&self) -> (Option<f32>, Option<f32>) {
+        self.imp().pad.borrow().as_ref().map(|pad| pad.point).unwrap_or_default()
     }
 
     pub fn is_dragged(&self) -> bool {

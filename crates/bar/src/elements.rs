@@ -136,7 +136,10 @@ struct Actions {
     key_prompt: RefCell<String>,
     /// The timer of a slider that has moved but hasn't sent its value yet.
     rest_timer: Timer,
-    /// What the pill last said that the control shows, if the user can change it with a press.
+    /// Whether times are shown with AM and PM.
+    is_12_hour: bool,
+    /// What the pill last said that the control shows. It is None if the control has no value, or one that the
+    /// user writes as text.
     pill_value: Cell<Option<PillValue>>,
     /// The widget that shows `pill_value`.
     control: glib::WeakRef<gtk::Widget>,
@@ -151,11 +154,14 @@ enum PillValue {
     Chip(bool),
     Option(u32),
     Slider(f64),
+    /// Minutes after midnight.
+    Time(u16),
+    Pad(Option<f32>, Option<f32>),
 }
 
 impl Actions {
-    fn new(node: &Node) -> Rc<Self> {
-        let actions = Self::default();
+    fn new(node: &Node, formats: &FormatSettings) -> Rc<Self> {
+        let actions = Self { is_12_hour: formats.is_12_hour, ..Self::default() };
         actions.update_from(node);
         Rc::new(actions)
     }
@@ -167,6 +173,8 @@ impl Actions {
             Kind::Chip { on, .. } => Some(PillValue::Chip(*on)),
             Kind::DropDown { options, value, .. } => Some(PillValue::Option(option_index(options, value))),
             Kind::Slider { value, .. } => Some(PillValue::Slider(*value)),
+            Kind::TimeField { minutes, .. } => Some(PillValue::Time(*minutes)),
+            Kind::Pad { x, y, .. } => Some(PillValue::Pad(*x, *y)),
             _ => None,
         });
         let action = match &node.kind {
@@ -257,18 +265,38 @@ impl Actions {
             PillValue::Slider(value) => {
                 control.downcast_ref().iter().for_each(|scale: &&gtk::Scale| scale.set_value(value))
             }
+            PillValue::Time(minutes) => {
+                control.downcast_ref().iter().for_each(|entry| self.show_pill_time(entry, minutes))
+            }
+            PillValue::Pad(..) if is_held(&control) => self.wait_for_answer(),
+            PillValue::Pad(x, y) => {
+                control.downcast_ref().iter().for_each(|canvas: &&Canvas| canvas.set_point((x, y)))
+            }
         });
+    }
+
+    /// Shows the pill's time in a time field. If the user has begun to write another time, that is left.
+    fn show_pill_time(&self, entry: &gtk::Entry, minutes: u16) {
+        let sent_minutes = self.known_minutes.replace(minutes);
+        if sent_minutes != minutes && clock::read_time(&entry.text()) == Some(sent_minutes) {
+            entry.set_text(&clock::format_time(minutes, self.is_12_hour));
+        }
     }
 
     /// Whether the user is moving this slider, or has just moved it.
     fn is_slider_moving(&self, slider: &gtk::Widget) -> bool {
-        self.rest_timer.is_running() || slider.state_flags().contains(gtk::StateFlags::ACTIVE)
+        self.rest_timer.is_running() || is_held(slider)
     }
+}
+
+/// Whether the user holds down a mouse button on this widget.
+fn is_held(widget: &gtk::Widget) -> bool {
+    widget.state_flags().contains(gtk::StateFlags::ACTIVE)
 }
 
 impl Element {
     pub fn new(node: &Node, context: &Rc<CardContext>) -> Self {
-        let actions = Actions::new(node);
+        let actions = Actions::new(node, &context.formats);
         let ElementParts { widget, control, value_or_icon, children, column_widths } =
             WidgetMaker { context, actions: &actions }.make(node);
         let target = control.unwrap_or_else(|| widget.clone());
@@ -2015,5 +2043,45 @@ mod tests {
         }
         assert_eq!(shown(), (false, true, 0));
         assert!(is_on(&taken), "the pill took this one");
+    }
+
+    /// Runs in `tests/fields.sh`, because GTK needs a display.
+    #[test]
+    #[ignore = "it needs a display: run tests/fields.sh"]
+    fn a_time_and_a_point_that_a_pill_refuses_are_put_back() {
+        gtk::init().expect("a display");
+        let context = context();
+        let time = || Kind::TimeField { label: String::new(), minutes: 8 * 60, action: "a".into() };
+        let pad = Kind::Pad {
+            width: 100.0,
+            height: 100.0,
+            shapes: Vec::new(),
+            x: Some(0.5),
+            y: Some(0.5),
+            step: 0.1,
+            action: "b".into(),
+        };
+        let [refused, rewritten] = [(); 2].map(|()| Element::new(&time().into(), &context));
+        let pad = Element::new(&pad.into(), &context);
+        let entry =
+            |element: &Element| element.control.downcast_ref::<gtk::Entry>().expect("a field").clone();
+        let canvas = pad.control.downcast_ref::<Canvas>().expect("a pad");
+
+        for element in [&refused, &rewritten] {
+            entry(element).set_text("9:30");
+            entry(element).emit_activate();
+        }
+        entry(&rewritten).set_text("10:4");
+        assert!(canvas.step_mark(Direction::Right));
+        let shown = || (entry(&refused).text(), entry(&rewritten).text(), canvas.point());
+        assert_eq!(shown(), ("09:30".into(), "10:4".into(), (Some(0.6), Some(0.5))));
+        let deadline = std::time::Instant::now() + ANSWER_TIME + Duration::from_millis(500);
+        while std::time::Instant::now() < deadline {
+            glib::MainContext::default().iteration(false);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(shown(), ("08:00".into(), "10:4".into(), (Some(0.5), Some(0.5))));
+        // The pill still has 8:00, so the time from before is sent if the user writes it once more.
+        assert_eq!(refused.actions.known_minutes.get(), 8 * 60);
     }
 }

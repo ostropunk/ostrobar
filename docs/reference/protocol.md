@@ -273,7 +273,7 @@ A tab only uses `root` and `title`.
 | `dropDown` | `label`, `options`, `value`, `action` | The chosen one's `value`. Each option has a `value` and a `label` |
 | `choices` | [See below](#choices) | The chosen one's `id` |
 
-A `chip`, `toggle`, `slider` or `dropDown` shows what the user chose at once. If the view doesn't say the same after three seconds, it goes back to what the view says. So send the view again when you have changed something, and do nothing if you couldn't.
+A `chip`, `toggle`, `slider`, `dropDown`, `timeField` or `pad` shows what the user chose at once. If the view doesn't say the same after three seconds, it goes back to what the view says. So send the view again when you have changed something, and do nothing if you couldn't.
 
 ### Fields to type in
 

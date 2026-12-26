@@ -24,7 +24,7 @@ What changed from one version to the next. The newest is first.
 - **Text messages**: a message to a new number is sent only once, and what you had begun to write is kept when you open another conversation.
 - **Notifications**: as many are shown as there is room for, and those that wait are held back when a mode asks for it.
 - **Recordings and streams**: a stream that you turn off while the keyring asks for its password never goes live. Recordings and streams can be stopped while they start, and pressing stop twice no longer spoils the recording. If the bar restarts just as one starts, it is stopped and doesn't go on without you knowing.
-- **Switches**: a button that is a switch shows the right state after a command that fails or takes long. A switch or a choice in a card goes back if it couldn't be changed.
+- **Switches**: a button that is a switch shows the right state after a command that fails or takes long. A switch, a choice, a time or a colour in a card goes back if it couldn't be changed.
 - **Taking things back**: an alarm that you take away in the departures is also removed if the clock was just starting again.
 - **Lights and keyboards**: a screen, a keyboard light or a keyboard that you connect later is found.
 - **Map**: it stays where you put it while your computer is being found, and holes in it are filled when the network is back.
