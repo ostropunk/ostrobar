@@ -20,6 +20,13 @@ impl TemporaryFolder {
         folder
     }
 
+    /// Makes a folder for a test, which works without a session too. `name` must be the test's own.
+    pub fn for_test(name: &str) -> Self {
+        let folder = Self(Some(std::env::temp_dir().join(format!("ostrobar-{name}"))));
+        folder.clear();
+        folder
+    }
+
     /// Saves a picture. `write` gets the path to write to, and `save` returns the same path when the picture is there.
     /// The bar doesn't read a path twice, so a new picture needs a new name.
     pub fn save(&self, name: &str, write: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<PathBuf> {

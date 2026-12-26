@@ -165,7 +165,7 @@ impl Program for Pill {
             name_placement: NamePlacement::default(),
             open_maps: HashMap::new(),
             last_drawn_at: 0,
-            runtime_folder: TemporaryFolder::new(&runtime_folder_name()),
+            runtime_folder: runtime_folder(),
             open_places: HashMap::new(),
             place_receivers: Vec::new(),
             route_receivers: Vec::new(),
@@ -311,13 +311,13 @@ impl Program for Pill {
     }
 }
 
-/// Returns the name of the folder for the pictures of the maps. Each test has one of its own, because the folder is
-/// emptied at the start, and the user's own map may be open.
-fn runtime_folder_name() -> String {
+/// Returns the folder for the pictures of the maps. Each test has one of its own, because the folder is emptied at the
+/// start, and the user's own map may be open.
+fn runtime_folder() -> TemporaryFolder {
     if cfg!(test) {
-        format!("atlas-test-{}-{:?}", std::process::id(), thread::current().id())
+        TemporaryFolder::for_test(&format!("atlas-{}-{:?}", std::process::id(), thread::current().id()))
     } else {
-        "atlas".into()
+        TemporaryFolder::new("atlas")
     }
 }
 
