@@ -981,6 +981,7 @@ version = "0.2.0"
 dependencies = [
  "gio",
  "ostrobar-core",
+ "ostrobar-fuzz",
  "serde_json",
 ]
 

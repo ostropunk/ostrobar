@@ -4,8 +4,11 @@
 //! The input is the same each time, so a test that fails here fails everywhere. To look for more, let it run
 //! longer, with new input: `OSTROBAR_FUZZ_SECONDS=600 cargo test --release fuzz`.
 
+mod private_bus;
+
+pub use private_bus::PrivateBus;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, btree_map::Entry},
     env, fs,
     io::{self, Write},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -82,8 +85,8 @@ pub fn explore<Event: Copy, State: Ord + Clone>(
             for event in events {
                 let longer_way = [way.as_slice(), &[*event]].concat();
                 let state = run(&longer_way);
-                if !ways.contains_key(&state) {
-                    ways.insert(state, longer_way.clone());
+                if let Entry::Vacant(entry) = ways.entry(state) {
+                    entry.insert(longer_way.clone());
                     untried.push(longer_way);
                 }
             }

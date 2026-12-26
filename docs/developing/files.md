@@ -180,7 +180,7 @@ The system's services over D-Bus, for pills: the network, Bluetooth and the batt
 
 ### `crates/fuzz`
 
-Only for tests: gives a function lots of broken input. [More about it](tests.md#tests-that-run-anywhere).
+Only for tests: gives a function lots of broken input, and starts a D-Bus that only the test uses. [More about it](tests.md#tests-that-run-anywhere).
 
 ### `crates/pill`
 
