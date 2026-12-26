@@ -9,8 +9,8 @@ popup_layer_count() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar-po
 # What the window has got. Esc may come there too.
 typed_letters() { tr -cd 'a-z' <"$TEST_DIR/typed"; }
 last_message() { tail -1 "$MESSAGE_LOG"; }
-# configure ENTRIES: writes a config with these entries to the left, and starts the bar if it isn't running
-configure() { write_config <<<"{ \"bar\": { \"left\": [$1], \"right\": [\"clock\"] } }"; sleep 1.5; [ "$(is_bar_running)" = yes ] || start_bar; }
+# configure ENTRIES: writes a config with these entries to the left
+configure() { write_config <<<"{ \"bar\": { \"left\": [$1], \"right\": [\"clock\"] } }"; sleep 1.5; }
 CHANGER='{ "changer": { "name": "a" } }'
 timeout 5 hyprctl dispatch 'hl.dsp.focus({ workspace = "1" })' >/dev/null
 write_config <<<"{ \"bar\": { \"left\": [$CHANGER], \"right\": [\"clock\"] } }"; start_bar
@@ -18,6 +18,7 @@ write_config <<<"{ \"bar\": { \"left\": [$CHANGER], \"right\": [\"clock\"] } }";
 echo "== the pill goes"
 ostrobar changer preview >/dev/null; sleep 1; screenshot Virtual-1 changes-preview
 configure ''; expect "the bar goes on when the pill that shows a theme's colours is taken away" "$(is_bar_running)" yes; screenshot Virtual-1 changes-preview-ended
+[ "$(is_bar_running)" = yes ] || start_bar
 configure "$CHANGER"
 
 timeout 5 hyprctl eval 'hl.exec_cmd("kitty --title Typing sh -c \"stty -icanon; cat >'"$TEST_DIR"'/typed\"", { workspace = "1" })' >/dev/null; sleep 1.5
