@@ -201,7 +201,7 @@
         "screen_sharing": "Udostępnianie ekranu",
         "screen_to_share": "Dodatkowy ekran do udostępniania",
         "no_screen_to_share": "Brak",
-        "what_the_screen_to_share_is": "Dodatkowy ekran pokazuje ekran, który tu wybierzesz, bez tego, co ukrywasz. Gdy program zapyta, co udostępnić, wybierz ostrobar-shared. Dzięki temu nigdy nie udostępnisz własnego ekranu przez pomyłkę.",
+        "what_the_screen_to_share_is": "Dodatkowy ekran pokazuje ekran, który tu wybierzesz, bez tego, co ukrywasz. Gdy program zapyta, co udostępnić, wybierz dodatkowy ekran o nazwie ostrobar-shared. Dzięki temu nigdy nie udostępnisz własnego ekranu przez pomyłkę.",
         "others_see_only_chosen_apps": "Inni widzą aplikacje włączone poniżej oraz tapetę i nic więcej. Aplikacja otwarta później jest ukryta, dopóki jej tu nie włączysz.",
         "chosen_apps_need_the_plugin": "Wtyczka przechwytywania nie działa. Wszystko, czego nie wybrano, jest teraz czarnym polem, a krawędź menu może być nadal widoczna.",
         "show_name": "Pokaż: {name}",

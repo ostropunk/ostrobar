@@ -201,7 +201,7 @@
         "screen_sharing": "Partage d’écran",
         "screen_to_share": "Écran supplémentaire à partager",
         "no_screen_to_share": "Aucun",
-        "what_the_screen_to_share_is": "L’écran supplémentaire montre l’écran que vous choisissez ici, sans ce que vous masquez. Quand un programme demande quoi partager, choisissez ostrobar-shared. Ainsi, vous ne partagez jamais votre propre écran par erreur.",
+        "what_the_screen_to_share_is": "L’écran supplémentaire montre l’écran que vous choisissez ici, sans ce que vous masquez. Quand un programme demande quoi partager, choisissez l’écran supplémentaire, qui s’appelle ostrobar-shared. Ainsi, vous ne partagez jamais votre propre écran par erreur.",
         "others_see_only_chosen_apps": "Les autres voient les applications que vous activez ci-dessous et votre fond d’écran, et rien d’autre. Une application que vous ouvrez plus tard est masquée jusqu’à ce que vous l’activiez ici.",
         "chosen_apps_need_the_plugin": "Le greffon de capture n’est pas actif. Tout ce que vous n’avez pas choisi est maintenant un rectangle noir, et le bord d’un menu peut rester visible.",
         "show_name": "Montrer : {name}",
