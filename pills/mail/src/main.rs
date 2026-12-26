@@ -433,11 +433,12 @@ impl Pill {
             editor => (None, editor),
         };
         match left_editor {
-            Some(editor) if editor.is_sending() => self.left_editors.push(editor),
-            Some(editor) if !editor.file_requests.is_empty() => {
+            Some(editor) if !editor.is_sending() && !editor.file_requests.is_empty() => {
                 self.waiting_editors.push((editor, String::new()));
             }
-            editor => self.left_editors.extend(editor.filter(|editor| editor.is_saving)),
+            editor => {
+                self.left_editors.extend(editor.filter(|editor| editor.is_sending() || editor.is_saving));
+            }
         }
         let mut editor = continued_editor.unwrap_or_else(|| DraftEditor {
             shows_cc: !draft.cc.is_empty(),

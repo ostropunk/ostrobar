@@ -818,7 +818,6 @@ impl Pill {
         let mut form = EditForm::new(Some(event.uid.clone()), event.calendar.clone(), 9 * 60);
         form.title.clone_from(&event.title);
         form.location.clone_from(&event.location);
-        form.initial_texts = (event.title.clone(), event.location.clone());
         form.all_day = event.times.is_none();
         if let Some((start, end)) = event.times {
             (form.start, form.end) = (start, end);
@@ -828,11 +827,17 @@ impl Pill {
     }
 
     fn open_form(&mut self, form: EditForm, bar: &Bar, place: Place) -> io::Result<()> {
-        self.form_count += 1;
-        self.form = Some(EditForm { form_number: self.form_count, ..form });
+        self.set_form(form);
         self.is_confirming_delete = false;
         self.message_key = None;
         self.show_and_focus(bar, place)
+    }
+
+    /// Shows a form with new fields, which begin with the texts that the form has.
+    fn set_form(&mut self, form: EditForm) {
+        self.form_count += 1;
+        let initial_texts = (form.title.clone(), form.location.clone());
+        self.form = Some(EditForm { initial_texts, form_number: self.form_count, ..form });
     }
 
     /// Opens the event and asks the user to confirm that it should be deleted.
@@ -951,12 +956,10 @@ impl Pill {
         }
         self.go_to_day(source.day);
         self.open_event_key = source.event_key;
-        self.form = source.form.map(|form| {
-            // The fields are created again, so they need what the user has typed in them.
-            self.form_count += 1;
-            let initial_texts = (form.title.clone(), form.location.clone());
-            EditForm { initial_texts, form_number: self.form_count, ..form }
-        });
+        self.form = None;
+        if let Some(form) = source.form {
+            self.set_form(form);
+        }
         self.message_key = Some(problem_key);
         self.has_unseen_failure = !is_open;
         self.show_and_focus(bar, place)

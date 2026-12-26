@@ -40,7 +40,6 @@ struct Cava {
     shown_bars: BTreeMap<String, ShownBars>,
 }
 
-#[derive(PartialEq)]
 struct ShownBars {
     /// The pill's name when they were shown. It is part of the view, not of the bars.
     pill_name: String,
@@ -172,10 +171,8 @@ impl Cava {
         let mut heights = self.cava.as_ref().and_then(RunningCava::latest_heights).unwrap_or_default();
         heights.resize(bar_count, 0.0);
         for (instance, direction) in &self.directions {
-            let last_shown = self.shown_bars.get(instance);
-            let bars =
-                ShownBars { pill_name: self.name.clone(), direction: *direction, heights: heights.clone() };
-            if last_shown == Some(&bars) {
+            let last_shown = self.shown_bars.get(instance).filter(|bars| bars.pill_name == self.name);
+            if last_shown.is_some_and(|bars| bars.direction == *direction && bars.heights == heights) {
                 continue;
             }
             let colors = ["accent", "highlight", "warning"].map(Color::theme).to_vec();
@@ -183,12 +180,14 @@ impl Cava {
                 .id("bars")
                 .spoken("");
             let (place, part) = (Place::for_instance(instance.clone()), Part::Tab);
-            bar.send(&if last_shown.is_some_and(|last_shown| last_shown.pill_name == bars.pill_name) {
+            bar.send(&if last_shown.is_some() {
                 FromPill::Update { place, part, nodes: vec![root] }
             } else {
                 FromPill::Show { place, part, view: view(root, self.name.clone(), CardWidth::S) }
             })?;
-            self.shown_bars.insert(instance.clone(), bars);
+            let shown_bars =
+                ShownBars { pill_name: self.name.clone(), direction: *direction, heights: heights.clone() };
+            self.shown_bars.insert(instance.clone(), shown_bars);
         }
         Ok(())
     }
@@ -213,7 +212,8 @@ mod tests {
                 .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent")
                 .env(WITHOUT_PLAYERS_VARIABLE, "1");
             let output = command.output().expect("it runs");
-            assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stdout));
+            let printed_text = String::from_utf8_lossy(&output.stdout);
+            assert!(printed_text.contains("1 passed"), "{printed_text}");
             return;
         }
         let mut bar = Bar::stand_in();

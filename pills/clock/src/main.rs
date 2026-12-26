@@ -220,19 +220,15 @@ impl Program for Pill {
             file::save(&self.folder.join("alarms.json"), &self.alarms);
             self.saved_alarms = self.alarms.clone();
         }
-        let planned_rings = Some(self.planned_rings());
-        if planned_rings != self.last_planned_rings {
-            self.systemd_timers.set_rings(planned_rings.clone().unwrap_or_default());
-            let is_planned = |ring: &PlannedRing| {
-                planned_rings.iter().flatten().any(|planned_ring| {
-                    (&planned_ring.ring_id, planned_ring.due_seconds) == (&ring.ring_id, ring.due_seconds)
-                })
-            };
-            // The systemd timer isn't stopped at once, so it may still ask.
-            let earlier_rings = self.last_planned_rings.take().into_iter().flatten();
-            let finished_rings = earlier_rings.filter(|ring| !is_planned(ring));
-            self.finished_rings.extend(finished_rings.map(|ring| (ring.ring_id, ring.due_seconds)));
-            self.last_planned_rings = planned_rings;
+        let planned_rings = self.planned_rings();
+        if self.last_planned_rings.as_ref() != Some(&planned_rings) {
+            self.systemd_timers.set_rings(planned_rings.clone());
+            let ring_key = |ring: &PlannedRing| (ring.ring_id.clone(), ring.due_seconds);
+            let planned_keys: Vec<_> = planned_rings.iter().map(ring_key).collect();
+            // The systemd timer of a ring that is no longer planned isn't stopped at once, so it may still ask.
+            let earlier_rings = self.last_planned_rings.replace(planned_rings).unwrap_or_default();
+            let earlier_keys = earlier_rings.iter().map(ring_key);
+            self.finished_rings.extend(earlier_keys.filter(|key| !planned_keys.contains(key)));
         }
         self.send_views(bar)
     }
