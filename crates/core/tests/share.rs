@@ -158,6 +158,34 @@ fn only_its_own_is_taken_back_and_asked_after() {
 }
 
 #[test]
+fn what_is_taken_back_while_the_receiver_restarts_reaches_it_afterwards() {
+    let (mut broker, now) = (broker(), Instant::now());
+    let withdraw_message =
+        |number: usize| FromPill::Withdraw { to: "clock.alarm".into(), id: format!("calendar:{number}") };
+    let register_clock = |broker: &mut Broker| {
+        broker.register_receivers("clock", vec![receiver("clock.alarm", &["text/calendar"], &[])]);
+        broker.take_kept_withdrawals("clock")
+    };
+    broker.remove_pill("clock", now);
+    for number in [1, 1, 2] {
+        assert!(broker.handle_message("calendar", withdraw_message(number), now).is_empty());
+    }
+    assert!(broker.handle_message("bus", withdraw_message(3), now).is_empty(), "it isn't the bus's");
+    assert!(broker.take_kept_withdrawals("phone").is_empty(), "another pill's");
+    let withdraw = |number: usize| {
+        let (receiver, id) = ("clock.alarm".to_owned(), format!("calendar:{number}"));
+        ("clock".to_owned(), ToPill::Withdraw { receiver, id })
+    };
+    assert_eq!(register_clock(&mut broker), [withdraw(1), withdraw(2)]);
+    assert!(register_clock(&mut broker).is_empty(), "it is only told once");
+    // There is a limit, and then the newest are kept.
+    broker.remove_pill("clock", now);
+    (0..100).for_each(|number| _ = broker.handle_message("calendar", withdraw_message(number), now));
+    let kept = register_clock(&mut broker);
+    assert_eq!((kept.len(), kept.last()), (64, Some(&withdraw(99))));
+}
+
+#[test]
 fn an_id_says_nothing_of_the_key_and_is_as_the_qml_bars() {
     let hashes = ["", "uid-1", "åäö 日本 🚆", "trip|9001|2026-12-16"].map(hash_key);
     assert_eq!(hashes, ["ztntfp1efc4f", "merbr7nght9k", "1yzbwoula8p42", "1bv44b61afzofi"]);
@@ -357,7 +385,7 @@ impl Share {
             ShareEvent::ClockStarts => {
                 self.is_clock_running = true;
                 self.broker.register_receivers("clock", vec![receiver("clock.alarm", &["geo"], &["when"])]);
-                Vec::new()
+                self.broker.take_kept_withdrawals("clock")
             }
             ShareEvent::ReceiverTurned(is_on) => {
                 self.is_receiver_on = is_on;

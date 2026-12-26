@@ -959,6 +959,8 @@ impl App {
         for problem in self.broker.borrow_mut().register_receivers(pill, receivers) {
             log::warn!("{pill}: {problem}");
         }
+        let withdrawals = self.broker.borrow_mut().take_kept_withdrawals(pill);
+        self.send_broker_messages(withdrawals);
         self.schedule_automations();
         let is_allowed = |command: &String| {
             !BAR_COMMANDS.iter().any(|(target, name, _)| *target == pill && name == command)

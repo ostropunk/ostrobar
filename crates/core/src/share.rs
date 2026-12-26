@@ -22,6 +22,8 @@ pub const ANSWER_TIME_LIMIT: Duration = Duration::from_secs(30);
 pub const ANSWERS_CACHED_FOR: Duration = Duration::from_secs(15 * 60);
 /// How many requests a pill may have waiting at once, and how many receivers it may have.
 const MAX_WAITING_REQUESTS: usize = 64;
+/// How many withdrawals are kept for each sender. The oldest are forgotten first.
+const MAX_KEPT_WITHDRAWALS: usize = 64;
 const MAX_RECEIVERS: usize = 32;
 /// The most bytes that something from outside the bar may have in its data, and in its label.
 const MAX_OUTSIDE_BYTES: (usize, usize) = (65_536, 500);
@@ -43,6 +45,9 @@ pub struct Broker {
     waiting_requests: BTreeMap<u64, WaitingRequest>,
     open_questions: BTreeMap<u64, OpenQuestion>,
     cached_answers: Vec<CachedAnswers>,
+    /// What has been taken back while its receiver wasn't there, such as when its pill was starting again: the
+    /// receiver's id, and the id of what was sent.
+    kept_withdrawals: Vec<(String, String)>,
     last_number: u64,
 }
 
@@ -91,6 +96,11 @@ pub enum OutsideResult {
     Refused(&'static str),
 }
 
+/// Whether this is the id of something that the pill has sent.
+fn is_sent_by(id: &str, pill: &str) -> bool {
+    id.strip_prefix(pill).is_some_and(|rest| rest.starts_with(':'))
+}
+
 impl Broker {
     /// Updates which receivers the user has turned on.
     pub fn set_enabled_receivers(&mut self, extras: Option<&Json>) {
@@ -119,6 +129,32 @@ impl Broker {
             }
         }
         problems
+    }
+
+    /// Returns what was taken back from a pill's receivers while they weren't there. It is called when the pill has
+    /// registered them.
+    pub fn take_kept_withdrawals(&mut self, pill: &str) -> OutgoingMessages {
+        let receivers = &self.receivers;
+        let is_for_pill = |(receiver, _): &mut (String, String)| {
+            receivers.get(receiver).is_some_and(|(owner, _)| owner == pill)
+        };
+        let withdrawals = self.kept_withdrawals.extract_if(.., is_for_pill);
+        withdrawals.map(|(receiver, id)| (pill.into(), ToPill::Withdraw { receiver, id })).collect()
+    }
+
+    fn keep_withdrawal(&mut self, sender: &str, receiver: String, id: String) {
+        let new_withdrawal = (receiver, id);
+        if self.kept_withdrawals.contains(&new_withdrawal) {
+            return;
+        }
+        let is_from_sender = |(_, id): &(String, String)| is_sent_by(id, sender);
+        if self.kept_withdrawals.iter().filter(|withdrawal| is_from_sender(withdrawal)).count()
+            >= MAX_KEPT_WITHDRAWALS
+            && let Some(oldest) = self.kept_withdrawals.iter().position(is_from_sender)
+        {
+            self.kept_withdrawals.remove(oldest);
+        }
+        self.kept_withdrawals.push(new_withdrawal);
     }
 
     /// Returns every receiver, and whether it is on.
@@ -155,11 +191,14 @@ impl Broker {
             FromPill::Send { request, to, parcel } => self.send_parcel(pill, request, &to, parcel, now),
             FromPill::Withdraw { to, id } => {
                 // A pill can only withdraw things that it sent itself.
-                let is_own = id.strip_prefix(pill).is_some_and(|rest| rest.starts_with(':'));
-                match self.receivers.get(&to).filter(|_| is_own) {
-                    Some((owner, _)) => vec![(owner.clone(), ToPill::Withdraw { receiver: to, id })],
-                    None => Vec::new(),
+                if !is_sent_by(&id, pill) {
+                    return Vec::new();
                 }
+                if let Some((owner, _)) = self.receivers.get(&to) {
+                    return vec![(owner.clone(), ToPill::Withdraw { receiver: to, id })];
+                }
+                self.keep_withdrawal(pill, to, id);
+                Vec::new()
             }
             FromPill::State { request, to, id } => {
                 let unknown_state =
