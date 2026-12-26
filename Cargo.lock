@@ -1026,6 +1026,7 @@ dependencies = [
 name = "ostrobar-clock"
 version = "0.2.0"
 dependencies = [
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "rustix",
