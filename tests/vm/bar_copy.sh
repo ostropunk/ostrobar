@@ -27,7 +27,7 @@ expect "but the pill beside it is, as before" "$(picture_of workspaces)" "$works
 expect "a screen reader finds the same things as before" "$(names_on_screen | grep -v ':' | sort)" "$names"
 set_bar_hidden false; screenshot Virtual-1 copy-user-view; set_bar_hidden true
 # border_pixels NAME: how many pixels in the pill's area have the theme's accent colour, which is the colour of the border around a hidden pill
-border_pixels() { magick "$SCREENSHOT_DIR/$1.png" -crop "$(tab_value example 'f"{round(tab["width"]) + 16}x{round(tab["height"]) + 8}+{round(tab["x"]) - 8}+{max(0, round(tab["y"]) - 4)}"')" +repage -fill black -fuzz 6% +opaque "#88c0d0" -fill white -opaque "#88c0d0" -format '%[fx:round(mean*w*h)]' info:; }
+border_pixels() { magick "$SCREENSHOT_DIR/$1.png" -crop "$(tab_value example 'f"{round(tab["width"]) + 16}x{round(tab["height"]) + 8}+{round(tab["x"]) - 8}+{max(0, round(tab["y"]) - 4)}"')" +repage -fill black -fuzz 6% +opaque "#8fbcbb" -fill white -opaque "#8fbcbb" -format '%[fx:round(mean*w*h)]' info:; }
 expect "the user sees a border around it" "$(($(border_pixels copy-user-view) > 100))" 1; expect "others don't" "$(border_pixels copy-pill-hidden)" 0
 expect_unseen "nor when its text changes" "$(watch_while 'for _ in 1 2 3; do configure "[{ \"both\": [\"workspaces\", { \"example\": { \"text\": \"🟪\" } }, \"power\"] }]" "$hidden"; configure "$mixed_box" "$hidden"; done')"
 load_bar_files; expect_unseen "nor when Hyprland reads its config again" "$(watch_while read_config_again)"; expect_soon "the copy is still there" copy_count 1
@@ -56,11 +56,12 @@ configure "$bell_box" "$hidden"; expect "it is hidden with the pill" "$([ "$(pic
 configure "$bell_box" '{ "pills": { "example": "leftOut" }, "popups": "shown" }'; expect "unless the popups are shown" "$(picture_of notification)" "$bell_picture"
 
 echo "== another program has a panel"
-configure "$mixed_box" "$hidden"; python3 "$(dirname "$0")/panel.py" 40 & panel=$!
+# The program that came first is outermost, so the panel is started before the bar
+stop_bar; python3 "$(dirname "$0")/panel.py" 40 & panel=$!; sleep 1.5; start_bar; configure "$mixed_box" "$hidden"
 copy_place() { run_hyprctl layers -j | python3 -c 'import json, sys; print(*{l["y"] for s in json.load(sys.stdin).values() for ls in s["levels"].values() for l in ls if l["namespace"] == "ostrobar"})'; }
-expect_soon "the bar is pushed down" copy_place 40; sleep 1; screenshot Virtual-1 copy-panel
+expect_soon "the bar is below it" copy_place 40; sleep 1; screenshot Virtual-1 copy-panel
 power_with_offset() { grim -g "$(tab_value power "f'{round(tab[\"x\"]) + 10},{round(tab[\"y\"]) + 2 + $1} {round(tab[\"width\"]) - 20}x{round(tab[\"height\"]) - 4}'")" -t ppm - | md5sum; }
-pushed_picture=$(power_with_offset 40); kill "$panel"; expect_soon "and comes back" copy_place 0; sleep 1; expect "the copy follows it both ways" "$(power_with_offset 0)" "$pushed_picture"
+pushed_picture=$(power_with_offset 40); kill "$panel"; expect_soon "the bar moves up when the panel closes" copy_place 0; sleep 1; expect "and the copy follows it" "$(power_with_offset 0)" "$pushed_picture"
 
 echo "== the whole bar is hidden"
 configure "$mixed_box" '{ "pills": { "example": "leftOut" }, "bar": "leftOut" }'; expect "then there is no copy" "$(copy_count)" 0

@@ -2202,7 +2202,7 @@ impl ScreenBar {
             snapshot.append_border(&outline, &[1.0; 4], &[border; 4]);
         }
         if let Some(bridge) = bridge.filter(|_| is_panel) {
-            self.draw_bridge(snapshot, bridge, background, &border);
+            self.draw_bridge(snapshot, bridge, background, &border, is_left_out);
         }
         snapshot.push_rounded_clip(&outline);
         if !is_panel {
@@ -2277,6 +2277,7 @@ impl ScreenBar {
         bridge: Bridge,
         background: &gdk::RGBA,
         border: &gdk::RGBA,
+        is_left_out: bool,
     ) {
         let (shape, outline) = bridge.svg_paths();
         snapshot.save();
@@ -2286,6 +2287,18 @@ impl ScreenBar {
         }
         if let (Ok(shape), Ok(outline)) = (gsk::Path::parse(&shape), gsk::Path::parse(&outline)) {
             snapshot.append_fill(&shape, gsk::FillRule::Winding, background);
+            if is_left_out {
+                // The bridge covers one pixel of the box, but this box has a wider border, which must not cross the bridge.
+                let uncovered_width = LEFT_OUT_BORDER_WIDTH - 1.0;
+                let uncovered_top = bridge.top - LEFT_OUT_BORDER_WIDTH;
+                let width = self.width() as f32;
+                snapshot.push_clip(&graphene::Rect::new(0.0, uncovered_top, width, uncovered_width));
+                snapshot.save();
+                snapshot.translate(&graphene::Point::new(0.0, -uncovered_width));
+                snapshot.append_fill(&shape, gsk::FillRule::Winding, background);
+                snapshot.restore();
+                snapshot.pop();
+            }
             snapshot.append_stroke(&outline, &gsk::Stroke::new(1.0), border);
         }
         snapshot.restore();
