@@ -220,7 +220,7 @@ file_window_count() { timeout 5 hyprctl clients -j | python3 -c 'import json, sy
 ostrobar mail compose; sleep 0.8; move_focus_to "Attach" $TAB >/dev/null; expect_output_soon "on the button" focused "Attach"; press_key $SPACE
 expect "files are still chosen in the desktop's window" "$(wait_until file_window_count 1)" 1; screenshot Virtual-1 mail-attach
 expect_none "by the portal" "portal's file chooser" "$REPO/crates/bus/src/files.rs" "$BAR_LOG"
-sleep 0.5; click 60 78; expect "the file chooser's window closes" "$(wait_until file_window_count 0)" 0; sleep 0.8; expect_output_soon "and the mail is there again" focused "Attach"; press_key $ESC; move_cursor 900 600
+sleep 0.5; click 60 78; expect "the file chooser's window closes" "$(wait_until file_window_count 0)" 0; sleep 0.8; expect_output_soon "and the card is open again" card_state '"open":"full"'; expect_output_soon "with the mail" focused "Attach"; press_key $ESC $ESC; move_cursor 900 600
 
 echo "== left while it's sent"
 # write_mail TO SUBJECT TEXT: writes a new mail, with the list or a mail on the card

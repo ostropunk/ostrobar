@@ -35,6 +35,7 @@ move_cursor 600 600; expect "its card is open" "$(last_message)" "opened changer
 : >"$MESSAGE_LOG"; configure "$CHANGER"; expect "the pill is told that the card is closed, before the entry is gone" "$(grep -v opened "$MESSAGE_LOG" | paste -sd';')" "closed changer 2;settings changer"
 
 echo "== the tab goes"
+ostrobar changer tabs >/dev/null; sleep 2.5   # from now on it has the tabs that are added and removed
 move_cursor $(tab_center changer); expect_soon "a small card opens under the cursor" card_state '"open":"peek"'
 ostrobar changer tabs >/dev/null & sleep 0.5; move_cursor 600 600; wait $!; sleep 3; expect "it closes when the cursor has left, though the tabs change meanwhile" "$(card_state)" ""
 
@@ -46,5 +47,6 @@ ostrobar changer fine >/dev/null; expect_soon "the problem is solved, and the po
 
 echo "== the program goes"
 stop_bar; start_bar
-ostrobar changer vanish >/dev/null; sleep 4; expect "what a pill said just before it ended isn't left on the screen" "$(popup_layer_count)" 0; expect "the bar goes on" "$(is_bar_running)" yes
+# Looked for all the time: when the pill can't start again, that also takes away what is left.
+ostrobar changer vanish >/dev/null; expect "what a pill said just before it ended isn't shown" "$(for _ in $(seq 40); do popup_layer_count; sleep 0.1; done | sort -n | tail -1)" 0; expect "the bar goes on" "$(is_bar_running)" yes
 finish 'changer'

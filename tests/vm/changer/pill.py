@@ -53,7 +53,9 @@ def run_command(command):
         send(msg="settingsProblems", instance="changer", problems=[])
     elif command == "vanish":
         open(os.environ["MESSAGE_LOG"] + ".cant-start", "w").close()
-        for number in range(150):
+        # The bar reads 200 messages at once and then 100 each second, and starts the program again after a second. So it reads the popup
+        # when the program has ended and not started again yet.
+        for number in range(250):
             show("tab", text(f"tab {number}"))
         send_popup(group="last", spot={"corner": "bottom-left"})
         os._exit(1)
