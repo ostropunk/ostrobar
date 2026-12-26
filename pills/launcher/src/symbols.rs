@@ -75,6 +75,18 @@ impl Symbols {
         Self::read(&data_folder, &local_names)
     }
 
+    /// For tests: one symbol with this name.
+    #[cfg(test)]
+    pub fn with_name(name: &str) -> Self {
+        let (text, name) = ("♪".to_owned(), name.to_owned());
+        Self(vec![Symbol { text, search_words: name.clone(), name, group: Group::Emoji }])
+    }
+
+    #[cfg(test)]
+    pub fn first_name(&self) -> Option<&str> {
+        self.0.first().map(|symbol| symbol.name.as_str())
+    }
+
     fn read(data_folder: &Path, local_names: &HashMap<String, (String, String)>) -> Self {
         let mut symbols = Vec::new();
         let mut seen_texts = HashSet::new();
