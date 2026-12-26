@@ -11,5 +11,8 @@ ostrobar-bus.workspace = true
 ostrobar-pill.workspace = true
 ostrobar-protocol.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [lints]
 workspace = true
