@@ -37,12 +37,26 @@ def change_tabs():
         time.sleep(0.05)
 
 
+def show_tabs_with_field(*tabs):
+    for tab in tabs:
+        show("tab", text(tab), tab=tab)
+        show("full", text("a card"), tab=tab)
+        show("peek", {"type": "textField", "id": "field", "label": "A field", "action": "sent", "focusInPeek": True}, tab=tab)
+    send(msg="tabs", place={"instance": "changer"}, tabs=tabs)
+
+
 def run_command(command):
     if command == "preview":
         send(msg="manage", request=1, command="preview", data={"colors": {"bg": "#402020"}})
     elif command == "field":
         show_field()
         send(msg="open", place={"instance": "changer"}, part="peek")
+    elif command == "tabField":
+        show_tabs_with_field("last")
+        time.sleep(0.5)
+        send(msg="open", place={"instance": "changer", "tab": "last"}, part="peek")
+    elif command == "tabBefore":
+        show_tabs_with_field("first", "last")
     elif command == "tabs":
         change_tabs()
     elif command == "problem":
@@ -66,7 +80,7 @@ for line in sys.stdin:
     kind = message["msg"]
     if kind in ("hello", "settings"):
         if kind == "hello":
-            send(msg="hello", api=1, manages=True, commands=["preview", "field", "tabs", "problem", "popup", "fine", "vanish"])
+            send(msg="hello", api=1, manages=True, commands=["preview", "field", "tabField", "tabBefore", "tabs", "problem", "popup", "fine", "vanish"])
         for instance in message["instances"]:
             show("tab", text(instance), instance)
             show("full", text("a card"), instance)

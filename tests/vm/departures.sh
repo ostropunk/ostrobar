@@ -68,8 +68,9 @@ move_focus_to "Both ways" $TAB >/dev/null; press_key $SPACE; sleep 0.4; move_foc
 move_focus_to "Walk to the stop: 5" $TAB >/dev/null; press_key $SPACE; sleep 0.4; move_focus_to "Walk to the stop: 5 minutes, more" $TAB >/dev/null; press_key $SPACE $SPACE; screenshot Virtual-1 departures-walk; expect "the changed walking time is saved" "$(saved_value walkMinutes)" 7; expect "still on it" "$(focused | grep -c 'more')" 1; press_key $ESC; sleep 0.3
 ostrobar departures refresh; sleep 0.8; expect "asked for when told to" "$(request_count departures)" 2
 
-press_key $ESC; ostrobar departures toggle; sleep 0.6; expect "folded, the next time" "$(move_focus_to ': All' $TAB | grep -c 'All$')" 0; move_focus_to "Line 18" $TAB >/dev/null; press_key $SPACE; sleep 0.4; move_focus_to ": All$" $TAB >/dev/null; press_key $SPACE; sleep 0.4; expect "all lines again" "$(saved_value lines)" "[]"; press_key $ESC; sleep 0.3; move_focus_to "Påhittsudde, in" >/dev/null; focused_before=$(focused)
-echo left >"$TEST_DIR/mode"; ostrobar departures refresh; sleep 0.8; screenshot Virtual-1 departures-left; expect "one leaves: the keyboard's where it was" "$(focused)" "$focused_before"
+press_key $ESC; ostrobar departures toggle; sleep 0.6; expect "folded, the next time" "$(move_focus_to ': All' $TAB | grep -c 'All$')" 0; move_focus_to "Line 18" $TAB >/dev/null; press_key $SPACE; sleep 0.4; move_focus_to ": All$" $TAB >/dev/null; press_key $SPACE; sleep 0.4; expect "all lines again" "$(saved_value lines)" "[]"; press_key $ESC; sleep 0.3; move_focus_to "Påhittsudde, in" >/dev/null; # A minute may pass meanwhile, so the minutes don't count.
+focused_departure() { focused | sed -E "s/in [0-9]+ minutes?/in some minutes/g"; }; focused_before=$(focused_departure)
+echo left >"$TEST_DIR/mode"; ostrobar departures refresh; sleep 0.8; screenshot Virtual-1 departures-left; expect "one leaves: the keyboard's where it was" "$(focused_departure)" "$focused_before"
 press_key $UP; move_focus_to "Exempelplan" $UP >/dev/null; expect "and it's said to have left" "$(focused | grep -c '95 towards Exempelplan, departed, ')" 1
 press_key $ESC $ESC; ostrobar departures toggle; sleep 0.6; screenshot Virtual-1 departures-reopened; expect "the next time it's not there" "$(move_focus_to Exempelplan | grep -c departed)" 0; echo ok >"$TEST_DIR/mode"
 

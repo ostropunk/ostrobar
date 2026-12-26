@@ -39,6 +39,14 @@ ostrobar changer tabs >/dev/null; sleep 2.5   # from now on it has the tabs that
 move_cursor $(tab_center changer); expect_soon "a small card opens under the cursor" card_state '"open":"peek"'
 ostrobar changer tabs >/dev/null & sleep 0.5; move_cursor 600 600; wait $!; sleep 3; expect "it closes when the cursor has left, though the tabs change meanwhile" "$(card_state)" ""
 
+echo "== a tab comes before"
+stop_bar; start_bar
+open_tabs() { ostrobar bar pills | python3 -c 'import json, sys; print(*[tab["tab"] + ":" + tab["open"] for tab in json.load(sys.stdin) if tab["open"]])'; }
+ostrobar changer tabField >/dev/null; expect_soon "a small card with a field opens" open_tabs last:peek
+ostrobar changer tabBefore >/dev/null; expect_soon "a tab has come before it" "tab_value changer 'tab[\"tab\"]'" first; expect "the small card is still open" "$(open_tabs)" last:peek
+sleep 0.5; press_key 30 $ENTER; expect "what is typed goes to its pill" "$(grep -c "^sent a$" "$MESSAGE_LOG")" 1; expect_soon "the same tab's card is pinned, not its neighbour's" open_tabs last:full
+press_key $ESC
+
 echo "== ⚠ goes"
 stop_bar; start_bar
 ostrobar changer problem >/dev/null; sleep 0.5; ostrobar bar focusPill configCheck >/dev/null; sleep 0.4; press_key $SPACE; sleep 0.6; screenshot Virtual-1 changes-problem
