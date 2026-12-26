@@ -129,7 +129,7 @@ fn hidden_parts(summary: &CaptureSummary, has_hidden_again: bool, texts: &Texts)
     let t = |key: &str| texts.t(key, &[]);
     let mut parts = Vec::new();
     let is_hidden = |visibility| visibility != Visibility::Shown;
-    let hidden_titles = summary.hidden_pill_titles();
+    let hidden_titles = summary.titles_that_hide_bar();
     parts.push(if hidden_titles.is_empty() {
         toggle(t("no_bar_in_captures"), is_hidden(summary.bar), "captures:bar")
     } else {
@@ -154,7 +154,11 @@ fn hidden_parts(summary: &CaptureSummary, has_hidden_again: bool, texts: &Texts)
         parts.push(button(t("hide_all_that_is_suggested"), "", "hideSuggested").id("hideSuggested"));
     }
     parts.push(heading(t("pills")));
-    parts.push(help_text(t("hiding_a_pill_hides_the_bar")));
+    parts.push(help_text(t(if summary.can_show_rest_of_bar {
+        "hiding_a_pill_leaves_a_gap"
+    } else {
+        "hiding_a_pill_hides_the_bar"
+    })));
     parts.extend(summary.pills.iter().map(|pill| {
         let label = texts.t("hide_name", &[("name", name_with_suggestion(pill).into())]);
         toggle(label, is_hidden(pill.visibility), format!("capturedPill:{}", pill.name))

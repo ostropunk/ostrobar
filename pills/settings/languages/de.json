@@ -182,6 +182,7 @@
         "suggested_name": "{name} (besser ausblenden)",
         "hiding_an_app_hides_the_bar": "Wenn du eine App ausblendest, werden auch die Leiste und alle Popup-Benachrichtigungen ausgeblendet, weil sie Fenster und Nachrichten der App zeigen können. Du kannst das oben ausschalten.",
         "hiding_a_pill_hides_the_bar": "Wenn du eine Pille ausblendest, wird die ganze Leiste ausgeblendet, und auch alle Popup-Benachrichtigungen. Die Popup-Benachrichtigungen kannst du mit dem Schalter oben trotzdem anzeigen.",
+        "hiding_a_pill_leaves_a_gap": "Andere sehen eine Lücke, wo eine ausgeblendete Pille ist. Auch alle Popup-Benachrichtigungen und die Liste der Benachrichtigungen werden ausgeblendet. Du kannst sie mit dem Schalter oben trotzdem anzeigen.",
         "what_is_suggested_can_be_private": "Was die Leiste auszublenden empfiehlt, kann Privates zeigen, zum Beispiel Nachrichten und Passwörter.",
         "the_bar_recognises": "Die Leiste erkennt unter den jetzt offenen Fenstern: {names}.",
         "nothing_suggested_is_open": "Die Leiste erkennt keines der jetzt offenen Fenster. Wenn ein Passwortmanager offen ist, blende ihn unten in der Liste selbst aus. Sonst öffne einen und komm hierher zurück, um zu sehen, ob die Leiste ihn erkennt.",

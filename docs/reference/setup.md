@@ -58,7 +58,9 @@ You can hide the bar, the notification popups, single pills and apps in screensh
 ⚙ → **Captures**, or with [`captures`](config.md#how-the-bar-behaves) in `config.json`. ⚙ suggests what can show private things, such as mail and
 password managers.
 
-- **A pill:** if you hide one, the whole bar is hidden, and so are all notification popups. A popup about a new mail shows who wrote it, and the bar can't always know
+- **A pill:** others see the rest of the bar, with a gap where the pill is. On your own screen, the pill gets a box of its own with a coloured border, so that you
+  see what is hidden. Without the [plugin](https://github.com/ostropunk/ostrobar-capture), the whole bar is hidden instead. All notification popups are hidden
+  too, and so is the pill with the list of notifications. A popup about a new mail shows who wrote it, and the bar can't always know
   which program a popup comes from.
 - **An app:** it can be hidden, or shown as a black box. The bar and all notification popups are hidden too, since they can show the app's windows and messages. An app
   that you have hidden can't be captured or shared on its own either.

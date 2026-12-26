@@ -182,6 +182,7 @@
         "suggested_name": "{name} (bör döljas)",
         "hiding_an_app_hides_the_bar": "Om du döljer en app döljs även baren och alla popup-aviseringar, eftersom de kan visa appens fönster och meddelanden. Du kan stänga av det här ovanför.",
         "hiding_a_pill_hides_the_bar": "Om du döljer ett piller döljs hela baren, och även alla popup-aviseringar. Du kan ändå visa popup-aviseringarna med reglaget ovanför.",
+        "hiding_a_pill_leaves_a_gap": "Andra ser en lucka där ett dolt piller är. Alla popup-aviseringar och aviseringslistan döljs också. Du kan ändå visa dem med reglaget ovanför.",
         "what_is_suggested_can_be_private": "Det som baren föreslår att du döljer kan visa privata saker, som meddelanden och lösenord.",
         "the_bar_recognises": "Baren känner igen de här bland fönstren som är öppna nu: {names}.",
         "nothing_suggested_is_open": "Baren känner inte igen något av fönstren som är öppna nu. Om en lösenordshanterare är öppen, dölj den själv i listan nedanför. Öppna annars en och kom tillbaka hit för att se om baren känner igen den.",

@@ -4,7 +4,7 @@
 use crate::{
     apps,
     ask::ReceiverQuestion,
-    captures::CaptureRules,
+    captures::{BAR_LAYER, CaptureRules},
     commands::{self, BAR_COMMANDS, CommandResult, ResultHandler},
     elements::FormatSettings,
     hub::{PillEvent, PillOutput, PillRunner, PillState, STOP_TIME_LIMIT},
@@ -16,7 +16,7 @@ use crate::{
     nodes::{SideRoom, TabLook},
     own_cards,
     popups::{PopupPlace, Popups},
-    screen_bar::{BarSettings, CardTimings, MORE_PILL, ScreenBar, SharedBars, TabBox},
+    screen_bar::{BarSettings, CardTimings, MORE_PILL, PROBLEMS_PILL, ScreenBar, SharedBars, TabBox},
     screen_power::{self, DarkScreens},
     screen_reader, style,
     tab::{Cards, Tab, TabEvent},
@@ -89,9 +89,10 @@ const KILL_DELAY: Duration = Duration::from_secs(10);
 const REDRAW_INTERVAL: Duration = Duration::from_millis(16);
 /// How long a pill has to answer a command. After that, the command fails.
 const ANSWER_TIME_LIMIT: Duration = Duration::from_secs(10);
-/// The name of the ⚠ box and its tab. It stays the same for compatibility: commands such as `ostrobar bar
-/// focusPill configCheck` use it.
-const PROBLEMS_TAB: &str = "configCheck";
+/// How long the bars get to find their places on the screen before their copies are put in the same places.
+const COPY_PLACE_DELAY: Duration = Duration::from_millis(300);
+/// How many times to look for the bars' places before giving up. A screen that wakes up can take a while.
+const COPY_PLACE_TRIES: usize = 20;
 
 pub struct App {
     app: gtk::Application,
@@ -167,6 +168,10 @@ pub struct App {
     /// The few large characters that a pill shows on the screen, and the name of that pill.
     large_text: RefCell<Option<(String, LargeText)>>,
     captures: CaptureRules,
+    /// Waits until the bars are in their places before the copies are put there.
+    copy_place_timer: Timer,
+    /// The pills that the bars' copies for captures are drawn without. None if there are no copies.
+    pills_left_out_of_copy: RefCell<Option<BTreeSet<String>>>,
     lens: Lens,
     /// The lens as it was when the pills that manage the bar were last told about it.
     last_told_lens: RefCell<Option<compositor::Lens>>,
@@ -273,6 +278,8 @@ impl App {
             indicator: RefCell::default(),
             large_text: RefCell::default(),
             captures: CaptureRules::default(),
+            copy_place_timer: Timer::default(),
+            pills_left_out_of_copy: RefCell::default(),
             lens: Lens::default(),
             last_told_lens: RefCell::default(),
             popups: RefCell::default(),
@@ -418,7 +425,7 @@ impl App {
             let change_sender = change_sender.clone();
             move || _ = change_sender.send_blocking(CompositorChange::Lens)
         });
-        compositor::on_reload_or_plugin_change(move |change| _ = change_sender.send_blocking(change));
+        compositor::on_reload_plugin_or_layer_change(move |change| _ = change_sender.send_blocking(change));
         glib::spawn_future_local({
             let this = self.clone();
             async move {
@@ -429,6 +436,13 @@ impl App {
                     }
                     if change == CompositorChange::CapturePlugin {
                         this.react_to_capture_plugin();
+                        continue;
+                    }
+                    if change == CompositorChange::Layers {
+                        // Another program's panel may have pushed the bars aside.
+                        if this.bar_windows.borrow().values().any(BarWindow::has_copy) {
+                            this.place_bar_copies_soon(COPY_PLACE_TRIES);
+                        }
                         continue;
                     }
                     this.lens.send_from_config(
@@ -1426,15 +1440,69 @@ impl App {
         self.captures.update(compositor.as_ref(), &settings, groups, file.as_deref(), is_forgotten);
     }
 
+    /// Finds out which pills the copies for captures are drawn without. Returns whether that has changed. The bars must then get
+    /// their boxes again, because those are divided at these pills.
+    fn update_pills_left_out_of_copy(&self) -> bool {
+        let loaded_settings = self.loaded_settings.borrow();
+        let settings = CaptureSettings::new(loaded_settings.config.all_settings());
+        let has_plugin = self.captures.has_plugin();
+        let pills = has_plugin.then(|| settings.pills_left_out_of_copy(&loaded_settings.folders)).flatten();
+        self.pills_left_out_of_copy.replace(pills.clone()) != pills
+    }
+
+    /// Gives each bar a copy for captures if only some of the pills are hidden, or takes it away. The rule for the copy's layer is sent
+    /// to the compositor before this.
+    fn update_bar_copies(self: &Rc<Self>) {
+        let left_out_pills = self.pills_left_out_of_copy.borrow();
+        let bar_windows = self.bar_windows.borrow();
+        // Where bars overlap, the newest is on top. That has to be so for the copies too.
+        let mut windows: Vec<_> = bar_windows.values().collect();
+        windows.sort_by_key(|window| window.created_at);
+        for window in windows {
+            window.set_pills_left_out_of_copy(&self.app, left_out_pills.as_ref());
+        }
+        if left_out_pills.is_none() {
+            return self.copy_place_timer.stop();
+        }
+        self.place_bar_copies_soon(COPY_PLACE_TRIES);
+    }
+
+    /// Puts the copies where the bars are, when the compositor has had time to place the bars.
+    fn place_bar_copies_soon(self: &Rc<Self>, tries_left: usize) {
+        let this = Rc::downgrade(self);
+        self.copy_place_timer.start(COPY_PLACE_DELAY, move || {
+            let Some(this) = this.upgrade() else { return };
+            match this.place_bar_copies() {
+                Ok(true) => {}
+                _ if tries_left > 1 => this.place_bar_copies_soon(tries_left - 1),
+                Ok(false) => log::warn!("captures don't show a bar, because the compositor hasn't placed it"),
+                Err(e) => log::warn!("captures don't show the bar, because its place isn't known: {e}"),
+            }
+        });
+    }
+
+    /// Returns whether every bar has a place.
+    fn place_bar_copies(&self) -> io::Result<bool> {
+        let Some(compositor) = &self.compositor else { return Ok(true) };
+        let areas = compositor.own_layer_areas(BAR_LAYER)?;
+        let mut are_all_placed = true;
+        for window in self.bar_windows.borrow().values() {
+            are_all_placed &= window.place_copy(&areas);
+        }
+        Ok(are_all_placed)
+    }
+
     /// Finds out whether the capture plugin is there, now that the bar has tried to load it or it has come or gone.
     fn react_to_capture_plugin(self: &Rc<Self>) {
         let Some(compositor) = &self.compositor else { return };
         let had_plugin = self.captures.has_plugin();
         self.captures.check_plugin(compositor.as_ref());
         self.update_captures(false);
-        if self.update_problems(&self.loaded_settings.borrow()) {
+        let are_boxes_changed = self.update_pills_left_out_of_copy();
+        if self.update_problems(&self.loaded_settings.borrow()) || are_boxes_changed {
             self.refill_bars();
         }
+        self.update_bar_copies();
         if self.captures.has_plugin() != had_plugin {
             self.tell_managers_of_change();
         }
@@ -1445,15 +1513,15 @@ impl App {
         let windows = self.compositor.as_ref().and_then(|c| c.state().ok()).map(|state| state.windows);
         let app_titles = apps::installed_titles();
         let loaded_settings = self.loaded_settings.borrow();
-        let summary = CaptureSummary::new(
+        CaptureSummary::new(
             &CaptureSettings::new(loaded_settings.config.all_settings()),
+            self.captures.has_plugin(),
             &loaded_settings.folders,
             &loaded_settings.language.code,
             &self.active_pills(),
             windows.into_iter().flatten().map(|window| window.app_id),
             |app| app_titles.get(&app.to_lowercase()).cloned(),
-        );
-        CaptureSummary { can_have_only_chosen_apps: self.captures.has_plugin(), ..summary }
+        )
     }
 
     /// Returns the lens as it is now, or None if there is none.
@@ -1759,8 +1827,20 @@ impl App {
         });
     }
 
+    /// Kills the pills that have been told to end, if they are still running after a while.
+    fn kill_ending_runs_later(self: &Rc<Self>) {
+        let ending_runs = self.hub.borrow().ending_run_numbers();
+        if !ending_runs.is_empty() {
+            let this = self.clone();
+            glib::timeout_add_local_once(STOP_TIME_LIMIT, move || {
+                this.hub.borrow_mut().kill_ending(&ending_runs)
+            });
+        }
+    }
+
     /// Builds the bars of every screen again from the current config.
     fn rebuild_bars(self: &Rc<Self>) {
+        self.update_pills_left_out_of_copy();
         let loaded_settings = self.loaded_settings.borrow();
         let screens: Vec<_> = self
             .monitors()
@@ -1778,13 +1858,7 @@ impl App {
             &self.current_surroundings(&loaded_settings),
             &loaded_settings.keys,
         );
-        let ending_runs = self.hub.borrow().ending_run_numbers();
-        if !ending_runs.is_empty() {
-            let this = self.clone();
-            glib::timeout_add_local_once(STOP_TIME_LIMIT, move || {
-                this.hub.borrow_mut().kill_ending(&ending_runs)
-            });
-        }
+        self.kill_ending_runs_later();
         self.views_by_unit.borrow_mut().retain(|unit, views| {
             // The check goes by instance, because a unit is either a whole pill or one instance of it.
             let is_wanted =
@@ -1855,6 +1929,7 @@ impl App {
             }
         }
         self.tell_pills_if_visible();
+        self.update_bar_copies();
         // The popups' windows are made again, because the theme may have changed.
         self.popups
             .borrow_mut()
@@ -1932,11 +2007,14 @@ impl App {
                 stays_on_bar: false,
                 is_centered: pill_box.is_anchor,
                 cards_open_towards: pill_box.cards_open_towards.as_deref().and_then(GrowDirection::from_name),
+                is_left_out_of_captures: false,
                 tabs: tabs.collect(),
             }
         };
-        let rows =
-            [&bar.start, &bar.center, &bar.end].map(|row| row.iter().map(make_box).collect::<Vec<_>>());
+        let left_out_pills = self.pills_left_out_of_copy.borrow().clone().unwrap_or_default();
+        let make_boxes = |pill_box: &PillBox| make_box(pill_box).split_by_captures(&left_out_pills);
+        let rows = [&bar.start, &bar.center, &bar.end]
+            .map(|row| row.iter().flat_map(make_boxes).collect::<Vec<_>>());
         drop((hub, wanted_pills, setup, views_by_unit));
         rows.iter().flatten().flat_map(|bar_box| &bar_box.tabs).for_each(|tab| self.update_tab(tab, screen));
         rows
@@ -2007,7 +2085,7 @@ impl App {
         let file = loaded_settings.config.user_path().to_path_buf();
         let fixes: Vec<_> = problems.iter().flat_map(|problem| problem.fixes.clone()).collect();
         let this = Rc::downgrade(self);
-        let tab = Tab::new(PROBLEMS_TAB, PROBLEMS_TAB, false, tab_look(bar, theme, true), move |event| {
+        let tab = Tab::new(PROBLEMS_PILL, PROBLEMS_PILL, false, tab_look(bar, theme, true), move |event| {
             let TabEvent::Action(action, _) = event else { return };
             let fix = action
                 .strip_prefix(own_cards::FIX_ACTION)
@@ -2027,10 +2105,11 @@ impl App {
             format!("{}: {}", loaded_settings.language.t("config_problems", &[]), problem_texts.join(". "));
         tab.show_problems(problems.len(), &spoken_text);
         TabBox {
-            name: PROBLEMS_TAB.into(),
+            name: PROBLEMS_PILL.into(),
             stays_on_bar: true,
             is_centered: false,
             cards_open_towards: None,
+            is_left_out_of_captures: false,
             tabs: vec![tab],
         }
     }
@@ -2189,6 +2268,7 @@ fn more_box(bar: &Bar, theme: &Rc<Theme>, loaded_settings: &LoadedSettings) -> T
         stays_on_bar: true,
         is_centered: false,
         cards_open_towards: None,
+        is_left_out_of_captures: false,
         tabs: vec![tab],
     }
 }

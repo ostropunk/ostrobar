@@ -4,7 +4,7 @@ use crate::{
     Object,
     folders::Folders,
     pill_settings::{ActiveEntry, PillTexts},
-    pills::{self, InstalledPill},
+    pills::{self, InstalledPill, NOTIFICATIONS_BUS_NAME},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
@@ -153,7 +153,7 @@ impl CaptureSettings {
     }
 
     fn is_pill_hidden(&self) -> bool {
-        self.pills.values().any(|pill| *pill != Visibility::Shown)
+        self.hidden_pills().next().is_some()
     }
 
     /// Whether the bar and all popups are hidden, whatever the user has chosen for them.
@@ -161,12 +161,42 @@ impl CaptureSettings {
         self.has_mistakes || self.has_only_chosen_apps()
     }
 
-    /// Whether captures show the bar. All pills and cards are in one layer, which can only be left out as a whole. So
-    /// if one pill is left out, the whole bar is. The bar also shows the titles and pictures of windows, so it is left out
-    /// when an app is, unless the user has chosen otherwise.
+    /// Whether captures show the bar with all its pills and cards. They are in one layer, which can only be left out as a
+    /// whole.
     pub fn is_bar_shown(&self) -> bool {
+        self.is_rest_of_bar_shown() && !self.is_pill_hidden()
+    }
+
+    /// Whether captures may show the pills that aren't hidden. The bar also shows the titles and pictures of windows, so it is
+    /// left out when an app is, unless the user has chosen otherwise.
+    fn is_rest_of_bar_shown(&self) -> bool {
         let is_shown = self.bar.map_or(!self.is_app_hidden(), |bar| bar == Visibility::Shown);
-        is_shown && !self.is_pill_hidden() && !self.is_bar_always_hidden()
+        is_shown && !self.is_bar_always_hidden()
+    }
+
+    /// Returns the pills to leave out of a copy of the bar that captures show instead of the bar itself. It is None if captures
+    /// show the whole bar or nothing of it. A pill that lists everybody's notifications is left out as the popups are, because the
+    /// list has those of the hidden pills too.
+    pub fn pills_left_out_of_copy(&self, folders: &Folders) -> Option<BTreeSet<String>> {
+        let installed_pills = folders.pill_names();
+        let has_copy = self.is_pill_hidden()
+            && self.is_rest_of_bar_shown()
+            && self.hidden_pills().all(|name| installed_pills.iter().any(|pill| pill == name));
+        if !has_copy {
+            return None;
+        }
+        let lists_hidden_notifications = |name: &String| {
+            !self.are_all_popups_shown()
+                && !self.pills.contains_key(name)
+                && pills::takes_bus_name(folders, name, NOTIFICATIONS_BUS_NAME)
+        };
+        let hidden_pills = self.hidden_pills().map(ToOwned::to_owned);
+        let listing_pills = installed_pills.iter().filter(|name| lists_hidden_notifications(name)).cloned();
+        Some(hidden_pills.chain(listing_pills).collect())
+    }
+
+    fn hidden_pills(&self) -> impl Iterator<Item = &str> {
+        self.pills.iter().filter(|(_, pill)| **pill != Visibility::Shown).map(|(name, _)| name.as_str())
     }
 
     /// Whether captures show the popups that say nothing for themselves. Most pills and apps send ordinary notifications,
@@ -270,8 +300,8 @@ pub struct ListedPart {
     /// Whether the app has a window open now that the bar recognises. It is always false for a pill.
     #[serde(default)]
     pub is_open: bool,
-    /// Whether the user has hidden an app that has no window open now and isn't installed under this name. The name may be
-    /// misspelled.
+    /// Whether the user has hidden a pill that isn't installed, or an app that has no window open now and isn't installed under
+    /// this name. The name may be misspelled.
     #[serde(default)]
     pub is_not_found: bool,
     /// Whether the app is one of those that captures show when they show only chosen apps. It is always false for a pill.
@@ -299,6 +329,9 @@ pub struct CaptureSummary {
     /// Whether that can be turned on now. It needs the compositor's capture plugin.
     #[serde(default)]
     pub can_have_only_chosen_apps: bool,
+    /// Whether captures can show the rest of the bar when a pill is hidden. Otherwise the whole bar is hidden with it.
+    #[serde(default)]
+    pub can_show_rest_of_bar: bool,
     /// The pills in use, and those that the setting names.
     pub pills: Vec<ListedPart>,
     /// The apps with a window open, those that the setting names, and the password managers that are installed.
@@ -306,22 +339,37 @@ pub struct CaptureSummary {
 }
 
 impl CaptureSummary {
-    /// Returns the titles of the pills that are hidden. As long as there is one, the bar can't be shown.
-    pub fn hidden_pill_titles(&self) -> Vec<&str> {
-        let hidden_pills = self.pills.iter().filter(|pill| pill.visibility != Visibility::Shown);
-        hidden_pills.map(|pill| pill.title.as_str()).collect()
+    /// Returns the titles of the pills that hide the whole bar, because they are hidden and the rest can't be shown.
+    pub fn titles_that_hide_bar(&self) -> Vec<&str> {
+        // With the plugin, only a name that no pill has hides the whole bar.
+        let has_plugin = self.can_have_only_chosen_apps;
+        let hides_bar = |pill: &&ListedPart| {
+            pill.visibility != Visibility::Shown
+                && !self.can_show_rest_of_bar
+                && (pill.is_not_found || !has_plugin)
+        };
+        self.pills.iter().filter(hides_bar).map(|pill| pill.title.as_str()).collect()
     }
 
     /// Carries out the switch that hides the bar or the popups. `member` is "bar" or "popups". Returns what to write in the
     /// setting, or None if the switch can't do that now. Null removes the setting, so that they are hidden again by
     /// themselves when something else is.
     pub fn turn_switch(&mut self, member: &str, is_hidden: bool) -> Option<Json> {
-        let choice = self.choice_for_switch(is_hidden);
+        let is_something_hidden =
+            |parts: &[ListedPart]| parts.iter().any(|part| part.visibility != Visibility::Shown);
+        // Without a choice, a hidden app hides both, and a hidden pill only the popups.
+        let needs_choice =
+            is_something_hidden(&self.apps) || member == "popups" && is_something_hidden(&self.pills);
+        let choice = match is_hidden {
+            true => Visibility::LeftOut.name().into(),
+            false if needs_choice => Visibility::Shown.name().into(),
+            false => Json::Null,
+        };
         let is_shown_by_choice = choice == Visibility::Shown.name();
         let visibility = if is_hidden { Visibility::LeftOut } else { Visibility::Shown };
         match member {
             // The choice would change nothing now, but it would show the bar when only an app is hidden later.
-            "bar" if !is_hidden && !self.hidden_pill_titles().is_empty() => return None,
+            "bar" if !is_hidden && !self.titles_that_hide_bar().is_empty() => return None,
             "bar" => (self.bar, self.is_bar_shown_by_choice) = (visibility, is_shown_by_choice),
             "popups" => (self.popups, self.are_popups_shown_by_choice) = (visibility, is_shown_by_choice),
             _ => return None,
@@ -372,20 +420,11 @@ impl CaptureSummary {
             .filter(|app| app.visibility == Visibility::Shown && app.name != PASSWORD_PROMPTS_NAME)
     }
 
-    fn choice_for_switch(&self, is_hidden: bool) -> Json {
-        let mut parts = self.pills.iter().chain(&self.apps);
-        if is_hidden {
-            Visibility::LeftOut.name().into()
-        } else if parts.any(|part| part.visibility != Visibility::Shown) {
-            Visibility::Shown.name().into()
-        } else {
-            Json::Null
-        }
-    }
-
     /// `open_apps` are the window classes of the open windows. `app_title` returns the title of an app that is installed.
+    /// `has_plugin` is whether the compositor has the capture plugin.
     pub fn new(
         settings: &CaptureSettings,
+        has_plugin: bool,
         folders: &Folders,
         language: &str,
         active_pills: &[ActiveEntry],
@@ -397,17 +436,19 @@ impl CaptureSummary {
         };
         let pill_names: BTreeSet<_> =
             active_pills.iter().map(|pill| &pill.pill).chain(settings.pills.keys()).cloned().collect();
+        let installed_pills = folders.pill_names();
         let describe_pill = |name: String| {
+            let visibility = visibility_of(&settings.pills, &name);
             let title = InstalledPill::new(folders, &name)
                 .ok()
                 .and_then(|pill| PillTexts::read_folder(&pill.folder, language).text("pill_name"));
             ListedPart {
                 title: title.unwrap_or_else(|| name.clone()),
-                visibility: visibility_of(&settings.pills, &name),
+                visibility,
                 is_suggested: pills::read_pill_config(folders, &name).get("private")
                     == Some(&Json::Bool(true)),
                 is_open: false,
-                is_not_found: false,
+                is_not_found: visibility != Visibility::Shown && !installed_pills.contains(&name),
                 is_chosen: false,
                 name,
             }
@@ -451,16 +492,20 @@ impl CaptureSummary {
             parts.sort_by_key(|part| part.title.to_lowercase());
             parts
         };
+        let pills: Vec<_> = pill_names.into_iter().map(describe_pill).collect();
+        let can_show_rest_of_bar = has_plugin && !pills.iter().any(|pill| pill.is_not_found);
         Self {
-            bar: shown_if(settings.is_bar_shown()),
+            bar: shown_if(
+                settings.is_rest_of_bar_shown() && (can_show_rest_of_bar || !settings.is_pill_hidden()),
+            ),
             popups: shown_if(settings.are_all_popups_shown()),
             is_bar_shown_by_choice: settings.bar == Some(Visibility::Shown),
             are_popups_shown_by_choice: settings.popups == Some(Visibility::Shown),
             leaves_something_out: settings.leaves_something_out(),
             has_only_chosen_apps: settings.has_only_chosen_apps(),
-            // The settings don't tell whether the compositor has the plugin.
-            can_have_only_chosen_apps: false,
-            pills: by_title(pill_names.into_iter().map(describe_pill).collect()),
+            can_have_only_chosen_apps: has_plugin,
+            can_show_rest_of_bar,
+            pills: by_title(pills),
             apps: by_title(app_names.into_iter().map(describe_app).collect()),
         }
     }

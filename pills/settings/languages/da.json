@@ -182,6 +182,7 @@
         "suggested_name": "{name} (bør skjules)",
         "hiding_an_app_hides_the_bar": "Hvis du skjuler en app, skjules baren og alle pop op-notifikationer også, fordi de kan vise appens vinduer og beskeder. Du kan slå det fra ovenfor.",
         "hiding_a_pill_hides_the_bar": "Hvis du skjuler en pille, skjules hele baren og også alle pop op-notifikationer. Du kan stadig vise pop op-notifikationerne med kontakten ovenfor.",
+        "hiding_a_pill_leaves_a_gap": "Andre ser et hul, hvor en skjult pille er. Alle pop op-notifikationer og notifikationslisten skjules også. Du kan stadig vise dem med kontakten ovenfor.",
         "what_is_suggested_can_be_private": "Det, baren foreslår at skjule, kan vise private ting, for eksempel beskeder og adgangskoder.",
         "the_bar_recognises": "Baren genkender disse blandt de vinduer, der er åbne nu: {names}.",
         "nothing_suggested_is_open": "Baren genkender ingen af de vinduer, der er åbne nu. Hvis en adgangskodeadministrator er åben, så skjul den selv på listen nedenfor. Ellers kan du åbne en og komme tilbage hertil for at se, om baren genkender den.",

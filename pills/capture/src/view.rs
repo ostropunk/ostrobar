@@ -211,7 +211,7 @@ impl ViewData<'_> {
                 return nodes;
             }
         }
-        let hidden_titles = self.captures.map(CaptureSummary::hidden_pill_titles).unwrap_or_default();
+        let hidden_titles = self.captures.map(CaptureSummary::titles_that_hide_bar).unwrap_or_default();
         let is_hidden = |visibility_of: fn(&CaptureSummary) -> Visibility| {
             self.captures.is_some_and(|captures| visibility_of(captures) != Visibility::Shown)
         };

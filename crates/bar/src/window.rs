@@ -1,19 +1,22 @@
 //! The window of a bar, along one edge of a screen.
 
 use crate::{
+    bar_copy::{self, BarCopy},
     listening,
     screen_bar::{ScreenBar, SharedBars},
 };
 use gtk::{gdk, glib, prelude::*};
 use gtk4 as gtk;
 use gtk4_layer_shell::{Edge as LayerEdge, KeyboardMode, Layer, LayerShell};
+use ostrobar_compositor::Area;
 use ostrobar_core::{
     keys::{Key, Modifiers},
     layout::Edge,
     theme::Theme,
 };
 use std::{
-    cell::Cell,
+    cell::{Cell, RefCell},
+    collections::BTreeSet,
     rc::Rc,
     time::{Duration, Instant},
 };
@@ -24,6 +27,9 @@ pub struct BarWindow {
     pub bar: ScreenBar,
     pub monitor: gdk::Monitor,
     edge: Edge,
+    /// What captures show when only some of the pills are hidden.
+    copy: RefCell<Option<BarCopy>>,
+    pub created_at: Instant,
 }
 
 impl BarWindow {
@@ -49,7 +55,14 @@ impl BarWindow {
         let bar = ScreenBar::new(edge, shared);
         window.set_child(Some(&bar));
         connect_keyboard_handlers(&window, &bar);
-        Self { window, bar, monitor: monitor.clone(), edge }
+        Self {
+            window,
+            bar,
+            monitor: monitor.clone(),
+            edge,
+            copy: RefCell::default(),
+            created_at: Instant::now(),
+        }
     }
 
     /// If `is_yielded` is true, what is open gives up the keyboard and the cursor to a window that needs an
@@ -64,7 +77,41 @@ impl BarWindow {
         let layer = if is_above { Layer::Overlay } else { Layer::Top };
         if self.window.layer() != layer {
             self.window.set_layer(layer);
+            if let Some(copy) = self.copy.borrow().as_ref() {
+                copy.set_layer(layer);
+            }
         }
+    }
+
+    /// Gives the bar a copy for captures without these pills. None takes the copy away.
+    pub fn set_pills_left_out_of_copy(&self, app: &gtk::Application, pills: Option<&BTreeSet<String>>) {
+        let mut copy = self.copy.borrow_mut();
+        if copy.as_ref().map(|copy| &copy.left_out_pills) == pills {
+            return;
+        }
+        // Another copy is made, because the old picture may show a pill that has just been hidden.
+        copy.take();
+        *copy = pills.map(|pills| BarCopy::new(app, &self.monitor, self.window.layer(), pills.clone()));
+        self.bar.set_copy(copy.as_ref().map(|copy| (copy.picture.clone(), copy.left_out_pills.clone())));
+    }
+
+    pub fn has_copy(&self) -> bool {
+        self.copy.borrow().is_some()
+    }
+
+    /// Moves the copy to where the bar is. `areas` are those of all bars, as the compositor gives them. Returns false if the bar
+    /// isn't among them.
+    pub fn place_copy(&self, areas: &[Area]) -> bool {
+        let Some(copy) = &*self.copy.borrow() else { return true };
+        let (size, screen) = ((self.window.width(), self.window.height()), self.monitor.geometry());
+        let screen_area = Area {
+            x: screen.x().into(),
+            y: screen.y().into(),
+            width: screen.width().into(),
+            height: screen.height().into(),
+        };
+        let offset = bar_copy::bar_offset(areas, self.edge, size, screen_area);
+        offset.inspect(|offset| copy.set_offset(*offset)).is_some()
     }
 
     /// Sets how much of the screen the bar keeps for itself. The window is always as deep as the whole

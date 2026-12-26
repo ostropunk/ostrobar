@@ -140,6 +140,8 @@ pub enum Command<'a> {
     /// Sets whether layers are visible in screenshots, recordings and screen sharing. The layers are given by a regular
     /// expression for their namespace.
     SetLayerCaptured(&'a str, bool),
+    /// Draws the layer with this namespace under all others at the same level, and shows and hides it without an animation.
+    PutLayerUnderOthers(&'a str),
     /// Hides the windows of these classes in screenshots, recordings and screen sharing, and no others of those that it
     /// has hidden in the same way before.
     HideApps {
@@ -159,6 +161,7 @@ impl Command<'_> {
         matches!(
             self,
             Self::SetLayerCaptured(..)
+                | Self::PutLayerUnderOthers(_)
                 | Self::HideApps { .. }
                 | Self::ShowOnlyApps(_)
                 | Self::HideWhatHasNoRule(_)
@@ -228,6 +231,8 @@ pub trait Compositor: Send + Sync {
     /// Whether the compositor has the plugin that leaves windows out of captures, in a version that can also
     /// [hide what has no rule](Command::HideWhatHasNoRule).
     fn has_capture_plugin(&self) -> io::Result<bool>;
+    /// Returns the areas of this program's own layers with this namespace, on all screens.
+    fn own_layer_areas(&self, layer: &str) -> io::Result<Vec<Area>>;
     /// Returns the areas of the windows that can be seen now, without what is outside all screens.
     fn visible_window_areas(&self) -> io::Result<Vec<Area>>;
     /// Returns the lens as it is now, or None if the compositor has no lens.
@@ -317,6 +322,8 @@ pub enum Change {
     Lens,
     /// The plugin that leaves windows out of captures was loaded or unloaded.
     CapturePlugin,
+    /// A layer was opened or closed. The others may have been moved to make room.
+    Layers,
 }
 
 /// Returns the compositor that is running, or None if it isn't a known one.
@@ -330,7 +337,7 @@ impl State {
     pub fn apply_change(&mut self, change: Change) -> bool {
         match change {
             Change::Unknown | Change::Reloaded | Change::WindowOpened(_) => return false,
-            Change::Lens | Change::CapturePlugin => {}
+            Change::Lens | Change::CapturePlugin | Change::Layers => {}
             Change::Title { window, title } => {
                 let Some(changed_window) = self.windows.iter_mut().find(|candidate| candidate.id == window)
                 else {
@@ -420,16 +427,17 @@ impl StateWatch {
     }
 }
 
-/// Calls `on_change` each time the compositor has read its config again, and each time the lens or the capture plugin
-/// changes. The first call is made at once, as if the config had just been read. The calls are made on another thread.
-pub fn on_reload_or_plugin_change(on_change: impl Fn(Change) + Send + 'static) {
+/// Calls `on_change` each time the compositor has read its config again, and each time the lens, the capture plugin or the
+/// layers change. The first call is made at once, as if the config had just been read. The calls are made on another thread.
+pub fn on_reload_plugin_or_layer_change(on_change: impl Fn(Change) + Send + 'static) {
     let Some(compositor) = current() else { return };
     keep_running("the compositor", move |on_started| {
         let changes = compositor.changes()?;
         on_started();
         on_change(Change::Reloaded);
-        let is_wanted =
-            |change: &Change| matches!(change, Change::Reloaded | Change::Lens | Change::CapturePlugin);
+        let is_wanted = |change: &Change| {
+            matches!(change, Change::Reloaded | Change::Lens | Change::CapturePlugin | Change::Layers)
+        };
         changes.filter(is_wanted).for_each(&on_change);
         Err(io::ErrorKind::UnexpectedEof.into())
     });
@@ -481,6 +489,9 @@ impl FocusHistory {
     /// Whether this change means that the focus was given back. That is so when a window opens and the very
     /// next change says that a window is active, but it is the one that was active already.
     fn record_change(&mut self, change: Change) -> bool {
+        if change == Change::Layers {
+            return false;
+        }
         let opened_before = self.opened_window_id.take();
         match change {
             Change::WindowOpened(window) => self.opened_window_id = Some(window),
@@ -504,7 +515,7 @@ fn follow_state(compositor: &dyn Compositor, mut on_state: impl FnMut(State)) ->
     let changes = compositor.changes()?;
     let mut state = compositor.state()?;
     on_state(state.clone());
-    for change in changes {
+    for change in changes.filter(|change| *change != Change::Layers) {
         if !state.apply_change(change) {
             state.replace_with(compositor.state()?);
         }
@@ -530,6 +541,11 @@ mod tests {
             last_result(vec![opened_change("b"), active_change("a")]),
             Some(true),
             "b opened elsewhere"
+        );
+        assert_eq!(
+            last_result(vec![opened_change("b"), Change::Layers, active_change("a")]),
+            Some(true),
+            "a layer has nothing to do with it"
         );
         assert_eq!(last_result(vec![opened_change("b"), active_change("b")]), Some(false), "b opened here");
         assert_eq!(last_result(vec![active_change("a")]), Some(false), "the user went to it");

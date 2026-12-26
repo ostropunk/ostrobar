@@ -144,6 +144,10 @@ impl Compositor for Hyprland {
         Ok(serde_json::from_str::<Json>(&answer).is_ok_and(|option| option.is_object()))
     }
 
+    fn own_layer_areas(&self, layer: &str) -> io::Result<Vec<Area>> {
+        Ok(layer_areas(&self.request_json("layers")?, layer, std::process::id()))
+    }
+
     fn visible_window_areas(&self) -> io::Result<Vec<Area>> {
         Ok(visible_areas(&self.request_json("monitors")?, &self.request_json("clients")?))
     }
@@ -270,12 +274,26 @@ fn visible_areas(screens: &Json, windows: &Json) -> Vec<Area> {
 }
 
 /// `layers` is what `hyprctl layers -j` answers: for each screen its levels, and for each level its layers.
-fn contains_private_layer(layers: &Json) -> bool {
+fn each_layer(layers: &Json) -> impl Iterator<Item = &Json> {
     let screens = layers.as_object().into_iter().flat_map(|screens| screens.values());
     let levels = screens.filter_map(|screen| screen["levels"].as_object()).flat_map(|levels| levels.values());
-    let mut names =
-        levels.filter_map(Json::as_array).flatten().filter_map(|layer| layer["namespace"].as_str());
+    levels.filter_map(Json::as_array).flatten()
+}
+
+fn contains_private_layer(layers: &Json) -> bool {
+    let mut names = each_layer(layers).filter_map(|layer| layer["namespace"].as_str());
     names.any(|name| name.starts_with(PRIVATE_LAYER_PREFIX))
+}
+
+/// Returns the areas of the layers with this namespace that belong to this program.
+fn layer_areas(layers: &Json, namespace: &str, program_id: u32) -> Vec<Area> {
+    let own_layers =
+        each_layer(layers).filter(|layer| layer["namespace"] == namespace && layer["pid"] == program_id);
+    let area_of = |layer: &Json| {
+        let number = |key: &str| layer[key].as_i64();
+        Some(Area { x: number("x")?, y: number("y")?, width: number("w")?, height: number("h")? })
+    };
+    own_layers.filter_map(area_of).collect()
 }
 
 /// Returns the part of the desktop that a screen shows. Hyprland gives the size of the panel, before it is
@@ -330,6 +348,7 @@ fn parse_event(line: &str) -> Option<Change> {
         "configreloaded" => Change::Reloaded,
         LENS_PLUGIN => Change::Lens,
         CAPTURE_PLUGIN => Change::CapturePlugin,
+        "openlayer" | "closelayer" => Change::Layers,
         _ => return None,
     })
 }
@@ -373,6 +392,13 @@ fn command_in_lua(command: Command) -> String {
             let is_hidden = !is_captured;
             format!(
                 "hl.layer_rule({{ name = {name}, match = {{ namespace = {layer} }}, no_screen_share = {is_hidden}, no_anim = {is_hidden} }})"
+            )
+        }
+        // Of the layers at a level, Hyprland draws the one with the highest order first.
+        Command::PutLayerUnderOthers(layer) => {
+            let (name, layer) = (quoted(&format!("under-{layer}")), quoted(&format!("^{layer}$")));
+            format!(
+                "hl.layer_rule({{ name = {name}, match = {{ namespace = {layer} }}, order = 1, no_anim = true }})"
             )
         }
         // One rule for all apps of each kind, so that a rule from a bar that ran before this one never stays.
@@ -470,6 +496,14 @@ mod tests {
     }
 
     #[test]
+    fn only_this_programs_layers_have_an_area() {
+        let layer = |namespace: &str, pid: u32| json!({ "x": 0, "y": 30, "w": 60, "h": 770, "namespace": namespace, "pid": pid });
+        let layers = json!({ "DP-1": { "levels": { "2": [layer("ostrobar", 7), layer("ostrobar", 8), layer("other", 7)] } } });
+        let expected = Area { x: 0, y: 30, width: 60, height: 770 };
+        assert_eq!(layer_areas(&layers, "ostrobar", 7), [expected]);
+    }
+
+    #[test]
     fn the_rules_file_has_what_is_sent() {
         let classes = ["my_app"].into();
         let commands = [
@@ -540,6 +574,7 @@ mod tests {
         assert_eq!(parse_event("submap>>resize"), Some(Change::Mode("resize".into())));
         assert_eq!(parse_event("workspacev2>>2,2"), Some(Change::Unknown));
         assert_eq!(parse_event("openwindow>>abc,3,kitty,a, b"), Some(Change::WindowOpened("abc".into())));
+        assert_eq!(parse_event("openlayer>>waybar"), Some(Change::Layers));
         assert_eq!(parse_event("bell>>x"), None);
     }
 

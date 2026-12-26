@@ -182,6 +182,7 @@
         "suggested_name": "{name} (melhor ocultar)",
         "hiding_an_app_hides_the_bar": "Se ocultar uma aplicação, também são ocultadas a barra e todas as notificações pop-up, porque podem mostrar as janelas e as mensagens da aplicação. Pode desativar isto acima.",
         "hiding_a_pill_hides_the_bar": "Se ocultar uma pílula, é ocultada toda a barra, e também todas as notificações pop-up. Pode mesmo assim mostrar as notificações com o interruptor acima.",
+        "hiding_a_pill_leaves_a_gap": "As outras pessoas veem um espaço vazio onde está uma pílula oculta. São também ocultadas todas as notificações pop-up e a lista de notificações. Pode mesmo assim mostrá-las com o interruptor acima.",
         "what_is_suggested_can_be_private": "O que a barra recomenda ocultar pode mostrar coisas privadas, como mensagens e palavras-passe.",
         "the_bar_recognises": "Entre as janelas abertas agora, a barra reconhece: {names}.",
         "nothing_suggested_is_open": "A barra não reconhece nenhuma das janelas abertas agora. Se houver um gestor de palavras-passe aberto, oculte-o na lista abaixo. Caso contrário, abra um e volte aqui para ver se a barra o reconhece.",

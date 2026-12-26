@@ -182,6 +182,7 @@
         "suggested_name": "{name} (mai bine de ascuns)",
         "hiding_an_app_hides_the_bar": "Dacă ascunzi o aplicație, se ascund și bara și toate notificările pop-up, pentru că pot arăta ferestrele și mesajele aplicației. Poți dezactiva asta mai sus.",
         "hiding_a_pill_hides_the_bar": "Dacă ascunzi o pastilă, se ascunde toată bara, precum și toate notificările pop-up. Poți totuși să arăți notificările cu comutatorul de mai sus.",
+        "hiding_a_pill_leaves_a_gap": "Ceilalți văd un gol acolo unde este o pastilă ascunsă. Se ascund și toate notificările pop-up și lista de notificări. Poți totuși să le arăți cu comutatorul de mai sus.",
         "what_is_suggested_can_be_private": "Ce recomandă bara să ascunzi poate arăta lucruri private, cum ar fi mesaje și parole.",
         "the_bar_recognises": "Dintre ferestrele deschise acum, bara recunoaște: {names}.",
         "nothing_suggested_is_open": "Bara nu recunoaște niciuna dintre ferestrele deschise acum. Dacă este deschis un manager de parole, ascunde-l chiar tu în lista de mai jos. Altfel, deschide unul și revino aici ca să vezi dacă bara îl recunoaște.",
