@@ -169,8 +169,6 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `magenta_window.sh` | A window that `hidden.sh`, `chosen.sh`, `shared_screen.sh` and `bar_copy.sh` look for in captures |
 | `lock_screen.py` | Locks the screen for a few seconds, for `chosen.sh` and `shared_screen.sh` |
 | `panel.py` | A panel of another program, which pushes the bar down in `bar_copy.sh` |
-| `screen-reader.sh`, `orca.sh`, `orca-pills.sh` | Show what a screen reader is told, and what Orca says, also on the way through the bar's own pills |
-| `im.sh` | Types Japanese through an input method |
-| `compositor.sh` | Tries the connection to Hyprland |
+| `orca.sh`, `orca-pills.sh` | Show what a screen reader is told, and what Orca says, also on the way through the bar's own pills |
 | `ringing.sh` | Stand-ins for sound, notifications and music players. Used by the tests that ring |
 | `giver`, `taker`, `sky`, `badPill` | Pills made for the tests |

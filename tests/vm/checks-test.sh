@@ -72,6 +72,9 @@ must pass expect title "$(take_announcements)" Saved; must pass expect title "$(
 names_on_screen() { printf '%s\n' "Save" "No forecast here"; }
 must pass expect title "$(is_on_screen '^Save$') $(is_on_screen Cancel)" "yes no"
 
+press_key() { (sleep 0.2; echo "button: Next" >>"$TEST_DIR/focus") & }
+move_focus $TAB; must pass expect title "$(focused)" "button: Next"; must pass tab_to "button: Next"; press_key() { :; }
+
 echo "== the end of a test"
 write_log() { rm -f "$EARLIER_LOGS"; cat >"$BAR_LOG"; }
 write_log <<<"info: clock: started"; must_end 0 "0 failed" finish; FAILED_BEFORE=2 must_end 1 "2 failed" finish

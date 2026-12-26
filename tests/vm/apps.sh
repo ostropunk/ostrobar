@@ -15,7 +15,7 @@ ostrobar settings section apps; sleep 1.2; screenshot Virtual-1 apps; expect "no
 tab_to "*: kitty"; expect "one that's on" "$(focused)" "switch: kitty"
 tab_to "button: kitty: Copy"; press_key $SPACE; sleep 0.8; expect "its line, copied" "$(timeout 5 wl-paste -n | grep -c '^include .*/theme/kitty.conf$')" 1; screenshot Virtual-1 copied
 tab_to "*: mpv"; press_key $TAB; expect "one that has its line needs nothing" "$(focused | grep -c Copy)" 0
-tab_to "*: kitty"; press_key $SPACE; sleep 1; expect "turning kitty off is written in the config" "$(config_value themeApps)" '{"kitty": false}'; expect "and its line isn't asked for" "$(for _ in $(seq 60); do press_key $TAB; focused; done | grep -o 'switch: kitty\|kitty: Copy' | sort -u)" "switch: kitty"
+tab_to "*: kitty"; press_key $SPACE; sleep 1; expect "turning kitty off is written in the config" "$(config_value themeApps)" '{"kitty": false}'; expect "and its line isn't asked for" "$(for _ in $(seq 60); do move_focus $TAB; focused; done | grep -o 'switch: kitty\|kitty: Copy' | sort -u)" "switch: kitty"
 press_key $ESC $ESC
 
 echo "== what the set-up sees to"

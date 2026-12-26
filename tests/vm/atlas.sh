@@ -168,7 +168,7 @@ echo "== home"
 stop_bar
 write_config <<<'{ "language": "en", "location": "home", "home": { "name": "Made-up street 1", "lat": 59.4, "lon": 18.2 }, "bar": { "center": ["atlas"] }, "extras": { "atlas.show": true } }'; start_bar; record_focus
 for address in "geo:59.4,18.2?q=Made-up%20street%201" "geo:59.4,18.2"; do ostrobar atlas open "$address" >/dev/null; expect_output_soon "by that word: $address" chosen_place "^Home"; sleep 1.2; expect "found there, it still is" "$(chosen_place)" "$(printf 'Home\t59.4 18.2')"; done
-for _ in $(seq 30); do press_key $TAB; done; expect_none "no address, no coordinates" 'Made-up|bench|59\.4' <(cat "$CONFIG" "$TEST_DIR/bin/curl") "$TEST_DIR/focus"; expect "the keyboard's been there" "$(grep -ac "Home" "$TEST_DIR/focus" | sed 's/^[1-9].*/yes/')" yes; screenshot Virtual-1 atlas-home; press_key $ESC
+for _ in $(seq 30); do move_focus $TAB; done; expect_none "no address, no coordinates" 'Made-up|bench|59\.4' <(cat "$CONFIG" "$TEST_DIR/bin/curl") "$TEST_DIR/focus"; expect "the keyboard's been there" "$(grep -ac "Home" "$TEST_DIR/focus" | sed 's/^[1-9].*/yes/')" yes; screenshot Virtual-1 atlas-home; press_key $ESC
 
 echo "== in the theme's colours"
 stop_bar; : >"$TEST_DIR/requests"; rm -rf "$TEST_DIR/cache/ostrobar"; THEMED=true configure_atlas; start_bar; ostrobar atlas toggle; expect_output_soon "where the data is" 'cat "$TEST_DIR/requests"' "openfreemap.org/planet$"; expect_output_soon "the map in the theme's colours fetches its data" 'cat "$TEST_DIR/requests"' "/planet/made/13/"

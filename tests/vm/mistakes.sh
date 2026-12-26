@@ -3,7 +3,7 @@
 . "$(dirname "$0")/probe.sh"
 config_problems() { ostrobar config problems | sed 's/ (.*config.json\(:[0-9]*\)\?)$/ @\1/'; }
 problem_count() { ostrobar config problems | grep -c 'config.json'; }
-tab_to_and_count() { local attempts=0; until focused | grep -qF "$1" || [ $((attempts += 1)) -gt 25 ]; do press_key $TAB; done; focused | grep -cF "$1"; }
+tab_to_and_count() { local attempts=0; until focused | grep -qF "$1" || [ $((attempts += 1)) -gt 25 ]; do move_focus $TAB; done; focused | grep -cF "$1"; }
 # press_fix NAME: presses the button with that name on ⚠'s card
 press_fix() { ostrobar bar focusPill configCheck >/dev/null; sleep 0.4; press_key $SPACE; sleep 0.6; tab_to_and_count "$1"; screenshot Virtual-1 "mistakes-$2"; press_key $SPACE; sleep 1.2; [ "$2" = settings ] || press_key $ESC $ESC; }
 write_config <<'C'

@@ -731,8 +731,11 @@ mod tests {
     fn a_test_downloads_nothing() {
         let mut home = TestHome::new("nofetch");
         home.desk.templates = home.folder.join("none");
+        let result = update_files(&home.desk, Some(&sample_theme_request("nord/dark", false, "#ff8000")));
+        // A download that was tried and failed has another error.
         assert!(
-            update_files(&home.desk, Some(&sample_theme_request("nord/dark", false, "#ff8000"))).is_err()
+            matches!(&result, Err(problem) if problem.contains("only the user's own desktop")),
+            "{result:?}"
         );
     }
 }

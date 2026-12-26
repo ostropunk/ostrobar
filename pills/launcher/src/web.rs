@@ -117,11 +117,6 @@ mod tests {
     }
 
     #[test]
-    fn queries_are_percent_encoded() {
-        assert_eq!(percent_encode("å b&c"), "%C3%A5%20b%26c");
-    }
-
-    #[test]
     fn the_browser_window_is_found() {
         let new_window = |app_id: &str| Window { app_id: app_id.into(), ..Window::default() };
         let windows = [new_window("kitty"), new_window("zen"), new_window("org.mozilla.firefox")];

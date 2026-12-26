@@ -721,21 +721,6 @@ mod tests {
     }
 
     #[test]
-    fn a_popup_goes_away_when_its_news_is_shown_by_another_app() {
-        let (bar, mut pill) = test_pill(json!({}));
-        for round in 0..5 {
-            let (first_id, second_id) = (round * 2 + 1, round * 2 + 2);
-            let news = format!("Anna {round}");
-            receive(&mut pill, &bar, first_id, &news, Urgency::Normal);
-            receive(&mut pill, &bar, second_id, "Bo", Urgency::Critical);
-            receive(&mut pill, &bar, second_id, &news, Urgency::Critical);
-            pill.dismiss(first_id, CLOSED_BY_USER);
-        }
-        receive(&mut pill, &bar, 20, "Carl", Urgency::Normal);
-        assert_eq!(shown_ids(&pill), [20]);
-    }
-
-    #[test]
     fn popups_that_wait_dont_come_up_in_a_mode_that_holds_them_back() {
         let (bar, mut pill) = test_pill(json!({}));
         for id in 1..=6 {

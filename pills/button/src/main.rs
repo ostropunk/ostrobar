@@ -596,9 +596,14 @@ mod tests {
                 Event::CommandSucceeds
                     if self.command.is_some_and(|(_, turns_on)| turns_on != self.is_lit) => {}
                 Event::CommandSucceeds | Event::CommandFails => {
-                    let Some((task_number, _)) = self.command.take() else { return };
+                    let Some((task_number, turns_on)) = self.command.take() else { return };
                     assert_eq!(self.switch.running_command.map(|(number, _)| number), Some(task_number));
-                    self.switch.handle_command_end(matches!(event, Event::CommandSucceeds));
+                    let has_succeeded = matches!(event, Event::CommandSucceeds);
+                    self.switch.handle_command_end(has_succeeded);
+                    // Without a check, only the commands say how it is.
+                    let is_right =
+                        self.switch.settings.is_checked() || self.switch.is_on == (turns_on == has_succeeded);
+                    assert!(is_right, "turns on: {turns_on}, succeeded: {has_succeeded}");
                 }
                 Event::TimePasses => self.now += STARTING_TIME_MS,
                 Event::Click | Event::CheckStarts => {}

@@ -443,14 +443,9 @@ mod tests {
             login.log_in_with("made up", LoginReason::ByItself, lost).expect_err("no route");
         }
         assert!(!login.has_problem() && login.log_in(|_| Ok(())).is_ok());
-    }
-
-    #[test]
-    fn a_connection_that_is_lost_before_the_login_gives_no_pause() {
-        let login = Login::default();
-        login.log_in_with("made up", LoginReason::ByItself, |_| Ok(())).expect("logged in");
+        // The same when a login has worked before.
         for _ in 0..20 {
-            let result = login.log_in(|_| Err::<(), _>(ConnectionProblem::Lost("no route".into())));
+            let result = login.log_in(lost);
             assert!(matches!(result, Err(ConnectionProblem::Lost(_))), "{result:?}");
         }
         assert!(!login.has_problem());

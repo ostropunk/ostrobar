@@ -6,7 +6,7 @@ SERVER_DIR=$TEST_DIR/dove; MAIL_DIR=$SERVER_DIR/home/mail
 at_end 'sudo doveadm -c "$SERVER_DIR/conf" stop 2>/dev/null; sudo trust anchor --remove "$SERVER_DIR/cert" 2>/dev/null; sudo rm -rf "${TEST_DIR:?}"'
 # The mail in the list that the keyboard was last on
 last_focused() { tail -1 "$TEST_DIR/focus" | sed 's/^said: //'; }
-find_in_list() { for _ in $(seq 25); do last_focused | grep -q "$1" && break; press_key ${2:-$DOWN}; done; last_focused | grep -q "$1" && echo "ok   the list has \"$1\"" || fail "the list has \"$1\": $(last_focused)"; }
+find_in_list() { for _ in $(seq 25); do last_focused | grep -q "$1" && break; move_focus ${2:-$DOWN}; done; last_focused | grep -q "$1" && echo "ok   the list has \"$1\"" || fail "the list has \"$1\": $(last_focused)"; }
 # expect_announced NAME: TEXT COUNT a screen reader has been told exactly this so many times
 expect_announced() { expect "$1" "$(wait_until "grep -c '^said: $2\$' '$TEST_DIR/focus'" "$3")" "$3"; }
 

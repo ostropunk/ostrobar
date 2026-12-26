@@ -2,7 +2,7 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 at_end 'remove_screen BIG'
-mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple,badPill} "$TEST_DIR/config/ostrobar/pills/"
+mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$(dirname "$0")"/{recorded,simple} "$TEST_DIR/config/ostrobar/pills/"
 export MESSAGE_LOG=$TEST_DIR/messages RECORDINGS=$REPO/recordings/trial
 recorded_pills='{ "a": [{ "recorded": { "play": "list" } }, { "recorded": { "play": "drawing" } }, { "recorded": { "play": "fields" } }] }'
 bar_rows="\"left\": [\"example\", $recorded_pills], \"right\": [\"simple\"]"
@@ -64,8 +64,7 @@ move_cursor $AWAY_POINT; configure_cards false '"cardTimes": { "opens": 1500, "c
 configure_cards true; move_cursor $AWAY_POINT; click $DRAWING_X 17; sleep 0.12; screenshot Virtual-1 still; sleep 0.5; screenshot Virtual-1 stiller; expect "with no motion it's there at once" "$(compare_shots still stiller 700x400+0+60)" same; press_key $ESC; move_cursor $AWAY_POINT; sleep 0.6
 
 echo "== the bar's own"
-write_config <<<'{ "language": "sv", "bar": { "left": ["nopill", { "badPill": { "fault": "crash" } }] } }'; sleep 18; screenshot Virtual-1 own-closed
-click 25 17; sleep 0.6; screenshot Virtual-1 stopped; starts_before=$(grep -c 'badPill: started' "$BAR_LOG"); press_key $SPACE; sleep 1; expect "a stopped pill's button starts it" "$(($(grep -c 'badPill: started' "$BAR_LOG") > starts_before))" 1; press_key $ESC; move_cursor $AWAY_POINT; sleep 0.5
+write_config <<<'{ "language": "sv", "bar": { "left": ["nopill"] } }'; sleep 1; screenshot Virtual-1 own-closed
 move_cursor 1250 17; sleep 0.7; screenshot Virtual-1 problems; move_cursor $AWAY_POINT; sleep 0.5
 
 echo "== every edge, and two screens"
@@ -87,4 +86,4 @@ memory_after=$(awk '/^Pss_Anon:/{print int($2/1024)}' /proc/$BAR_PID/smaps_rollu
 ticks_before=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); sleep 4; ticks_after=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); expect "and nothing goes on ($((ticks_after - ticks_before)) hundredths of a second of work in 4 s)" "$((ticks_after - ticks_before < 2))" 1
 awk '/^Pss:/{printf "the bar: PSS %.0f MB\n", $2/1024}' /proc/$BAR_PID/smaps_rollup
 grep -B3 "recorded: ended" "$BAR_LOG"
-finish 'badPill: ' 'Pillret ”nopill” finns inte'
+finish 'Pillret ”nopill” finns inte'

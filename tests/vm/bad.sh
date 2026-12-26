@@ -27,7 +27,7 @@ limits) start_well_behaved limits
     expect "each of the two pills has a systemd scope of its own" "$(scope_count)" 2
     scope_dir=$(ls -d "$CGROUP_SLICE"/*badPill.scope); expect "64 MB, half a core, no swap" "$(cat $scope_dir/memory.max $scope_dir/cpu.max $scope_dir/memory.swap.max | tr '\n' ' ')" "67108864 50000 100000 0 "
     scope_dir=$(ls -d "$CGROUP_SLICE"/*example.scope); expect "the usual ones" "$(cat $scope_dir/memory.max $scope_dir/cpu.max | tr '\n' ' ')" "536870912 100000 100000 " ;;
-crash) start_well_behaved crash; configure_fault crash; sleep 2.2; screenshot_bar_ends crash-waits; sleep 22
+crash) start_well_behaved crash; configure_fault crash; sleep 2.2; screenshot_bar_ends crash-waits; wait_until "log_count 'it stays stopped'" 1 250 >/dev/null; sleep 0.5
     expect "started five times, then no more" "$(log_count 'badPill: ended')" 5; expect "the log says that the crashing pill stays stopped" "$(log_count 'it stays stopped')" 1
     expect "its own words are in the log" "$(log_count 'badPill: on purpose')" 5; screenshot_bar_ends crash-stopped; expect_example_unharmed
     click 1255 17; sleep 0.5; screenshot_bar_ends crash-card "0,0 400x34"; ydotool key 57:1 57:0; sleep 0.6; expect "the button on its card starts it again" "$(log_count 'badPill: ended')" 6 ;;
@@ -37,7 +37,7 @@ nonsense) start_well_behaved nonsense; configure_fault nonsense; sleep 2; screen
 "nothing good") echo "== nothing good"; configure_fault "nothing good"; start_bar; sleep 1; screenshot_bar_ends nothing-good; EXAMPLE_PID=$(example_pid); MEMORY_BEFORE=$(bar_memory_mb)
     expect "a warning where it would have been" "$(magick "$TEST_DIR/r.png" -crop 1x1+75+17 +repage -format '%[hex:p{0,0}]' info: | cut -c1-6 | grep -vc 111111) $(log_count 'badPill: ended')" "1 0"; expect_example_unharmed ;;
 flood) start_well_behaved flood; configure_fault flood; sleep 4; screenshot_bar_ends flood; flooding_pid=$(bad_pill_pid)
-    echo "     the bar $(cpu_percent $BAR_PID) % of a core, the pill $(cpu_percent $flooding_pid) %"; expect "the bar isn't kept busy" "$(($(cpu_percent $BAR_PID) < 30))" 1
+    cpu_used=$(cpu_percent $BAR_PID); echo "     the bar $cpu_used % of a core, the pill $(cpu_percent $flooding_pid) %"; expect "the bar isn't kept busy" "$((cpu_used < 30))" 1
     expect "nor its log" "$(($(wc -l <"$BAR_LOG") < 250))" 1; expect_example_unharmed ;;
 memory) start_well_behaved memory; configure_fault memory; sleep 4; grep 'badPill: ended' "$BAR_LOG" | head -1; expect "stopped at its limit" "$(($(log_count 'more than its 64 MB') > 0))" 1; expect_example_unharmed ;;
 processor) start_well_behaved processor; configure_fault processor; sleep 1.5; cpu_used=$(cpu_percent "$(bad_pill_pid)"); expect "held to half a core ($cpu_used %)" "$((cpu_used < 60))" 1; expect_example_unharmed ;;

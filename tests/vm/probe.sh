@@ -34,7 +34,7 @@ expect_soon() { expect "$1" "$(wait_until "$2" "$3" 50)" "$3"; }
 expect_output_soon() { for _ in $(seq 60); do eval "$2" 2>/dev/null | grep -q -- "$3" && { echo "ok   $1"; return; }; sleep 0.1; done; fail "$1: $(eval "$2" 2>&1 | tail -5)"; }
 write_config() { cat >"$CONFIG"; }
 # The previous test may have left the pointer on a tab, so move it away before the bar starts.
-start_bar() { pkill -x qs; pkill -x ostrobar; move_cursor 900 600; sleep 0.3; cat "$BAR_LOG" >>"$EARLIER_LOGS" 2>/dev/null; : >"$BAR_LOG"; "$BIN" >>"$BAR_LOG" 2>&1 & BAR_PID=$!; disown; sleep 2; kill -0 $BAR_PID || { cat "$BAR_LOG"; exit 1; }; }
+start_bar() { pkill -x qs; pkill -x ostrobar; move_cursor 900 600; sleep 0.3; cat "$BAR_LOG" >>"$EARLIER_LOGS" 2>/dev/null; : >"$BAR_LOG"; "$BIN" >>"$BAR_LOG" 2>&1 & BAR_PID=$!; disown; wait_until "[ \$(layer_count) -gt 0 ] && echo up" up 20 >/dev/null; sleep 1.2; kill -0 $BAR_PID || { cat "$BAR_LOG"; exit 1; }; }
 example_pid() { pgrep -x ostrobar-exampl || echo "(none)"; }
 stop_bar() { kill $BAR_PID 2>/dev/null; for _ in $(seq 40); do kill -0 $BAR_PID 2>/dev/null || return 0; sleep 0.1; done; echo "it didn't end"; kill -9 $BAR_PID; }
 layer_count() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar'; }
@@ -55,10 +55,13 @@ screenshot() { timeout 10 grim -o "$1" "$SCREENSHOT_DIR/$2.png"; }
 ESC=1 TAB=15 ENTER=28 SHIFT=42 SPACE=57 UP=103 LEFT=105 RIGHT=106 DOWN=108
 ostrobar() { timeout "${COMMAND_TIMEOUT:-20}" "$BIN" "$@" 2>&1; }
 # press_key CODE…: presses keys one after the other. 42+15 holds the first while pressing the second. KEY_PAUSE is the seconds between them
-press_key() { local code; for code in "$@"; do case $code in *+*) ydotool key ${code%+*}:1 ${code#*+}:1 ${code#*+}:0 ${code%+*}:0 ;; *) ydotool key $code:1 $code:0 ;; esac; sleep "${KEY_PAUSE:-0.12}"; done; sleep 0.4; }
+press_key() { local code; for code in "$@"; do case $code in *+*) ydotool key ${code%+*}:1 ${code#*+}:1 ${code#*+}:0 ${code%+*}:0 ;; *) ydotool key $code:1 $code:0 ;; esac; sleep "${KEY_PAUSE:-0.12}"; done; sleep "${KEY_REST:-0.4}"; }
+# move_focus KEY: presses a key that moves the keyboard, after record_focus, and waits until it has moved. At a last stop it doesn't, so the wait is short
+focus_count() { grep -acv "^said: \|^more: " "$TEST_DIR/focus"; }
+move_focus() { local count_before; count_before=$(focus_count); KEY_PAUSE=0 KEY_REST=0.05 press_key "$1"; wait_until "[ \$(focus_count) -gt $count_before ] && echo moved" moved 5 >/dev/null; sleep 0.05; }
 # record_focus: run it after start_bar. It writes to $TEST_DIR/focus what a screen reader is told each time the keyboard moves
 gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
-record_focus() { move_cursor 600 600; sleep 0.5; kill $FOCUS_RECORDER_PID 2>/dev/null; python3 "$REPO/tests/vm/record_focus.py" >"$TEST_DIR/focus" 2>&1 & FOCUS_RECORDER_PID=$!; sleep 2.5; }
+record_focus() { move_cursor 600 600; sleep 0.5; kill $FOCUS_RECORDER_PID 2>/dev/null; rm -f "$TEST_DIR/recording"; python3 "$REPO/tests/vm/record_focus.py" "$TEST_DIR/recording" >"$TEST_DIR/focus" 2>&1 & FOCUS_RECORDER_PID=$!; wait_until 'cat "$TEST_DIR/recording" 2>/dev/null' yes >/dev/null; sleep 0.3; }
 focused() { grep -av "^said: \|^more: " "$TEST_DIR/focus" | tail -1; }
 # What is said after the name of where the keyboard is
 focused_description() { grep -av "^said: " "$TEST_DIR/focus" | tail -1 | grep -a "^more: " | cut -c7-; }
@@ -69,9 +72,9 @@ take_announcements() { local taken new; taken=$(cat "$TEST_DIR/announcement-coun
 # language_text KEY: one of the bar's texts in English
 language_text() { python3 -c 'import json, re, sys; print(json.loads(re.search(r"^\s*\"" + sys.argv[2] + r"\": (\"(?:[^\"\\]|\\.)*\")", open(sys.argv[1]).read(), re.M)[1]))' "$REPO/languages/en.json" "$1"; }
 # tab_to PATTERN: presses Tab until the keyboard is there, at most TAB_LIMIT times, and counts as a test. Use a button with Space. Press Enter in a field before typing
-tab_to() { local attempts=0; until [[ "$(focused)" == $1 ]] || [ $((attempts += 1)) -gt ${TAB_LIMIT:-30} ]; do press_key $TAB; done; [[ "$(focused)" == $1 ]] && echo "ok   to $1" || fail "to $1: $(focused)"; }
+tab_to() { local attempts=0; until [[ "$(focused)" == $1 ]] || [ $((attempts += 1)) -gt ${TAB_LIMIT:-30} ]; do move_focus $TAB; done; [[ "$(focused)" == $1 ]] && echo "ok   to $1" || fail "to $1: $(focused)"; }
 # move_focus_to TEXT [KEY]: presses KEY until the keyboard is on something with TEXT in it, and prints what that is called
-move_focus_to() { local attempts=0; until focused | grep -q "$1" || [ $((attempts += 1)) -gt 30 ]; do press_key ${2:-$DOWN}; done; focused; }
+move_focus_to() { local attempts=0; until focused | grep -q "$1" || [ $((attempts += 1)) -gt 30 ]; do move_focus ${2:-$DOWN}; done; focused; }
 # focused_details [--state | --text]: what a screen reader is told of what has the keyboard, besides its name: see focused_details.py
 focused_details() { python3 "$REPO/tests/vm/focused_details.py" "$@"; }
 # names_on_screen: the names of everything that the bar shows, as a screen reader finds them, one on each line

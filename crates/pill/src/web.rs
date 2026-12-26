@@ -199,6 +199,11 @@ mod tests {
     }
 
     #[test]
+    fn a_text_is_encoded_for_an_address() {
+        assert_eq!(percent_encode("å b&c"), "%C3%A5%20b%26c");
+    }
+
+    #[test]
     fn a_failed_download_leaves_no_file() {
         let file = std::env::temp_dir().join(format!("ostrobar-download-{}", std::process::id()));
         std::fs::write(&file, "half a picture").expect("written");

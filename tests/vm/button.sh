@@ -15,7 +15,7 @@ executed_commands() { paste -sd, "$TEST_DIR/commands-run"; }; notification_count
 # button_tab_text N: what the Nth button is called, found with the keyboard
 button_tab_text() { ostrobar bar focusPill button >/dev/null; sleep 0.4; for _ in $(seq 2 "$1"); do press_key $RIGHT; done; focused; press_key $ESC; }
 # tab_to_and_count NAME: presses Tab until the keyboard is there
-tab_to_and_count() { local attempts=0; until focused | grep -qF "$1" || [ $((attempts += 1)) -gt 150 ]; do press_key $TAB; done; focused | grep -cF "$1"; }
+tab_to_and_count() { local attempts=0; until focused | grep -qF "$1" || [ $((attempts += 1)) -gt 150 ]; do move_focus $TAB; done; focused | grep -cF "$1"; }
 button_layout() { python3 -c 'import json, re, sys
 bar = json.loads(re.sub(r"^\s*//.*", "", open(sys.argv[1]).read(), flags=re.M))["bar"]
 print(" ".join(f"{row}:" + ",".join(entry["button"]["id"] for entry in bar.get(row, []) if isinstance(entry, dict) and "button" in entry) for row in ("left", "center", "right")))' "$CONFIG"; }
