@@ -42,6 +42,17 @@ impl Timer {
     }
 }
 
+/// Runs a test that needs GLib's loop, where the timers run. Only one thread can have the loop, so the tests take turns.
+#[cfg(test)]
+pub fn with_main_loop(test: impl FnOnce(&glib::MainContext)) {
+    use std::sync::{Mutex, PoisonError};
+    static TURN: Mutex<()> = Mutex::new(());
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let context = glib::MainContext::default();
+    let _owner = context.acquire().expect("no other test has the loop");
+    test(&context);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,9 +67,10 @@ mod tests {
 
     #[test]
     fn only_the_last_task_runs() {
-        // The timers of GLib run in this loop.
-        let context = glib::MainContext::default();
-        let _owner = context.acquire().unwrap();
+        with_main_loop(check_that_only_the_last_task_runs);
+    }
+
+    fn check_that_only_the_last_task_runs(context: &glib::MainContext) {
         let (timer, sum) = (Timer::default(), Rc::new(Cell::new(0)));
         let add = |number: i32| {
             let sum = sum.clone();
@@ -67,7 +79,7 @@ mod tests {
         let delay = Duration::from_millis(1);
         timer.start(delay, add(1));
         timer.start(delay, add(10));
-        run_out(&context, &timer);
+        run_out(context, &timer);
         assert_eq!(sum.get(), 10);
 
         timer.start(delay, add(100));
@@ -77,7 +89,7 @@ mod tests {
         // A task can start its own timer again.
         let (timer_clone, last_task) = (timer.clone(), add(1000));
         timer.start(delay, move || timer_clone.start(delay, last_task));
-        run_out(&context, &timer);
+        run_out(context, &timer);
         assert_eq!(sum.get(), 1010);
         timer.stop();
     }

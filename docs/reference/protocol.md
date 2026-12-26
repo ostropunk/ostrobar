@@ -466,7 +466,7 @@ The message always has all the popups that should be there, at most 8. Those tha
 |---|---|
 | `id` | Its name. Use the same one to change it |
 | `view` | What it shows. If it has `focus`, it gets the keyboard, for typing in. If the user goes elsewhere, the `onEscape` action is sent |
-| `seconds`? | How long it stays. Then `popupGone` is sent, and you remove it from the list. The time stops while the cursor is on it. Without it, the popup stays |
+| `seconds`? | How long it stays. Then `popupGone` is sent, and you remove it from the list. The time stops while the cursor is on it, and while an open card hides it. Without it, the popup stays |
 | `urgent`? | Gives it a red border, and a screen reader says it at once |
 | `unspoken`? | A screen reader doesn't say it |
 

@@ -212,7 +212,7 @@ struct PopupGroup {
     screen: String,
     /// What a screen reader has already said: the id of each popup, and the text.
     announced: Vec<(String, String)>,
-    /// The window that shows the popups. It is None while they wait for an open card to close.
+    /// The window that shows the popups. It is hidden, or not made yet, while they wait for an open card to close.
     window: Option<Popups>,
 }
 
@@ -877,6 +877,7 @@ impl App {
                     old_group.map(|group| (group.screen, group.announced, group.window)).unwrap_or_default();
                 let is_moving = has_new && screen != focused_screen;
                 let (screen, window) = if is_moving { (focused_screen, None) } else { (screen, window) };
+                let window = window.filter(|window| window.is_above_fullscreen() == over);
                 popup_groups.insert(
                     key,
                     PopupGroup {
@@ -1625,7 +1626,7 @@ impl App {
                 popup_group.spot.is_none() && bar.popup_area(unit, &popup_group.place, (1, 1)).is_some()
             });
             if bar.is_some() && bars.iter().any(ScreenBar::has_open_card) {
-                popup_group.window = None;
+                popup_group.window.iter().for_each(Popups::hide);
                 continue;
             }
             let window = popup_group.window.get_or_insert_with(|| {
