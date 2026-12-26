@@ -192,7 +192,7 @@ A pill's shortcuts are in `"keys"` in its `<Name>Config.json`, such as `{"mail.r
 |---|---|---|
 | `receivers` | `request`, `type` | Asks who can receive this type |
 | `send` | `request`, `to`, `parcel` | Sends something |
-| `withdraw` | `to`, `id` | Takes it back |
+| `withdraw` | `to`, `id` | Takes it back. If the receiver isn't there right now, it is told when it has started |
 | `state` | `request`, `to`, `id` | Asks how it is going |
 | `ask` | `request`, `question`, `data` | Asks all pills that can answer |
 | `receipt` | `request`, `info`, `reason`? | Answers `parcel` |
@@ -272,6 +272,8 @@ A tab only uses `root` and `title`.
 | `slider` | `label`, `value`, `min`? (0), `max`? (100), `step`? (1), `text`?, `color`?, `live`?, `action` | The number, when the user lets go. With `live`, all the time. If `text` starts with the value, as in "8 px", it changes as the slider moves |
 | `dropDown` | `label`, `options`, `value`, `action` | The chosen one's `value`. Each option has a `value` and a `label` |
 | `choices` | [See below](#choices) | The chosen one's `id` |
+
+A `chip`, `toggle`, `slider` or `dropDown` shows what the user chose at once. If the view doesn't say the same after three seconds, it goes back to what the view says. So send the view again when you have changed something, and do nothing if you couldn't.
 
 ### Fields to type in
 

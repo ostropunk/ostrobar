@@ -48,6 +48,8 @@ use std::{
 
 /// How long a slider must rest before its value is sent to the pill.
 pub const SLIDER_REST_TIME: Duration = Duration::from_millis(120);
+/// How long a pill has to take what the user chose, before its own value is shown again.
+const ANSWER_TIME: Duration = Duration::from_secs(3);
 
 /// How the user wants the times and percentages that the bar itself writes in a card.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,6 +136,21 @@ struct Actions {
     key_prompt: RefCell<String>,
     /// The timer of a slider that has moved but hasn't sent its value yet.
     rest_timer: Timer,
+    /// What the pill last said that the control shows, if the user can change it with a press.
+    pill_value: Cell<Option<PillValue>>,
+    /// The widget that shows `pill_value`.
+    control: glib::WeakRef<gtk::Widget>,
+    /// Runs when the pill has had time to take what the user chose.
+    answer_timer: Timer,
+}
+
+/// The value of a control, as the pill has it.
+#[derive(Clone, Copy)]
+enum PillValue {
+    Switch(bool),
+    Chip(bool),
+    Option(u32),
+    Slider(f64),
 }
 
 impl Actions {
@@ -145,6 +162,13 @@ impl Actions {
 
     fn update_from(&self, node: &Node) {
         self.wheel_action.replace(node.wheel.clone());
+        self.pill_value.set(match &node.kind {
+            Kind::Toggle { on, .. } => Some(PillValue::Switch(*on)),
+            Kind::Chip { on, .. } => Some(PillValue::Chip(*on)),
+            Kind::DropDown { options, value, .. } => Some(PillValue::Option(option_index(options, value))),
+            Kind::Slider { value, .. } => Some(PillValue::Slider(*value)),
+            _ => None,
+        });
         let action = match &node.kind {
             Kind::Button { action, .. }
             | Kind::Chip { action, .. }
@@ -196,11 +220,49 @@ impl Actions {
         self.is_changed_by_bar.set(false);
     }
 
-    fn send(&self, context: &CardContext, value: Option<ElementValue>) {
+    fn send(self: &Rc<Self>, context: &CardContext, value: Option<ElementValue>) {
         if !self.is_changed_by_bar.get() {
             let action = self.used_action.borrow().clone();
             (context.on_used)(&action, value);
+            if self.pill_value.get().is_some() {
+                self.wait_for_answer();
+            }
         }
+    }
+
+    /// Shows the pill's value again after a while. If the pill has taken what the user chose, that is the same. A pill
+    /// that refuses sends nothing, since nothing has changed for it.
+    fn wait_for_answer(self: &Rc<Self>) {
+        let weak_actions = Rc::downgrade(self);
+        self.answer_timer.start(ANSWER_TIME, move || {
+            if let Some(actions) = weak_actions.upgrade() {
+                actions.show_pill_value();
+            }
+        });
+    }
+
+    fn show_pill_value(self: &Rc<Self>) {
+        let (Some(control), Some(value)) = (self.control.upgrade(), self.pill_value.get()) else { return };
+        self.without_sending(|| match value {
+            PillValue::Switch(is_on) => {
+                control.downcast_ref().iter().for_each(|switch: &&gtk::Switch| switch.set_active(is_on))
+            }
+            PillValue::Chip(is_on) => {
+                control.downcast_ref().iter().for_each(|chip: &&gtk::ToggleButton| chip.set_active(is_on))
+            }
+            PillValue::Option(index) => {
+                control.downcast_ref().iter().for_each(|list: &&gtk::DropDown| list.set_selected(index))
+            }
+            PillValue::Slider(_) if self.is_slider_moving(&control) => self.wait_for_answer(),
+            PillValue::Slider(value) => {
+                control.downcast_ref().iter().for_each(|scale: &&gtk::Scale| scale.set_value(value))
+            }
+        });
+    }
+
+    /// Whether the user is moving this slider, or has just moved it.
+    fn is_slider_moving(&self, slider: &gtk::Widget) -> bool {
+        self.rest_timer.is_running() || slider.state_flags().contains(gtk::StateFlags::ACTIVE)
     }
 }
 
@@ -210,6 +272,7 @@ impl Element {
         let ElementParts { widget, control, value_or_icon, children, column_widths } =
             WidgetMaker { context, actions: &actions }.make(node);
         let target = control.unwrap_or_else(|| widget.clone());
+        actions.control.set(Some(&target));
         let is_decoration = node.spoken.as_deref() == Some("");
         if (is_read_only(&node.kind) || node.is_read_as_one()) && !is_decoration {
             // The keyboard can still stop here, so that a screen reader reads it, and so that a list without
@@ -474,8 +537,7 @@ impl Element {
 
     /// Moves a slider to the pill's value, unless the user is moving it.
     fn move_slider(&self, scale: &gtk::Scale, value: f64, text: Option<&str>) {
-        let is_user_moving =
-            self.actions.rest_timer.is_running() || scale.state_flags().contains(gtk::StateFlags::ACTIVE);
+        let is_user_moving = self.actions.is_slider_moving(scale.upcast_ref());
         if !is_user_moving {
             self.actions.without_sending(|| scale.set_value(value));
         }
@@ -1915,5 +1977,43 @@ mod tests {
         assert_eq!(text_and_cursor(&old_card), ("Dear\nfriend".into(), 5), "at another size");
         old_card.update(&card(20, "Hello"));
         assert_eq!(text_and_cursor(&old_card).0, "Hello", "the pill has changed the text");
+    }
+
+    /// Runs in `tests/fields.sh`, because GTK needs a display.
+    #[test]
+    #[ignore = "it needs a display: run tests/fields.sh"]
+    fn what_a_pill_refuses_is_put_back() {
+        gtk::init().expect("a display");
+        let context = context();
+        let label = || "Example".to_owned();
+        let toggle =
+            |on| Node::from(Kind::Toggle { label: label(), icon: String::new(), on, action: "a".into() });
+        let chip =
+            Kind::Chip { plain: false, label: label(), icon: String::new(), on: true, action: "b".into() };
+        let options = ["x", "y"].map(|value| DropDownOption { value: value.into(), label: value.into() });
+        let drop_down =
+            Kind::DropDown { label: label(), options: options.into(), value: "x".into(), action: "c".into() };
+        let [refused, mut taken] = [(); 2].map(|()| Element::new(&toggle(false), &context));
+        let [chip, drop_down] = [chip, drop_down].map(|kind| Element::new(&kind.into(), &context));
+        let is_on =
+            |element: &Element| element.control.downcast_ref::<gtk::Switch>().expect("a switch").is_active();
+        let chip_button = chip.control.downcast_ref::<gtk::ToggleButton>().expect("a chip");
+        let list = drop_down.control.downcast_ref::<gtk::DropDown>().expect("a drop-down");
+
+        for switch in [&refused, &taken] {
+            switch.control.downcast_ref::<gtk::Switch>().expect("a switch").set_active(true);
+        }
+        chip_button.emit_clicked();
+        list.set_selected(1);
+        taken.update(&toggle(true));
+        let shown = || (is_on(&refused), chip_button.is_active(), list.selected());
+        assert_eq!(shown(), (true, false, 1), "the pill gets time to answer");
+        let deadline = std::time::Instant::now() + ANSWER_TIME + Duration::from_millis(500);
+        while std::time::Instant::now() < deadline {
+            glib::MainContext::default().iteration(false);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(shown(), (false, true, 0));
+        assert!(is_on(&taken), "the pill took this one");
     }
 }
