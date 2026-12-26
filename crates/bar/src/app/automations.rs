@@ -53,7 +53,7 @@ pub struct Automations {
     /// The numbers of the questions that have been answered since they were last asked.
     answered_requests: BTreeSet<u64>,
     /// The start id of the automation whose mode was turned on last. Empty if none holds.
-    mode_start_id: String,
+    mode_start: (String, Option<String>),
     night_light: NightLight,
     /// The mistakes that have already been written to the log.
     logged_problems: BTreeSet<String>,
@@ -431,8 +431,10 @@ impl App {
             Some(theme) => theme,
             None => self.loaded_settings.borrow().language.t(&format!("variant.{wanted_theme}"), &[]),
         };
-        self.add_active_effect(wanted_theme, Some(self.until_text(&name, &current)), &current);
-        if self.automations.borrow().applied.theme == current.start_id() {
+        self.add_active_effect(wanted_theme.clone(), Some(self.until_text(&name, &current)), &current);
+        // The theme is there too, because the user may have given the automation another one.
+        let start_id = format!("{} {wanted_theme}", current.start_id());
+        if self.automations.borrow().applied.theme == start_id {
             return;
         }
         let result = match (text_setting(automation, "theme"), text_setting(automation, "variant").as_deref())
@@ -450,7 +452,7 @@ impl App {
         if let Err(e) = result {
             log::warn!("config: automation {}: {e}", current.index + 1);
         }
-        self.automations.borrow_mut().applied.theme = current.start_id();
+        self.automations.borrow_mut().applied.theme = start_id;
     }
 
     /// Turns on an automation's mode for as long as it holds. A mode whose own windows are there goes first,
@@ -464,10 +466,11 @@ impl App {
         if let (Some(current), Some(name)) = (&current, &name) {
             self.add_active_effect(format!("mode {name}"), None, current);
         }
-        let start_id = current.map(|current| current.start_id()).unwrap_or_default();
-        let old_start_id =
-            std::mem::replace(&mut self.automations.borrow_mut().mode_start_id, start_id.clone());
-        if old_start_id != start_id {
+        // The name is there too, because the user may have given the automation another mode.
+        let mode_start = (current.map(|current| current.start_id()).unwrap_or_default(), name.clone());
+        let old_mode_start =
+            std::mem::replace(&mut self.automations.borrow_mut().mode_start, mode_start.clone());
+        if old_mode_start != mode_start {
             self.update_modes(|modes| modes.set_automation_mode(name));
         }
     }
@@ -512,7 +515,11 @@ impl App {
             });
             let value =
                 current.as_ref().and_then(|current| value_to_send(&automation_list[current.index], &kind));
-            let start_id = current.as_ref().map(ActiveAutomation::start_id);
+            // The value is there too, because the user may have given the automation another one.
+            let start_id = current
+                .as_ref()
+                .zip(value.as_ref())
+                .map(|(current, value)| format!("{} {value}", current.start_id()));
             let receivers = self.broker.borrow().receivers_for(SENDER_NAME, &kind);
             if let (Some(current), Some(value), false) = (&current, &value, receivers.is_empty()) {
                 let name = match (kind.as_str(), value.as_str()) {

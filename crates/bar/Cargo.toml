@@ -29,5 +29,8 @@ wayland-client.workspace = true
 wayland-protocols.workspace = true
 wayland-scanner.workspace = true
 
+[dev-dependencies]
+ostrobar-fuzz.workspace = true
+
 [lints]
 workspace = true

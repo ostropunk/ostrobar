@@ -35,7 +35,7 @@ mod imp {
         pub radius: Cell<f32>,
         pub picture: RefCell<Option<gdk::Texture>>,
         /// The number of the frame that was asked for last.
-        pub requested_number: Cell<u64>,
+        pub requested_number: Cell<Option<u64>>,
         /// The number of the frame that is shown.
         pub shown_number: Cell<u64>,
         /// The size in physical pixels that the pill was last told.
@@ -210,7 +210,7 @@ impl Surface {
     /// Shows the picture that is in the file now. The old one stays until the new one is read.
     pub fn load_frame(&self, frame: Frame) {
         let number = frame.number;
-        if frame.path.is_empty() || self.imp().requested_number.replace(number) == number {
+        if frame.path.is_empty() || self.imp().requested_number.replace(Some(number)) == Some(number) {
             return;
         }
         let surface = self.downgrade();
@@ -270,5 +270,21 @@ mod tests {
                 && read_pixels("/", (1, 1)).is_err()
         );
         fs::remove_file(&path).expect("gone");
+    }
+
+    #[test]
+    #[ignore = "it needs a display: run tests/fields.sh"]
+    fn a_picture_without_a_number_is_shown() {
+        gtk::init().expect("a display");
+        let path = std::env::temp_dir().join(format!("ostrobar-frame-{}", std::process::id()));
+        fs::write(&path, [0; 24]).expect("a file");
+        let surface = Surface::new(10, 0.0, true, |_, _| {});
+        surface.load_frame(Frame { path: path.to_string_lossy().into(), size: (3, 2), number: 0 });
+        let started_at = std::time::Instant::now();
+        while surface.imp().picture.borrow().is_none() && started_at.elapsed().as_secs() < 2 {
+            glib::MainContext::default().iteration(false);
+        }
+        fs::remove_file(&path).expect("gone");
+        assert!(surface.imp().picture.borrow().is_some());
     }
 }

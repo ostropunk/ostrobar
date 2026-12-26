@@ -1982,6 +1982,10 @@ impl App {
             .borrow_mut()
             .retain(|(unit, instance, _), _| self.hub.borrow().has_instance(unit, instance));
         self.popups.borrow_mut().values_mut().for_each(|popup_group| popup_group.window = None);
+        self.update_popups_soon();
+    }
+
+    fn update_popups_soon(self: &Rc<Self>) {
         let this = Rc::downgrade(self);
         glib::idle_add_local_once(move || {
             if let Some(this) = this.upgrade() {
@@ -2101,6 +2105,8 @@ impl App {
             screen_bar.set_boxes(rows, bar_settings, thickness);
         }
         self.tell_pills_if_visible();
+        // A card may have gone with its tab, and popups may have waited for that.
+        self.update_popups_soon();
     }
 
     /// Does what a button in the ⚠ box offers.

@@ -19,11 +19,19 @@ impl App {
     }
 
     /// Ends the preview, because the pill in which the theme was being made is gone.
+    ///
+    /// This is done a moment later, because the settings can't be changed while the bars are built from them.
     pub(super) fn end_preview(self: &Rc<Self>) {
-        if self.loaded_settings.borrow().has_theme_preview() {
-            self.loaded_settings.borrow_mut().set_theme_preview(None);
-            self.schedule_recolor();
+        if !self.loaded_settings.borrow().has_theme_preview() {
+            return;
         }
+        let this = Rc::downgrade(self);
+        glib::idle_add_local_once(move || {
+            if let Some(this) = this.upgrade() {
+                this.loaded_settings.borrow_mut().set_theme_preview(None);
+                this.schedule_recolor();
+            }
+        });
     }
 
     /// Saves the colours as one of the user's themes, and makes that the current theme.

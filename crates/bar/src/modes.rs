@@ -32,6 +32,8 @@ pub struct Modes {
     window_mode: Option<String>,
     /// The mode of an automation, for as long as that holds.
     automation_mode: Option<String>,
+    /// Whether the user has turned the automation's mode off. It stays off until an automation starts or ends.
+    is_automation_mode_off: bool,
     /// The mode whose program was started with its key. Its window gets the focus if it is there before
     /// this time.
     awaited_mode: Option<(String, Instant)>,
@@ -210,7 +212,10 @@ impl Modes {
         match &self.user_choice {
             Some(UserChoice::Off) => None,
             Some(UserChoice::On(name)) => self.find_mode(name),
-            None => self.find_mode(self.window_mode.as_ref().or(self.automation_mode.as_ref())?),
+            None => {
+                let automation_mode = self.automation_mode.as_ref().filter(|_| !self.is_automation_mode_off);
+                self.find_mode(self.window_mode.as_ref().or(automation_mode)?)
+            }
         }
     }
 
@@ -231,7 +236,7 @@ impl Modes {
     /// Sets the mode of an automation when it starts, or None when it ends. What the user set by hand gives
     /// way.
     pub fn set_automation_mode(&mut self, name: Option<String>) {
-        (self.automation_mode, self.user_choice) = (name, None);
+        (self.automation_mode, self.user_choice, self.is_automation_mode_off) = (name, None, false);
     }
 
     /// Returns what the config says about a mode.
@@ -261,8 +266,8 @@ impl Modes {
         format!("{}{hand_note}", self.current_name().unwrap_or("none"))
     }
 
-    /// Sets the mode by hand. "off" means no mode, whatever windows there are, and "auto" lets the windows
-    /// decide.
+    /// Sets the mode by hand. "off" means no mode, whatever windows there are, and "auto" lets the windows and the
+    /// automations decide.
     pub fn set_by_hand(&mut self, name: &str) -> Result<(), String> {
         self.user_choice = match name {
             "auto" => None,
@@ -273,6 +278,7 @@ impl Modes {
                 return Err(format!("no mode \"{name}\" ({})", mode_names.join(", ")));
             }
         };
+        self.is_automation_mode_off = name == "off";
         Ok(())
     }
 
@@ -288,13 +294,16 @@ impl Modes {
             None => default_mode().ok_or("no modes in the config")?,
         };
         let (name, has_window_rules) = (mode.name.clone(), mode.has_window_rules());
+        let is_automation_mode = self.automation_mode.as_ref() == Some(&name);
         if self.current_name() == Some(&name) {
             self.user_choice = has_window_rules.then_some(UserChoice::Off);
+            self.is_automation_mode_off |= is_automation_mode;
             self.awaited_mode = None;
             return Ok(KeyAction::Nothing);
         }
         let (window_id, open_command) = (self.window_id_of(mode), mode.open_command().map(str::to_owned));
         self.user_choice = (!has_window_rules).then(|| UserChoice::On(name.clone()));
+        self.is_automation_mode_off &= !is_automation_mode;
         Ok(match (window_id, open_command) {
             (Some(window), _) => KeyAction::FocusWindow(window),
             (None, Some(open)) => {
@@ -391,5 +400,97 @@ mod tests {
         assert_eq!(modes.status_text(), "quiet (by hand)");
         assert_eq!(modes.toggle(Some("quiet")), Ok(KeyAction::Nothing));
         assert_eq!(modes.status_text(), "game");
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    enum Event {
+        Toggle(&'static str),
+        SetByHand(&'static str),
+        Automation(Option<&'static str>),
+        Windows(&'static [(&'static str, &'static str, &'static str)]),
+        WaitingTimeIsUp,
+        QuietIsTakenOutOfConfig,
+    }
+
+    fn modes_after(events: &[Event]) -> Modes {
+        let mut modes = modes();
+        for event in events {
+            match event {
+                Event::Toggle(name) => _ = modes.toggle(Some(name)),
+                Event::SetByHand(name) => _ = modes.set_by_hand(name),
+                Event::Automation(name) => modes.set_automation_mode(name.map(Into::into)),
+                Event::Windows(windows) => _ = modes.update_windows(state_with_windows(windows)),
+                Event::WaitingTimeIsUp => {
+                    if let Some((_, deadline)) = &mut modes.awaited_mode {
+                        *deadline = Instant::now().checked_sub(WINDOW_TIME_LIMIT).unwrap();
+                    }
+                }
+                Event::QuietIsTakenOutOfConfig => {
+                    let config = json!({ "modes": { "film": { "when": { "apps": ["^mpv$"] } } } });
+                    modes.read_config(config.as_object().unwrap());
+                }
+            }
+        }
+        modes
+    }
+
+    /// Tries every state that the modes can get into, whatever happens and in whatever order.
+    #[test]
+    fn what_the_user_turns_off_stays_off() {
+        let events = [
+            Event::Toggle("quiet"),
+            Event::Toggle("film"),
+            Event::Toggle("game"),
+            Event::SetByHand("off"),
+            Event::SetByHand("auto"),
+            Event::SetByHand("quiet"),
+            Event::Automation(None),
+            Event::Automation(Some("quiet")),
+            Event::Automation(Some("film")),
+            Event::Windows(&[]),
+            Event::Windows(&[("mpv", "a", "1")]),
+            Event::WaitingTimeIsUp,
+            Event::QuietIsTakenOutOfConfig,
+        ];
+        let ways = ostrobar_fuzz::explore(&events, |events| {
+            let modes = modes_after(events);
+            let awaited_mode = modes.awaited_mode.as_ref();
+            let awaited_mode = awaited_mode.map(|(name, until)| (name.clone(), *until < Instant::now()));
+            let has_window = modes.window_state.as_ref().map(|state| !state.windows.is_empty());
+            (
+                format!("{:?}", modes.user_choice),
+                (modes.window_mode.clone(), modes.automation_mode.clone(), modes.is_automation_mode_off),
+                (awaited_mode, has_window, modes.has_mode("quiet")),
+            )
+        });
+        assert!(ways.len() > 100, "only {} states", ways.len());
+        for way in ways.values() {
+            let mut modes = modes_after(way);
+            let Some(name) = modes.current_name().map(str::to_owned) else { continue };
+            modes.toggle(Some(&name)).expect("it is a mode");
+            assert_ne!(modes.current_name(), Some(name.as_str()), "at once, after {way:?}");
+            // Something else about the windows changes, such as a title.
+            if let Some(state) = modes.window_state.clone() {
+                modes.update_windows(state);
+                assert_ne!(modes.current_name(), Some(name.as_str()), "later, after {way:?}");
+            }
+            if modes.automation_mode.as_ref() == Some(&name) {
+                modes.toggle(Some(&name)).expect("it is a mode");
+                assert!(modes.current_name().is_some(), "the key turns it on again, after {way:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn an_automations_mode_comes_back_when_the_user_or_an_automation_says_so() {
+        for (event, name) in [
+            (Event::SetByHand("auto"), "quiet"),
+            (Event::Toggle("quiet"), "quiet"),
+            (Event::Automation(Some("film")), "film"),
+        ] {
+            let start = [Event::Automation(Some("quiet")), Event::SetByHand("off")];
+            assert_eq!(modes_after(&start).current_name(), None);
+            assert_eq!(modes_after(&[&start[..], &[event]].concat()).current_name(), Some(name));
+        }
     }
 }

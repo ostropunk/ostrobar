@@ -507,6 +507,8 @@ impl ScreenBar {
         let keyboard_tab = imp.keyboard_tab.get().and_then(position_after_change);
         let open_position =
             imp.open_sheet.borrow().as_ref().and_then(|s| position_after_change(s.tab_position));
+        // The cursor has left the card, and it may not come back to tell so again.
+        let is_closing_peek = imp.peek_close_timer.is_running();
         let moved_sheet = open_position.and_then(|position| Some((position, imp.open_sheet.take()?)));
         self.remove_everything();
         for (row_index, row) in rows.iter().enumerate() {
@@ -531,6 +533,10 @@ impl ScreenBar {
         }
         self.mark_tabs();
         self.update_keyboard_hold();
+        self.report_typing_readiness_change();
+        if is_closing_peek {
+            self.close_peek_later();
+        }
         if let Some(tab) =
             keyboard_tab.filter(|_| !self.has_pinned_card()).and_then(|position| self.tab(position))
         {
@@ -802,17 +808,19 @@ impl ScreenBar {
             && self.is_at_box_end(position);
         let formats = tab.formats.clone();
         let key_tips = settings.keys.button_keys(&tab.pill, tab.default_shortcuts.as_ref());
-        let (weak_bar, surface_tab) = (self.downgrade(), tab.clone());
+        let (weak_bar, tab_key, surface_tab) = (self.downgrade(), tab.key(), tab.clone());
         let on_action = move |action: &str, value: Option<ElementValue>| {
             // Enter in an empty field doesn't count as typing.
             let has_typed = matches!(&value, Some(ElementValue::Text(text)) if !text.is_empty());
             tab.send_event(TabEvent::Action(action.into(), value));
             // The user has typed in a peek, so the card is in use now and is pinned. This is done after the
-            // pill has been told, which also happens a moment later.
-            if has_typed && let Some(bar) = weak_bar.upgrade().filter(ScreenBar::is_ready_for_typing) {
+            // pill has been told, which also happens a moment later. Nothing can be asked about the card before that:
+            // a field also sends its text when the card is changed and the field goes away.
+            if has_typed {
+                let (weak_bar, tab_key) = (weak_bar.clone(), tab_key.clone());
                 glib::idle_add_local_once(move || {
-                    if bar.is_ready_for_typing() {
-                        bar.open_card(position, Part::Full);
+                    if let Some(bar) = weak_bar.upgrade() {
+                        bar.pin_typed_in_peek(&tab_key);
                     }
                 });
             }
@@ -935,6 +943,17 @@ impl ScreenBar {
         }
         self.queue_allocate();
         self.start_animation();
+    }
+
+    /// Pins the peek that the user has typed in, if it is still open. Its tab may have moved.
+    fn pin_typed_in_peek(&self, tab_key: &TabKey) {
+        let open_position = self.imp().open_sheet.borrow().as_ref().map(|sheet| sheet.tab_position);
+        if let Some(position) = open_position
+            && self.is_ready_for_typing()
+            && self.tab(position).is_some_and(|tab| tab.key() == *tab_key)
+        {
+            self.open_card(position, Part::Full);
+        }
     }
 
     /// Opens a card because its pill asks for it. Returns false if the pill isn't on this bar, or has no such
@@ -1309,9 +1328,7 @@ impl ScreenBar {
         if is_over_card || open_card.is_none() {
             imp.peek_close_timer.stop();
         } else if !imp.peek_close_timer.is_running() {
-            self.start_timer(&imp.peek_close_timer, self.timings().close_delay, |bar| {
-                bar.close_card();
-            });
+            self.close_peek_later();
         }
         // When a side bar's tab is folded out, the card only opens from the part that is over the screen.
         // Resting on the tab itself only folds it out.
@@ -1328,6 +1345,10 @@ impl ScreenBar {
             Some(_) => {}
             None => imp.peek_open_timer.stop(),
         }
+    }
+
+    fn close_peek_later(&self) {
+        self.start_timer(&self.imp().peek_close_timer, self.timings().close_delay, Self::close_card);
     }
 
     fn start_timer(&self, timer: &Timer, delay: Duration, action: impl FnOnce(&Self) + 'static) {
@@ -2463,6 +2484,54 @@ mod tests {
         send("pressed");
         send("released");
         assert_eq!(click_count.get(), 1, "a click on the card");
+    }
+
+    /// Runs in `tests/fields.sh`, because GTK needs a display.
+    #[test]
+    #[ignore = "it needs a display: run tests/fields.sh"]
+    fn what_is_typed_is_sent_when_the_pill_takes_its_field_away() {
+        gtk::init().expect("a display");
+        let sent_texts = Rc::new(RefCell::new(Vec::new()));
+        let tab = example_tab(None, {
+            let sent_texts = sent_texts.clone();
+            move |event| {
+                if let TabEvent::Action(_, Some(ElementValue::Text(text))) = event {
+                    sent_texts.borrow_mut().push(text);
+                }
+            }
+        });
+        tab.show_view(Some(&view("Example")), None);
+        let text_area = Kind::TextArea {
+            label: "Reply".into(),
+            text: String::new(),
+            rows: 3,
+            action: "send".into(),
+            edited: Some("edited".into()),
+        };
+        let card = View { root: text_area.into(), ..view("") };
+        tab.set_cards(Cards { full: Some(card), ..Cards::default() });
+        let bar = bar_with_tab(Edge::Top, tab.clone());
+        let window = gtk::Window::new();
+        window.set_child(Some(&bar));
+        show_window(&window);
+        bar.open_card((0, 0, 0), Part::Full);
+        bar.allocate(bar.width(), bar.height(), -1, None);
+        let field = find_text_view(bar.upcast_ref()).expect("the card has a field");
+        assert!(field.is_mapped());
+        field.buffer().set_text("Lunch at twelve");
+        // The pill answers with another card before the typing has paused.
+        tab.set_cards(Cards { full: Some(view("Closed")), ..Cards::default() });
+        bar.refresh_cards(&tab);
+        while glib::MainContext::default().iteration(false) {}
+        assert_eq!(*sent_texts.borrow(), ["Lunch at twelve"]);
+    }
+
+    fn find_text_view(widget: &gtk::Widget) -> Option<gtk::TextView> {
+        if let Some(text_view) = widget.downcast_ref::<gtk::TextView>() {
+            return Some(text_view.clone());
+        }
+        std::iter::successors(widget.first_child(), gtk::Widget::next_sibling)
+            .find_map(|child| find_text_view(&child))
     }
 
     /// Runs in `tests/fields.sh`, because GTK needs a display.

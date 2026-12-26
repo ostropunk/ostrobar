@@ -14,6 +14,10 @@ What changed from one version to the next. The newest is first.
 - **Fewer programs to install**: screenshots no longer need `hyprshot`, and the brightness no longer needs `brightnessctl`.
 - **Providers of your own**: the weather and the departures can come from a program that you write, if your service isn't among ours.
 - **Screen readers**: they now say what changes in an open card, such as search results, errors and "Saved". Names are shorter, with the rest after them, and clocks and timers aren't read again every second. A pill's button says whether its card is open, and items in a list say which one they are and how many there are.
+- **No more crashes when a pill changes**: the bar no longer stops when a text field goes away while you type in it, or when ⚙ is taken off the bar while you try a theme's colours.
+- **Modes and automations**: a mode that an automation has turned on can now be turned off by hand. If you change an automation while it is active, the change is used at once.
+- **The keyboard**: it is given back at once when you leave a notification that you were answering, and when a pill with an open field is taken off the bar.
+- **Cards and popups**: a small card always closes after the cursor has left it, and a popup that waited for a card is shown when that card goes away.
 - **Mails with links**: the bar no longer crashes when you close one while a screen reader is running.
 - **Calendar**: the card shows when an event is saved, and that an event needs a title.
 - **Phone**: a notification says when your files are being sent to the phone, or that it didn't work.

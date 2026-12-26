@@ -9,7 +9,7 @@ printf '#!/bin/sh\n[ "$1" = hyprsunset ] || exec /usr/bin/hyprctl "$@"\nshift; e
 open_window() { timeout 5 hyprctl eval "hl.exec_cmd(\"kitty --class $1\", { workspace = \"$2\" })" >/dev/null; }
 active_automations() { ostrobar automations now; }
 # configure_automations AUTOMATIONS [MORE]: writes a config
-configure_automations() { write_config <<<"{ \"theme\": \"everforest/dark\", \"bar\": { \"left\": [\"taker\"], \"right\": [\"notification\"] }, \"modes\": { \"work\": { \"aboveFullscreen\": true } },
+configure_automations() { write_config <<<"{ \"theme\": \"everforest/dark\", \"bar\": { \"left\": [\"taker\"], \"right\": [\"notification\"] }, \"modes\": { \"work\": { \"aboveFullscreen\": true }, \"rest\": { \"aboveFullscreen\": true } },
   \"extras\": { \"taker.good\": true, \"notification.doNotDisturb\": true }, \"automations\": [$1] ${2:-} }"; }
 automation_unit_count() { systemctl --user list-units --plain --no-legend 'ostrobar-automation-*' | wc -l; }
 HOUR_AGO=$(date -d '-1 hour' +%H:%M) HOUR_AHEAD=$(date -d '+1 hour' +%H:%M)
@@ -23,8 +23,14 @@ expect "a setting, to the pill that takes it" "$(grep -c '^taker.good from autom
 expect "the list of active automations has each of them, with when it ends" "$(active_automations)" "light until $HOUR_AHEAD (automation 2) · mode work until $HOUR_AHEAD (automation 2) · do-not-disturb on until $HOUR_AHEAD (automation 2) · text/plain 30 until $HOUR_AHEAD (automation 2)"
 ostrobar theme dark >/dev/null; ostrobar notification setDoNotDisturb false >/dev/null; ostrobar mode set off >/dev/null; active_automations >/dev/null; sleep 1
 expect "what's changed by hand holds" "$(ostrobar theme get) $(ostrobar notification doNotDisturbState) $(ostrobar mode get)" "everforest/dark off none (by hand)"
+sleep 1; expect "also the mode, whatever the windows do" "$(open_window other 1; sleep 1.5; pkill -x kitty; sleep 0.5; ostrobar mode get | cut -d' ' -f1)" none
 stop_bar; start_bar; sleep 1.5; expect "after a restart too" "$(ostrobar theme get) $(ostrobar notification doNotDisturbState)" "everforest/dark off"; expect "and nothing's sent twice" "$(grep -c '^taker.good from auto' "$MESSAGE_LOG")" 1
 ostrobar notification setDoNotDisturb true >/dev/null; configure_automations ""; expect "over: taken back" "$(wait_until "grep -c '^withdrawn automations:' $MESSAGE_LOG" 1) $(wait_until 'ostrobar notification doNotDisturbState' off) $(ostrobar mode get)" "1 off none"; expect "without automations, the list of active ones says that there are none" "$(active_automations)" "no automations"
+
+echo "== an automation is changed while it holds"
+changed_automation() { configure_automations "{ \"from\": \"$HOUR_AGO\", \"to\": \"$HOUR_AHEAD\", \"mode\": \"$1\", \"set\": { \"text/plain\": $2 } }"; }
+changed_automation work 40; expect "its mode is on" "$(wait_until 'ostrobar mode get' work)" work; changed_automation rest 50; expect "it gets another mode" "$(wait_until 'ostrobar mode get' rest)" rest
+expect "and the pill gets the new value" "$(wait_until "grep -c '^taker.good from automations: text/plain 50' $MESSAGE_LOG" 1)" 1; configure_automations ""; wait_until 'ostrobar mode get' none >/dev/null
 
 echo "== by the weather and the windows"
 configure_automations "{ \"weather\": \"rain\", \"variant\": \"dark\" }, { \"weather\": [\"snow\"], \"temperature\": { \"below\": 0 }, \"variant\": \"light\" }"

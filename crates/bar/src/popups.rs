@@ -122,17 +122,80 @@ pub struct Popups {
     context: Rc<CardContext>,
     shown_popups: Vec<ShownPopup>,
     more_content: Option<(Node, Element)>,
+    keyboard_focus: Rc<KeyboardFocus>,
+    on_timeout: Rc<dyn Fn(&str)>,
+}
+
+/// Whether one of the popups has the keyboard focus, so that the user can write in it.
+struct KeyboardFocus {
+    window: glib::WeakRef<gtk::Window>,
+    monitor: gdk::Monitor,
+    /// The popups' layer while they don't have the keyboard.
+    resting_layer: Layer,
     /// The action that is sent when the user presses Esc or goes elsewhere. It is only set while one of the
     /// popups has the keyboard focus.
-    leave_action: Rc<RefCell<Option<String>>>,
-    on_timeout: Rc<dyn Fn(&str)>,
-    /// Whether the popups are above fullscreen windows.
-    is_above_fullscreen: bool,
-    monitor: gdk::Monitor,
+    leave_action: RefCell<Option<String>>,
+    /// The popup that had the keyboard last. It doesn't get it again until its pill has taken the field away, because
+    /// the user may have left it.
+    focused_popup: RefCell<Option<String>>,
+    context: Rc<CardContext>,
     /// A window behind the popups that covers everything else on the screen while a popup has the keyboard
     /// focus. A click on it means that the user went elsewhere.
     click_catcher: RefCell<Option<gtk::Window>>,
-    send_leave_action: Rc<dyn Fn() -> bool>,
+}
+
+impl KeyboardFocus {
+    /// Takes the keyboard. While the popups have it, they are above the window that covers the rest of the screen.
+    fn take(self: &Rc<Self>, popup_id: String, leave_action: String) {
+        self.focused_popup.replace(Some(popup_id));
+        self.leave_action.replace(Some(leave_action));
+        let click_catcher = gtk::Window::new();
+        click_catcher.set_child(Some(&gtk::Box::builder().css_classes(["around"]).build()));
+        click_catcher.add_css_class("ostrobar");
+        click_catcher.init_layer_shell();
+        click_catcher.set_namespace(Some("ostrobar-around"));
+        click_catcher.set_layer(Layer::Top);
+        click_catcher.set_monitor(Some(&self.monitor));
+        click_catcher.set_exclusive_zone(-1);
+        [LayerEdge::Top, LayerEdge::Bottom, LayerEdge::Left, LayerEdge::Right]
+            .into_iter()
+            .for_each(|edge| click_catcher.set_anchor(edge, true));
+        let (click, weak_focus) = (gtk::GestureClick::builder().button(0).build(), Rc::downgrade(self));
+        click.connect_pressed(move |_, _, _, _| {
+            weak_focus.upgrade().inspect(|focus| _ = focus.leave());
+        });
+        click_catcher.add_controller(click);
+        click_catcher.present();
+        self.click_catcher.replace(Some(click_catcher));
+        self.set_window_mode(Layer::Overlay, KeyboardMode::Exclusive);
+    }
+
+    /// Gives up the keyboard, and returns the action to send if the popups had it.
+    fn release(&self) -> Option<String> {
+        self.set_window_mode(self.resting_layer, KeyboardMode::None);
+        if let Some(click_catcher) = self.click_catcher.take() {
+            click_catcher.destroy();
+        }
+        self.leave_action.take()
+    }
+
+    /// The user goes elsewhere. The keyboard is given up at once, because the pill may not answer. Returns whether the
+    /// popups had the keyboard.
+    fn leave(&self) -> bool {
+        if self.leave_action.borrow().is_none() {
+            return false;
+        }
+        let action = self.release();
+        action.iter().for_each(|action| (self.context.on_used)(action, None));
+        true
+    }
+
+    fn set_window_mode(&self, layer: Layer, keyboard_mode: KeyboardMode) {
+        if let Some(window) = self.window.upgrade() {
+            window.set_layer(layer);
+            window.set_keyboard_mode(keyboard_mode);
+        }
+    }
 }
 
 impl Popups {
@@ -165,47 +228,42 @@ impl Popups {
             on_resized,
             key_tips: Default::default(),
         });
-        let leave_action: Rc<RefCell<Option<String>>> = Rc::default();
-        let send_leave_action: Rc<dyn Fn() -> bool> = Rc::new({
-            let (context, leave_action) = (context.clone(), leave_action.clone());
-            move || {
-                let action = leave_action.take();
-                action.iter().for_each(|action| (context.on_used)(action, None));
-                action.is_some()
-            }
+        let keyboard_focus = Rc::new(KeyboardFocus {
+            window: window.downgrade(),
+            monitor: monitor.clone(),
+            resting_layer: if is_above_fullscreen { Layer::Overlay } else { Layer::Top },
+            leave_action: RefCell::default(),
+            focused_popup: RefCell::default(),
+            context: context.clone(),
+            click_catcher: RefCell::default(),
         });
+        keyboard_focus.release();
         let key_controller = gtk::EventControllerKey::new();
         key_controller.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let leave_on_escape = send_leave_action.clone();
+        let focus_to_leave = keyboard_focus.clone();
         key_controller.connect_key_pressed(move |_, key, _, _| {
-            if key == gdk::Key::Escape && leave_on_escape() {
+            if key == gdk::Key::Escape && focus_to_leave.leave() {
                 glib::Propagation::Stop
             } else {
                 glib::Propagation::Proceed
             }
         });
         window.add_controller(key_controller);
-        let leave_on_deactivate = send_leave_action.clone();
+        let focus_to_leave = keyboard_focus.clone();
         window.connect_is_active_notify(move |window| {
             if !window.is_active() {
-                leave_on_deactivate();
+                focus_to_leave.leave();
             }
         });
-        let popups = Self {
+        Self {
             window,
             column,
             context,
             shown_popups: Vec::new(),
             more_content: None,
-            leave_action,
+            keyboard_focus,
             on_timeout: Rc::new(on_timeout),
-            is_above_fullscreen,
-            monitor: monitor.clone(),
-            click_catcher: RefCell::default(),
-            send_leave_action,
-        };
-        popups.set_takes_keyboard(false);
-        popups
+        }
     }
 
     /// Shows these popups, and removes the others. `announced` lists what a screen reader has already said: the id
@@ -255,15 +313,16 @@ impl Popups {
     }
 
     pub fn is_above_fullscreen(&self) -> bool {
-        self.is_above_fullscreen
+        self.keyboard_focus.resting_layer == Layer::Overlay
     }
 
     /// Hides the popups until the next [`Self::set_popups`]. The window is kept, because a new one takes long to draw
     /// the first time.
     pub fn hide(&self) {
         // The user didn't go elsewhere, so the action must not be sent.
-        self.leave_action.take();
-        self.set_takes_keyboard(false);
+        if self.keyboard_focus.release().is_some() {
+            self.keyboard_focus.focused_popup.take();
+        }
         self.shown_popups.iter().for_each(|shown_popup| shown_popup.timer.pause());
         self.window.set_visible(false);
     }
@@ -339,58 +398,21 @@ impl Popups {
                 shown_popup.content.find_focus_target(shown_popup.popup.view.focus.as_ref()?)?,
             ))
         });
-        let has_keyboard = self.leave_action.borrow().is_some();
+        let has_keyboard = self.keyboard_focus.leave_action.borrow().is_some();
         match wanted_focus {
-            Some((shown_popup, field)) if !has_keyboard => {
-                self.leave_action
-                    .replace(Some(shown_popup.content.back_action(field).unwrap_or_default().into()));
-                self.set_takes_keyboard(true);
+            Some((shown_popup, field))
+                if !has_keyboard
+                    && self.keyboard_focus.focused_popup.borrow().as_ref() != Some(&shown_popup.popup.id) =>
+            {
+                let leave_action = shown_popup.content.back_action(field).unwrap_or_default();
+                self.keyboard_focus.take(shown_popup.popup.id.clone(), leave_action.into());
                 field.grab_focus();
             }
             Some(_) => {}
             None => {
-                self.leave_action.take();
-                self.set_takes_keyboard(false);
+                self.keyboard_focus.release();
+                self.keyboard_focus.focused_popup.take();
             }
-        }
-    }
-
-    /// Takes or gives up the keyboard. While the popups have it, they are above the window that covers the
-    /// rest of the screen and catches clicks elsewhere.
-    fn set_takes_keyboard(&self, takes_keyboard: bool) {
-        self.window.set_layer(if takes_keyboard || self.is_above_fullscreen {
-            Layer::Overlay
-        } else {
-            Layer::Top
-        });
-        self.window.set_keyboard_mode(if takes_keyboard {
-            KeyboardMode::Exclusive
-        } else {
-            KeyboardMode::None
-        });
-        let click_catcher = takes_keyboard.then(|| {
-            let click_catcher = gtk::Window::new();
-            click_catcher.set_child(Some(&gtk::Box::builder().css_classes(["around"]).build()));
-            click_catcher.add_css_class("ostrobar");
-            click_catcher.init_layer_shell();
-            click_catcher.set_namespace(Some("ostrobar-around"));
-            click_catcher.set_layer(Layer::Top);
-            click_catcher.set_monitor(Some(&self.monitor));
-            click_catcher.set_exclusive_zone(-1);
-            [LayerEdge::Top, LayerEdge::Bottom, LayerEdge::Left, LayerEdge::Right]
-                .into_iter()
-                .for_each(|edge| click_catcher.set_anchor(edge, true));
-            let (click, send_leave_action) =
-                (gtk::GestureClick::builder().button(0).build(), self.send_leave_action.clone());
-            click.connect_pressed(move |_, _, _, _| {
-                send_leave_action();
-            });
-            click_catcher.add_controller(click);
-            click_catcher.present();
-            click_catcher
-        });
-        if let Some(old_catcher) = self.click_catcher.replace(click_catcher) {
-            old_catcher.destroy();
         }
     }
 
