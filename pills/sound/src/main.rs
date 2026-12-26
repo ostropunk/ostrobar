@@ -2,18 +2,20 @@
 //! changes the volume, and the middle button mutes it. If the bar can't be seen, a change is shown on the
 //! screen instead.
 
+mod microphone;
 mod pipewire;
 mod view;
 
+use microphone::MicrophoneMeter;
 use ostrobar_pill::{
-    Bar, LatestCommandRunner, Program, SentViews, Settings, Start, Texts, Waker, is_not_turned_off,
-    load_texts, now, number_setting, run,
+    Bar, LatestCommandRunner, Program, SentViews, Settings, Start, Texts, is_not_turned_off, load_texts, now,
+    number_setting, run,
 };
 use ostrobar_protocol::{
     message::{ElementValue, Place, PointerButton, ToPill},
     view::Part,
 };
-use pipewire::{Graph, MicrophoneLevel, PipeWireWatch, Report, Sound, set_default_command};
+use pipewire::{Graph, PipeWireWatch, Report, Sound, set_default_command};
 use std::{collections::BTreeMap, io, process::ExitCode};
 
 struct InstanceSettings {
@@ -35,10 +37,9 @@ struct Pill {
     pipewire_watch: PipeWireWatch,
     graph: Graph,
     command_runner: LatestCommandRunner<u32>,
-    waker: Waker,
     /// The places where the pill's card is open. Only then is the microphone listened to.
     open_places: Vec<Place>,
-    microphone_level: Option<MicrophoneLevel>,
+    microphone_meter: MicrophoneMeter,
     /// The last known state of the output and of the microphone.
     last_states: [DeviceState; 2],
     sent_views: SentViews,
@@ -57,9 +58,8 @@ impl Program for Pill {
             pipewire_watch: PipeWireWatch::start(waker.clone()),
             graph: Graph::default(),
             command_runner: LatestCommandRunner::start(),
-            waker,
             open_places: Vec::new(),
-            microphone_level: None,
+            microphone_meter: MicrophoneMeter::new(waker),
             last_states: [None; 2],
             sent_views: SentViews::default(),
         })
@@ -97,12 +97,14 @@ impl Program for Pill {
             }
         }
         self.show_volume_changes(bar)?;
-        self.measure_microphone();
+        let is_microphone_shown =
+            !self.open_places.is_empty() && self.graph.default_input().is_some_and(|input| !input.is_muted);
+        self.microphone_meter.update(is_microphone_shown);
         self.send_views(bar)
     }
 
     fn next_wake(&self) -> Option<i64> {
-        self.graph.next_deadline()
+        self.graph.next_deadline().into_iter().chain(self.microphone_meter.next_start_at()).min()
     }
 }
 
@@ -169,21 +171,8 @@ impl Pill {
         Ok(())
     }
 
-    /// Measures how loud the microphone is, but only while a card shows it.
-    fn measure_microphone(&mut self) {
-        let is_needed =
-            !self.open_places.is_empty() && self.graph.default_input().is_some_and(|input| !input.is_muted);
-        if !is_needed {
-            self.microphone_level = None;
-        } else if self.microphone_level.is_none() {
-            self.microphone_level = MicrophoneLevel::start(self.waker.clone())
-                .inspect_err(|e| eprintln!("the microphone's level: pw-record: {e}"))
-                .ok();
-        }
-    }
-
     fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
-        let level = self.microphone_level.as_ref().map_or(0.0, MicrophoneLevel::current);
+        let level = self.microphone_meter.level();
         // This level changes many times a second, so it is sent by itself. Usually nothing else has changed.
         self.sent_views.update_node(bar, Part::Peek, &view::level_meter(level))?;
         for (instance, settings) in &self.settings {

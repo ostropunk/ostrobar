@@ -165,7 +165,7 @@ impl Program for Pill {
             name_placement: NamePlacement::default(),
             open_maps: HashMap::new(),
             last_drawn_at: 0,
-            runtime_folder: TemporaryFolder::new("atlas"),
+            runtime_folder: TemporaryFolder::new(&runtime_folder_name()),
             open_places: HashMap::new(),
             place_receivers: Vec::new(),
             route_receivers: Vec::new(),
@@ -279,6 +279,9 @@ impl Program for Pill {
     }
 
     fn update(&mut self, bar: &Bar) -> io::Result<()> {
+        if self.tiles.take_due_retries() {
+            self.request_redraw();
+        }
         let has_new_tiles = self.tiles.take_results();
         if has_new_tiles && self.open_places.is_empty() {
             // These tiles were still on their way when the last card closed.
@@ -291,54 +294,7 @@ impl Program for Pill {
             self.start_search();
         }
         while let Some(result) = self.work.take_result() {
-            match result {
-                WorkResult::PlacesFound(request, found) if request == self.search_request => {
-                    self.search.results =
-                        Some(found.map_err(|error| self.report_no_answer("the search", &error)));
-                    self.go_to_first_result_if_wanted(bar)?;
-                }
-                // The answer is only used if the place is still the same.
-                WorkResult::PlaceNamed(point, Some(found_place))
-                    if self.chosen_place.as_ref().is_some_and(|place| place.point == point) =>
-                {
-                    self.chosen_place = Some(self.with_home_name(FoundPlace { point, ..found_place }));
-                }
-                WorkResult::RouteFound(request, route) if request == self.route_request => {
-                    self.is_finding_route = false;
-                    self.set_route(match route {
-                        Ok(route) if route.shape.is_empty() => Err(self.t("no_route_found")),
-                        route => route.map_err(|error| self.report_no_answer("the route", &error)),
-                    });
-                }
-                WorkResult::ComputerLocated(request, point) if request == self.locate_request => {
-                    if point.is_ok() {
-                        self.announce(bar, "your_position_was_found")?;
-                    }
-                    self.location_note = match point {
-                        Ok(point) => {
-                            self.computer_place = Some(FoundPlace {
-                                point,
-                                name: self.t("where_you_are"),
-                                ..FoundPlace::default()
-                            });
-                            String::new()
-                        }
-                        Err(e) => {
-                            eprintln!("where the computer is: {e}");
-                            self.t("position_not_found")
-                        }
-                    };
-                    self.user_viewpoint = Some(Viewpoint {
-                        center: self.user_place().point,
-                        zoom: self.starting_zoom().max(MIN_PLACE_ZOOM),
-                    });
-                    self.request_redraw();
-                }
-                WorkResult::LeaveByRoutes(request, routes) => {
-                    bar.send(&FromPill::Answer { request, answer: leave_by_answer(&routes) })?;
-                }
-                _ => {}
-            }
+            self.handle_result(bar, result)?;
         }
         self.draw_maps()?;
         self.send_views(bar)
@@ -350,7 +306,18 @@ impl Program for Pill {
             .values()
             .any(|map| map.needs_drawing)
             .then_some(self.last_drawn_at + MIN_DRAW_INTERVAL_MS);
-        next_drawing.into_iter().chain(self.search_at).min()
+        let next_retry = self.tiles.next_retry_at().filter(|_| !self.open_maps.is_empty());
+        [next_drawing, next_retry, self.search_at].into_iter().flatten().min()
+    }
+}
+
+/// Returns the name of the folder for the pictures of the maps. Each test has one of its own, because the folder is
+/// emptied at the start, and the user's own map may be open.
+fn runtime_folder_name() -> String {
+    if cfg!(test) {
+        format!("atlas-test-{}-{:?}", std::process::id(), thread::current().id())
+    } else {
+        "atlas".into()
     }
 }
 
@@ -391,7 +358,11 @@ impl Pill {
 
     fn apply_settings(&mut self, instances: BTreeMap<String, Settings>) {
         self.instances = instances.keys().cloned().collect();
+        let old_server = self.setting("tileServer").to_owned();
         self.settings = instances.into_values().next().unwrap_or_default();
+        if self.setting("tileServer") != old_server {
+            self.tiles.clear();
+        }
         self.sent_views.forget_all();
         if !self.layers().iter().any(|layer| layer.id == self.layer.id) {
             self.layer = &LAYERS[0];
@@ -484,6 +455,61 @@ impl Pill {
     }
 
     // ── what happens ──
+
+    fn handle_result(&mut self, bar: &Bar, result: WorkResult) -> io::Result<()> {
+        match result {
+            WorkResult::PlacesFound(request, found) if request == self.search_request => {
+                self.search.results =
+                    Some(found.map_err(|error| self.report_no_answer("the search", &error)));
+                self.go_to_first_result_if_wanted(bar)?;
+            }
+            // The answer is only used if the place is still the same.
+            WorkResult::PlaceNamed(point, Some(found_place))
+                if self.chosen_place.as_ref().is_some_and(|place| place.point == point) =>
+            {
+                self.chosen_place = Some(self.with_home_name(FoundPlace { point, ..found_place }));
+            }
+            WorkResult::RouteFound(request, route) if request == self.route_request => {
+                self.is_finding_route = false;
+                self.set_route(match route {
+                    Ok(route) if route.shape.is_empty() => Err(self.t("no_route_found")),
+                    route => route.map_err(|error| self.report_no_answer("the route", &error)),
+                });
+            }
+            WorkResult::ComputerLocated(request, point) if request == self.locate_request => {
+                if point.is_ok() {
+                    self.announce(bar, "your_position_was_found")?;
+                }
+                self.location_note = match point {
+                    Ok(point) => {
+                        self.computer_place = Some(FoundPlace {
+                            point,
+                            name: self.t("where_you_are"),
+                            ..FoundPlace::default()
+                        });
+                        String::new()
+                    }
+                    Err(e) => {
+                        eprintln!("where the computer is: {e}");
+                        self.t("position_not_found")
+                    }
+                };
+                // The user may have chosen a place or moved the map meanwhile, and then it stays there.
+                if self.chosen_place.is_none() && self.user_viewpoint.is_none() {
+                    self.user_viewpoint = Some(Viewpoint {
+                        center: self.user_place().point,
+                        zoom: self.starting_zoom().max(MIN_PLACE_ZOOM),
+                    });
+                }
+                self.request_redraw();
+            }
+            WorkResult::LeaveByRoutes(request, routes) => {
+                bar.send(&FromPill::Answer { request, answer: leave_by_answer(&routes) })?;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
 
     fn handle_action(
         &mut self,
@@ -802,6 +828,8 @@ impl Pill {
     fn forget_everything(&mut self) {
         (self.chosen_place, self.route_start, self.computer_place, self.user_viewpoint) =
             (None, None, None, None);
+        // If the computer is being looked for, the answer is no longer wanted.
+        self.locate_request = self.next_request();
         self.location_note.clear();
         self.clear_route();
         self.clear_search();
@@ -1149,6 +1177,7 @@ fn route_to_gpx(route: &Route, mode: TravelMode, start_name: &str, destination: 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ostrobar_fuzz::explore;
 
     #[test]
     fn a_long_route_is_sent_with_fewer_points() {
@@ -1182,5 +1211,106 @@ mod tests {
         assert_eq!((&answer[0]["mode"], &answer[1]["mode"]), (&json!("car"), &json!("walk")));
         assert_eq!(leave_by_answer(&[(TravelMode::Car, Err("away".into()))]), Json::Null);
         assert_eq!(leave_by_answer(&[(TravelMode::Car, Ok(Route::default()))]), json!([]));
+    }
+
+    /// Returns a pill with a map on an open card. It never asks where the computer is, and has no web server.
+    fn pill_with_open_map() -> (Bar, Pill) {
+        let mut bar = Bar::stand_in();
+        // Tiles are only fetched from an https address, so nothing leaves the computer.
+        let settings = json!({ "locate": "bar", "themed": false, "tileServer": "http://127.0.0.1/" });
+        let start = Start::for_test(&mut bar, "atlas", settings).expect("a start");
+        let mut pill = Pill::start(&bar, start).expect("a pill");
+        let place = Place::for_instance("atlas");
+        let opened = ToPill::Opened { place: place.clone(), part: Part::Full, rows: 0 };
+        pill.handle_message(&bar, opened).expect("handled");
+        pill.handle_map_event(&place, false, "size 300 200 1");
+        (bar, pill)
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+    enum Event {
+        Reset,
+        PlaceChosen,
+        MapDragged,
+        Forget,
+        ComputerFound,
+        ComputerNotFound,
+    }
+
+    #[test]
+    fn the_map_stays_where_the_user_put_it_while_the_computer_is_looked_for() {
+        const COMPUTER: Point = (10.0, 20.0);
+        const CASTLE: Point = (60.0, 18.5);
+        let states = explore(
+            &[
+                Event::Reset,
+                Event::PlaceChosen,
+                Event::MapDragged,
+                Event::Forget,
+                Event::ComputerFound,
+                Event::ComputerNotFound,
+            ],
+            |events| {
+                let (bar, mut pill) = pill_with_open_map();
+                pill.tiles = Tiles::default();
+                let card = Place::for_instance("atlas");
+                let mut unanswered_request = None;
+                for event in events {
+                    match event {
+                        Event::Reset => {
+                            pill.handle_action(&bar, &card, "reset", None).expect("reset");
+                            unanswered_request = Some(pill.locate_request);
+                        }
+                        Event::PlaceChosen => {
+                            let castle = FoundPlace { point: CASTLE, ..FoundPlace::default() };
+                            pill.go_to_place(&bar, castle).expect("shown");
+                        }
+                        Event::MapDragged => {
+                            pill.handle_map_event(&card, false, "drag 70 0");
+                        }
+                        Event::Forget => pill.handle_message(&bar, ToPill::ForgetUser).expect("forgotten"),
+                        Event::ComputerFound | Event::ComputerNotFound => {
+                            let is_found = *event == Event::ComputerFound;
+                            let answer = if is_found { Ok(COMPUTER) } else { Err("no answer".into()) };
+                            if let Some(request) = unanswered_request.take() {
+                                let result = WorkResult::ComputerLocated(request, answer);
+                                pill.handle_result(&bar, result).expect("handled");
+                            }
+                        }
+                    }
+                }
+                let last_choice = events.iter().rev().find(|event| **event < Event::ComputerFound).copied();
+                let shown_point = pill.user_viewpoint.map(|viewpoint| viewpoint.center);
+                (
+                    last_choice,
+                    shown_point.is_some(),
+                    shown_point == Some(COMPUTER),
+                    shown_point == Some(CASTLE),
+                    pill.computer_place.is_some(),
+                    unanswered_request.is_some(),
+                )
+            },
+        );
+        for (last_choice, has_viewpoint, is_at_computer, is_at_castle, knows_computer, _) in
+            states.into_keys()
+        {
+            match last_choice {
+                Some(Event::PlaceChosen) => assert!(is_at_castle),
+                Some(Event::MapDragged) => assert!(has_viewpoint && !is_at_computer && !is_at_castle),
+                Some(Event::Forget) => assert!(!has_viewpoint && !knows_computer),
+                _ => assert!(!is_at_castle),
+            }
+        }
+    }
+
+    #[test]
+    fn the_holes_in_an_open_map_are_filled_when_the_network_is_back() {
+        let (bar, mut pill) = pill_with_open_map();
+        while pill.tiles.is_busy() || pill.open_maps.values().any(|map| map.needs_drawing) {
+            thread::yield_now();
+            pill.update(&bar).expect("updated");
+        }
+        tiles::remove_all_files();
+        assert!(pill.next_wake().is_some_and(|wake_at| wake_at > now()));
     }
 }

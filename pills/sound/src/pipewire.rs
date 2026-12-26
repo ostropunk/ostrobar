@@ -1,22 +1,17 @@
-//! Talks to PipeWire through its own programs. `pw-dump` reports each change, `pw-cli` and `wpctl` make
-//! changes, and `pw-record` is used to measure how loud the microphone is.
+//! Talks to PipeWire through its own programs. `pw-dump` reports each change, and `pw-cli` and `wpctl` make
+//! changes.
 
 use ostrobar_pill::{ChildProgram, Waker, keep_running};
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
 use std::{
     collections::BTreeMap,
-    io::{self, BufReader, Read},
-    sync::{
-        Arc,
-        atomic::{AtomicU32, Ordering},
-        mpsc::{Receiver, channel},
-    },
-    thread,
+    io::BufReader,
+    sync::mpsc::{Receiver, channel},
 };
 
 /// The app name of the bar's own streams, so that they aren't taken for another app's.
-const OWN_APP_NAME: &str = "ostrobar";
+pub const OWN_APP_NAME: &str = "ostrobar";
 
 /// What `pw-dump` reports about one object. If both `info` and `metadata` are missing, the object is gone.
 #[derive(Debug, Deserialize)]
@@ -335,72 +330,6 @@ impl Drop for PipeWireWatch {
     }
 }
 
-/// Measures how loud the microphone is, ten times a second, for as long as this exists. The sound itself is
-/// never saved.
-#[derive(Debug)]
-pub struct MicrophoneLevel {
-    peak: Arc<AtomicU32>,
-    program: ChildProgram,
-}
-
-const SAMPLE_RATE: usize = 8000;
-const LEVELS_PER_SECOND: usize = 10;
-
-impl MicrophoneLevel {
-    pub fn start(waker: Waker) -> io::Result<Self> {
-        let (rate, properties) = (
-            SAMPLE_RATE.to_string(),
-            format!("{{ application.name={OWN_APP_NAME} node.name={OWN_APP_NAME}-level }}"),
-        );
-        let program = ChildProgram::default();
-        let mut output = program.start(
-            "pw-record",
-            &[
-                "--raw",
-                "--rate",
-                &rate,
-                "--channels",
-                "1",
-                "--format",
-                "s16",
-                "--latency",
-                "100ms",
-                "-P",
-                &properties,
-                "-",
-            ],
-        )?;
-        let peak = Arc::new(AtomicU32::new(0));
-        let shared_peak = peak.clone();
-        thread::spawn(move || {
-            let mut bytes = [0; SAMPLE_RATE / LEVELS_PER_SECOND * 2];
-            while output.read_exact(&mut bytes).is_ok() {
-                shared_peak.store(loudest_sample(&bytes).into(), Ordering::Relaxed);
-                waker.wake();
-            }
-        });
-        Ok(Self { peak, program })
-    }
-
-    /// Returns the level from 0 to 1, as the ear hears it, in whole hundredths.
-    pub fn current(&self) -> f64 {
-        let peak = f64::from(self.peak.load(Ordering::Relaxed)) / f64::from(i16::MAX);
-        (peak.cbrt() * 100.0).round().min(100.0) / 100.0
-    }
-}
-
-impl Drop for MicrophoneLevel {
-    fn drop(&mut self) {
-        self.program.stop();
-    }
-}
-
-fn loudest_sample(bytes: &[u8]) -> u16 {
-    let samples =
-        bytes.as_chunks().0.iter().map(|sample_bytes| i16::from_ne_bytes(*sample_bytes).unsigned_abs());
-    samples.max().unwrap_or_default()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -465,10 +394,5 @@ mod tests {
         output.set_volume(0.0);
         output.set_volume(0.5);
         assert_eq!(output.channel_volumes, [0.5, 0.5]);
-    }
-
-    #[test]
-    fn the_loudest_sample_is_found() {
-        assert_eq!(loudest_sample(&[0, 0, 5, 0, 0, 0x80]), 0x8000);
     }
 }

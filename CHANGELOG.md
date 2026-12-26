@@ -25,6 +25,13 @@ What changed from one version to the next. The newest is first.
 - **Notifications**: as many are shown as there is room for, and those that wait are held back when a mode asks for it.
 - **Recordings and streams**: they can be stopped while they start, and pressing stop twice no longer spoils the recording. If the bar restarts just as one starts, it is stopped and doesn't go on without you knowing.
 - **Switches**: a button that is a switch shows the right state after a command that fails or takes long.
+- **Lights and keyboards**: a screen, a keyboard light or a keyboard that you connect later is found.
+- **Map**: it stays where you put it while your computer is being found, and holes in it are filled when the network is back.
+- **Updates**: the list is right after an update that ended while the pill was checking.
+- **Settings**: a change that couldn't be saved is no longer shown as if it were, and a theme with a name is saved only once.
+- **Other apps' themes**: they get the theme even if one of their files is your own.
+- **Slow starts**: the battery, the network, Bluetooth, players and icons in the tray are shown even if they couldn't answer at first.
+- **Calculations**: one that takes too long is stopped after five seconds, so that the next one works.
 - **Mails with links**: the bar no longer crashes when you close one while a screen reader is running.
 - **Calendar**: the card shows when an event is saved, and that an event needs a title.
 - **Phone**: a notification says when your files are being sent to the phone, or that it didn't work.

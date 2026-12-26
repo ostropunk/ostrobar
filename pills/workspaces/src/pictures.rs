@@ -24,18 +24,21 @@ pub struct Pictures {
     picture_paths: BTreeMap<String, PathBuf>,
     /// The windows whose pictures have been asked for, so that none is asked for twice.
     requested_windows: Vec<String>,
+    /// The windows that have appeared since the card opened, and whose pictures haven't been asked for yet.
+    new_windows: Vec<String>,
     next_request_at: Option<i64>,
 }
 
 impl Pictures {
-    pub fn new(waker: Waker) -> Self {
+    pub fn new(folder: TemporaryFolder, waker: Waker) -> Self {
         Self {
-            folder: TemporaryFolder::new("workspaces"),
+            folder,
             work: Work::new(waker),
             opening_number: 0,
             open_workspace: None,
             picture_paths: BTreeMap::new(),
             requested_windows: Vec::new(),
+            new_windows: Vec::new(),
             next_request_at: None,
         }
     }
@@ -63,6 +66,7 @@ impl Pictures {
         self.opening_number += 1;
         (self.open_workspace, self.next_request_at) = (None, None);
         self.requested_windows.clear();
+        self.new_windows.clear();
         self.picture_paths.clear();
         self.folder.clear();
     }
@@ -77,9 +81,14 @@ impl Pictures {
             }
             is_left
         });
-        if windows.iter().any(|window| !self.requested_windows.contains(window)) {
+        let mut new_windows = windows.to_vec();
+        new_windows.retain(|window| !self.requested_windows.contains(window));
+        // The time is only moved on by another new window. A title that changes often would otherwise put it off for
+        // as long as the card is open.
+        if new_windows.iter().any(|window| !self.new_windows.contains(window)) {
             self.next_request_at = Some(now() + NEW_WINDOW_DELAY_MS);
         }
+        self.new_windows = new_windows;
     }
 
     /// Takes the pictures that are missing, if it is time to do so.
@@ -154,4 +163,30 @@ fn take_pictures(
         },
     )?;
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ostrobar_pill::Bar;
+    use std::{process, thread, time::Duration};
+
+    #[test]
+    fn a_new_window_gets_its_picture_even_if_a_title_changes_all_the_time() {
+        let folder = TemporaryFolder::new(&format!("workspaces-test-{}", process::id()));
+        let mut pictures = Pictures::new(folder, Bar::stand_in().waker().expect("a waker"));
+        pictures.start_for_card("1", Vec::new());
+        let mut request_at_after_change = |windows: &[&str]| {
+            thread::sleep(Duration::from_millis(2));
+            let windows: Vec<String> = windows.iter().map(ToString::to_string).collect();
+            pictures.drop_closed_and_plan_new(&windows);
+            pictures.next_request_at()
+        };
+        let request_at = request_at_after_change(&["a"]);
+        assert!(request_at.is_some());
+        assert_eq!(request_at_after_change(&["a"]), request_at, "only a title has changed");
+        let later_request_at = request_at_after_change(&["a", "b"]);
+        assert!(later_request_at > request_at, "another new window also gets time to draw itself");
+        assert_eq!(request_at_after_change(&["b"]), later_request_at, "the first has closed");
+    }
 }

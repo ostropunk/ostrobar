@@ -45,6 +45,22 @@ struct TemporaryChoices {
     language: Option<TemporaryChoice>,
 }
 
+impl TemporaryChoices {
+    /// Reads the choices that were saved before a restart. If the file of a theme or a language is gone, the choice is
+    /// dropped, so that the config applies.
+    fn read(folders: &Folders) -> Self {
+        let saved_choices = folders::read_file(&folders.temporary_choices_file()).ok().flatten();
+        let mut choices: Self =
+            saved_choices.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+        choices.theme.take_if(|theme| read_theme_file(folders, &theme.name).is_none());
+        choices.language.take_if(|language| {
+            !language::is_code(&language.name)
+                || read_object(&folders.language_file(&language.name)).is_none()
+        });
+        choices
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct TemporaryChoice {
     name: String,
@@ -63,11 +79,8 @@ fn name_that_applies(temporary_choice: &mut Option<TemporaryChoice>, config_name
 impl LoadedSettings {
     pub fn read(folders: Folders) -> Self {
         let config = Config::new(&folders.default_config(), &folders.user_config());
-        let saved_choices = folders::read_file(&folders.temporary_choices_file()).ok().flatten();
         let mut loaded_settings = Self {
-            temporary_choices: saved_choices
-                .and_then(|text| serde_json::from_str(&text).ok())
-                .unwrap_or_default(),
+            temporary_choices: TemporaryChoices::read(&folders),
             theme: Theme::new("", &Object::new(), &config),
             config,
             language: Language::default(),

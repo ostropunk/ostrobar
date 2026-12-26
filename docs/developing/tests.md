@@ -29,6 +29,8 @@ OSTROBAR_FUZZ_SECONDS=600 cargo test --release -p ostrobar-mail fuzz
 
 If one fails, it says which file the input is in.
 
+Some tests start a D-Bus of their own with `dbus-daemon`, through `PrivateBus` in `crates/fuzz`. Nothing they do is seen on your desktop.
+
 The install script has a test of its own. It uses a made-up package manager, so it installs nothing:
 
 ```sh

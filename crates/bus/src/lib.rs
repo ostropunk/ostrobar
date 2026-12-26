@@ -17,12 +17,17 @@ use std::{
     io,
     rc::Rc,
     sync::{Arc, Mutex, PoisonError},
+    time::Duration,
 };
 
 const PROPERTIES_INTERFACE: &str = "org.freedesktop.DBus.Properties";
 const MANAGER_INTERFACE: &str = "org.freedesktop.DBus.ObjectManager";
 /// How long a service may take to answer a question, in ms.
 const ANSWER_TIME_LIMIT_MS: i32 = 5_000;
+/// How long to wait before asking again when a question has failed. A service may be on the bus before it can answer.
+const RETRY_PAUSE: Duration = Duration::from_secs(2);
+/// How many times a question that has failed is asked again.
+const MAX_RETRIES: u32 = 10;
 /// How long a service may take to do something, in ms. Connecting to a headset that is off takes a while, for
 /// example.
 const ACTION_TIME_LIMIT_MS: i32 = 60_000;
@@ -60,7 +65,8 @@ impl ServiceWatch {
                 *shared_objects.lock().unwrap_or_else(PoisonError::into_inner) = Some(objects.clone());
                 wake();
             };
-            follow_service(service, watched, on_change, on_started).map_err(io::Error::other)
+            let connect = || gio::bus_get_sync(BusType::System, Cancellable::NONE);
+            follow_service(connect, service, watched, on_change, on_started).map_err(io::Error::other)
         });
         Self(latest_objects)
     }
@@ -73,6 +79,7 @@ impl ServiceWatch {
 
 /// Follows the service until the connection to the bus is lost.
 fn follow_service(
+    connect: impl FnOnce() -> Result<DBusConnection, glib::Error>,
     service: &'static str,
     watched: WatchedObjects,
     on_change: impl Fn(&Objects) + Clone + 'static,
@@ -80,14 +87,20 @@ fn follow_service(
 ) -> Result<(), glib::Error> {
     let context = glib::MainContext::new();
     let follow_until_closed = || {
-        let bus = gio::bus_get_sync(BusType::System, Cancellable::NONE)?;
+        let bus = connect()?;
         bus.set_exit_on_close(false);
         on_started();
         let objects = Rc::new(RefCell::new(Objects::new()));
         let main_loop = glib::MainLoop::new(Some(&context), false);
+        let name_watcher = Arc::new(Mutex::new(None));
         let closed_handler = bus.connect_closed({
-            let main_loop = main_loop.clone();
-            move |_, _, _| main_loop.quit()
+            let (main_loop, name_watcher) = (main_loop.clone(), name_watcher.clone());
+            move |_, _, _| {
+                // The watcher can't handle that its bus is gone. It would end the whole program.
+                let watcher = name_watcher.lock().unwrap_or_else(PoisonError::into_inner).take();
+                watcher.into_iter().for_each(gio::bus_unwatch_name);
+                main_loop.quit();
+            }
         });
         let object_subscription = match watched {
             WatchedObjects::Listed(_) => None,
@@ -133,24 +146,31 @@ fn follow_service(
                 }
             },
         );
-        let name_watcher = gio::bus_watch_name_on_connection(
+        let reading = Rc::new(RefCell::new(None::<glib::JoinHandle<()>>));
+        let stop_reading = move |reading: &RefCell<Option<glib::JoinHandle<()>>>| {
+            reading.take().iter().for_each(glib::JoinHandle::abort);
+        };
+        let new_watcher = gio::bus_watch_name_on_connection(
             &bus,
             service,
             BusNameWatcherFlags::AUTO_START,
             {
-                let (objects, on_change) = (objects.clone(), on_change.clone());
+                let (reading, objects, on_change) = (reading.clone(), objects.clone(), on_change.clone());
                 move |bus, _, _| {
-                    objects.replace(read_objects(&bus, service, watched));
-                    on_change(&objects.borrow());
+                    stop_reading(&reading);
+                    let (objects, on_change) = (objects.clone(), on_change.clone());
+                    let new_reading = read_until_answered(bus, service, watched, objects, on_change);
+                    reading.replace(Some(glib::MainContext::ref_thread_default().spawn_local(new_reading)));
                 }
             },
             move |_, _| {
+                stop_reading(&reading);
                 objects.take();
                 on_change(&Objects::new());
             },
         );
+        *name_watcher.lock().unwrap_or_else(PoisonError::into_inner) = Some(new_watcher);
         main_loop.run();
-        gio::bus_unwatch_name(name_watcher);
         drop((property_subscription, object_subscription));
         bus.disconnect(closed_handler);
         Err(glib::Error::new(gio::IOErrorEnum::Closed, "the system bus is gone"))
@@ -160,10 +180,34 @@ fn follow_service(
         .unwrap_or_else(|e| Err(glib::Error::new(gio::IOErrorEnum::Failed, &e.to_string())))
 }
 
-/// Asks for the current state of everything that is followed.
-fn read_objects(bus: &DBusConnection, service: &str, watched: WatchedObjects) -> Objects {
-    let log_failure = |subject: &str, e: glib::Error| eprintln!("{service}: {subject}: {e}");
-    match watched {
+/// Asks for the current state, and asks again after a while if the service couldn't answer everything.
+async fn read_until_answered(
+    bus: DBusConnection,
+    service: &str,
+    watched: WatchedObjects,
+    objects: Rc<RefCell<Objects>>,
+    on_change: impl Fn(&Objects),
+) {
+    for _ in 0..=MAX_RETRIES {
+        let (current_objects, is_complete) = read_objects(&bus, service, watched);
+        objects.replace(current_objects);
+        on_change(&objects.borrow());
+        if is_complete {
+            break;
+        }
+        glib::timeout_future(RETRY_PAUSE).await;
+    }
+}
+
+/// Asks for the current state of everything that is followed. Returns it, and whether the service answered every
+/// question.
+fn read_objects(bus: &DBusConnection, service: &str, watched: WatchedObjects) -> (Objects, bool) {
+    let mut is_complete = true;
+    let mut log_failure = |subject: &str, e: glib::Error| {
+        eprintln!("{service}: {subject}: {e}");
+        is_complete = false;
+    };
+    let objects = match watched {
         WatchedObjects::Listed(listed) => {
             let read_object = |(path, interface): &(&str, &str)| {
                 let property_map = read_properties(bus, service, path, interface)
@@ -185,7 +229,8 @@ fn read_objects(bus: &DBusConnection, service: &str, watched: WatchedObjects) ->
             }
             objects
         }
-    }
+    };
+    (objects, is_complete)
 }
 
 /// Adds an object. `description` has its path and interfaces, in the form that `GetManagedObjects` and
@@ -354,12 +399,61 @@ pub fn to_json(value: &Variant) -> Json {
 }
 
 #[cfg(test)]
+mod test_service;
+
+#[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_service::{Service, connect_to, wait_for};
+    use ostrobar_fuzz::PrivateBus;
     use serde_json::json;
+    use std::{thread, time::Duration};
+
+    #[test]
+    fn a_service_that_cant_answer_at_first_is_asked_again() {
+        const BATTERY_XML: &str = r#"<node><interface name="org.example.Battery">
+            <property name="Charge" type="u" access="read"/>
+        </interface></node>"#;
+        let bus = PrivateBus::start();
+        let latest_objects = Arc::new(Mutex::new(Objects::new()));
+        let (shared_objects, address) = (latest_objects.clone(), bus.address.clone());
+        thread::spawn(move || {
+            let on_change = move |objects: &Objects| *shared_objects.lock().unwrap() = objects.clone();
+            let watched = WatchedObjects::Listed(&[("/battery", "org.example.Battery")]);
+            follow_service(|| connect_to(&address), "org.example.Battery", watched, on_change, &mut || {})
+        });
+        let service = Service::start(&bus.address, BATTERY_XML, |_| 80_u32.to_variant());
+        service.take_name("org.example.Battery");
+        thread::sleep(Duration::from_millis(200));
+        assert!(latest_objects.lock().unwrap().is_empty());
+        service.add_object("/battery");
+        assert!(wait_for(|| {
+            let objects = latest_objects.lock().unwrap();
+            objects.values().any(|properties| properties.get("Charge") == Some(&json!(80)))
+        }));
+        service.give_up_name("org.example.Battery");
+        assert!(wait_for(|| latest_objects.lock().unwrap().is_empty()));
+    }
 
     fn parse_variant(text: &str) -> Variant {
         Variant::parse(None, text).unwrap()
+    }
+
+    #[test]
+    fn a_bus_that_is_lost_only_ends_the_following() {
+        let bus = PrivateBus::start();
+        let address = bus.address.clone();
+        let service = Service::start(&bus.address, "<node/>", |_| 0_u32.to_variant());
+        service.take_name("org.example.Battery");
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let following = thread::spawn(move || {
+            let on_change = move |_: &Objects| _ = sender.send(());
+            let watched = WatchedObjects::Listed(&[]);
+            follow_service(|| connect_to(&address), "org.example.Battery", watched, on_change, &mut || {})
+        });
+        assert_eq!(receiver.recv(), Ok(()), "the service has been found");
+        drop(bus);
+        assert!(following.join().is_ok_and(|result| result.is_err()));
     }
 
     #[test]

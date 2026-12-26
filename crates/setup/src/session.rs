@@ -6,7 +6,7 @@ use crate::{
     packages::{has_program, run_succeeds},
     run::Run,
 };
-use ostrobar_core::{folders, pills};
+use ostrobar_core::{files, folders, pills};
 use std::{
     env, fs, io,
     os::unix::fs::{DirBuilderExt, PermissionsExt},
@@ -115,7 +115,9 @@ fn move_into_memory(disk_file: &Path, memory_file: &Path) -> io::Result<()> {
     if let Some(folder) = memory_file.parent() {
         fs::DirBuilder::new().recursive(true).mode(0o700).create(folder)?;
     }
-    fs::copy(disk_file, memory_file)?;
+    // Nothing is left there if the memory is full. A part of the history would look like one that has been started in
+    // memory, and then it would never be moved.
+    files::save(memory_file, fs::read(disk_file)?)?;
     fs::set_permissions(memory_file, fs::Permissions::from_mode(0o600))?;
     let result = Command::new("shred").arg("-u").arg(disk_file).stderr(Stdio::null()).status();
     if !result.is_ok_and(|status| status.success()) {
@@ -194,6 +196,7 @@ fn bus_name_owner(name: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used)]
     use super::*;
 
     #[test]
@@ -203,5 +206,21 @@ mod tests {
             Some("/run/user/1/db")
         );
         assert_eq!(history_place("db-path-x /no\n"), None);
+    }
+
+    #[test]
+    fn a_history_that_cant_be_moved_can_be_moved_later() {
+        let folder = env::temp_dir().join(format!("ostrobar-setup-history-{}", std::process::id()));
+        let (disk_file, memory_file) = (folder.join("disk/db"), folder.join("memory/db"));
+        fs::create_dir_all(folder.join("disk")).unwrap();
+        // This file can be opened, but not read from its start, so the copying fails when it has begun.
+        assert!(move_into_memory(Path::new("/proc/self/mem"), &memory_file).is_err());
+        assert_eq!(fs::read_dir(folder.join("memory")).unwrap().count(), 0, "nothing is left behind");
+        fs::write(&disk_file, "copied").unwrap();
+        move_into_memory(&disk_file, &memory_file).unwrap();
+        assert_eq!(fs::read_to_string(&memory_file).unwrap(), "copied");
+        assert_eq!(fs::metadata(&memory_file).unwrap().permissions().mode() & 0o777, 0o600);
+        assert!(!disk_file.exists());
+        fs::remove_dir_all(folder).unwrap();
     }
 }

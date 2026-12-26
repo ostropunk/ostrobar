@@ -4,6 +4,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, is_installed, read_or_empty, remove_file, write_if_changed},
+    result_with_problems,
     theme_request::ThemeRequest,
 };
 use ostrobar_core::home_folder::expand;
@@ -60,13 +61,7 @@ pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> Change
         has_changed |=
             active_pictures.is_empty() || active_pictures.iter().any(|path| Path::new(path) != picture);
     }
-    if problems.is_empty() {
-        return Ok(has_changed);
-    }
-    if has_changed {
-        reload(desk, Some(theme_request));
-    }
-    Err(problems.join("; "))
+    result_with_problems(has_changed, &problems, || reload(desk, Some(theme_request)))
 }
 
 pub fn reload(desk: &Desk, _: Option<&ThemeRequest>) {

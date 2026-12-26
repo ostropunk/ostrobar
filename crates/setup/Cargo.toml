@@ -15,5 +15,8 @@ rustix = { workspace = true, features = ["process"] }
 serde.workspace = true
 serde_json.workspace = true
 
+[dev-dependencies]
+ostrobar-fuzz.workspace = true
+
 [lints]
 workspace = true

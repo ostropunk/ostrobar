@@ -93,7 +93,7 @@ impl Lights {
 
 impl Light {
     /// Returns None for a light that can't be dimmed.
-    fn new(class: &str, name: &str, level: u32, max_level: u32) -> Option<Self> {
+    pub fn new(class: &str, name: &str, level: u32, max_level: u32) -> Option<Self> {
         let min_level = if class == "backlight" { (max_level / 100).max(1) } else { 0 };
         (max_level > 0).then(|| Self { class: class.into(), name: name.into(), level, max_level, min_level })
     }

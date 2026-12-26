@@ -10,7 +10,7 @@ use std::{
     time::Duration,
 };
 
-const LEDS_FOLDER: &str = "/sys/class/leds";
+pub const LEDS_FOLDER: &str = "/sys/class/leds";
 const DEVICES_FILE: &str = "/proc/bus/input/devices";
 const EV_SYN: u16 = 0;
 const EV_KEY: u16 = 1;
@@ -21,28 +21,25 @@ const BUS_VIRTUAL: u32 = 0x06;
 const EVENT_PAUSE: Duration = Duration::from_millis(20);
 
 /// The files of the lights: [num, caps]. Each is from the first keyboard that has such a light.
-#[derive(Default)]
 pub struct LockLights([Option<PathBuf>; 2]);
 
 impl LockLights {
-    pub fn find() -> Self {
+    /// Finds the lights. `leds_folder` is [`LEDS_FOLDER`], or a made-up one in the tests.
+    pub fn find(leds_folder: &Path) -> Self {
         let mut paths: Vec<PathBuf> =
-            fs::read_dir(LEDS_FOLDER).into_iter().flatten().flatten().map(|e| e.path()).collect();
+            fs::read_dir(leds_folder).into_iter().flatten().flatten().map(|e| e.path()).collect();
         paths.sort();
         let first_light =
             |suffix: &str| paths.iter().find(|path| path.to_string_lossy().ends_with(suffix)).cloned();
         Self([first_light("::numlock"), first_light("::capslock")])
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.0.iter().all(Option::is_none)
+    pub fn is_one_missing(&self) -> bool {
+        self.0.iter().any(Option::is_none)
     }
 
-    /// Returns None if there are no lights, or if one can't be read because its keyboard was unplugged.
+    /// Returns None if a light can't be read because its keyboard was unplugged. A light that is missing is off.
     pub fn read(&self) -> Option<[bool; 2]> {
-        if self.is_empty() {
-            return None;
-        }
         let mut locks_on = [false; 2];
         for (index, path) in self.0.iter().enumerate() {
             if let Some(path) = path {

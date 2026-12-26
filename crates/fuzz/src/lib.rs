@@ -4,6 +4,9 @@
 //! The input is the same each time, so a test that fails here fails everywhere. To look for more, let it run
 //! longer, with new input: `OSTROBAR_FUZZ_SECONDS=600 cargo test --release fuzz`.
 
+mod private_bus;
+
+pub use private_bus::PrivateBus;
 use std::{
     collections::{BTreeMap, btree_map::Entry},
     env, fs,

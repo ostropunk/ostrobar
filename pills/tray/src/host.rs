@@ -28,6 +28,10 @@ const ANSWER_TIME_LIMIT_MS: i32 = 5_000;
 /// The shortest time between two questions to an app that changes all the time, such as one with a moving
 /// icon.
 const QUESTION_PAUSE: Duration = Duration::from_millis(100);
+/// How long to wait before asking again when a question has failed. An app may show its icon before it can answer.
+const RETRY_PAUSE: Duration = Duration::from_secs(2);
+/// How many times in a row a question that has failed is asked again.
+const MAX_RETRIES: u32 = 5;
 /// The width that a picture needs in a tab, in pixels, when the screen is scaled to 200 %. An app can send
 /// several sizes. The smallest that is at least this wide is used, or else the largest.
 const MIN_PICTURE_WIDTH: u32 = 32;
@@ -95,11 +99,14 @@ impl Host {
 }
 
 /// Keeps track of a question that is asked again whenever something changes. Only one is asked at a time. If
-/// something changes meanwhile, it is asked once more afterwards.
+/// something changes meanwhile, it is asked once more afterwards. If the app can't answer, it is asked again after a
+/// while.
 #[derive(Debug, Default)]
 struct QuestionState {
     is_asking: Cell<bool>,
     asks_again: Cell<bool>,
+    /// How many times in a row it has been asked again because the app couldn't answer.
+    retries: Cell<u32>,
 }
 
 struct TrackedItem {
@@ -295,7 +302,7 @@ impl ItemTracker {
 
     /// Asks the app to describe the icon.
     fn update_item(self: &Rc<Self>, tracked_item: &Rc<TrackedItem>) {
-        self.ask_and_repeat(tracked_item, 0, |tray, tracked_item| async move {
+        self.ask_and_repeat(tracked_item, 0, Self::update_item, |tray, tracked_item| async move {
             let parameters = (ITEM_INTERFACE,).to_variant();
             match tray
                 .call((&tracked_item.service, &tracked_item.path), PROPERTIES_INTERFACE, "GetAll", parameters)
@@ -305,16 +312,20 @@ impl ItemTracker {
                     tray.read_properties(&tracked_item, &answer);
                     tracked_item.is_known.set(true);
                     tray.publish_items();
+                    true
                 }
-                Err(e) => eprintln!("{}{}: {e}", tracked_item.service, tracked_item.path),
+                Err(e) => {
+                    eprintln!("{}{}: {e}", tracked_item.service, tracked_item.path);
+                    false
+                }
             }
         });
     }
 
     /// Asks the app for the icon's menu.
     fn update_menu(self: &Rc<Self>, tracked_item: &Rc<TrackedItem>) {
-        self.ask_and_repeat(tracked_item, 1, |tray, tracked_item| async move {
-            let Some(path) = tracked_item.menu_path() else { return };
+        self.ask_and_repeat(tracked_item, 1, Self::update_menu, |tray, tracked_item| async move {
+            let Some(path) = tracked_item.menu_path() else { return true };
             let parameters = (0_i32, -1_i32, Vec::<String>::new()).to_variant();
             match tray.call((&tracked_item.service, &path), MENU_INTERFACE, "GetLayout", parameters).await {
                 Ok(answer) => {
@@ -323,16 +334,22 @@ impl ItemTracker {
                         tracked_item.item.borrow_mut().menu = Some(menu);
                         tray.publish_items();
                     }
+                    true
                 }
-                Err(e) => eprintln!("{}{path}: {e}", tracked_item.service),
+                Err(e) => {
+                    eprintln!("{}{path}: {e}", tracked_item.service);
+                    false
+                }
             }
         });
     }
 
-    fn ask_and_repeat<F: Future<Output = ()> + 'static>(
+    /// `ask_question` returns whether the app answered. If it didn't, `ask_later` is called after a while.
+    fn ask_and_repeat<F: Future<Output = bool> + 'static>(
         self: &Rc<Self>,
         tracked_item: &Rc<TrackedItem>,
         question_index: usize,
+        ask_later: fn(&Rc<Self>, &Rc<TrackedItem>),
         ask_question: impl Fn(Rc<Self>, Rc<TrackedItem>) -> F + 'static,
     ) {
         if tracked_item.questions[question_index].is_asking.replace(true) {
@@ -340,14 +357,26 @@ impl ItemTracker {
         }
         let (tray, tracked_item) = (self.clone(), tracked_item.clone());
         glib::MainContext::ref_thread_default().spawn_local(async move {
-            loop {
-                ask_question(tray.clone(), tracked_item.clone()).await;
-                if !tracked_item.questions[question_index].asks_again.take() {
-                    break;
+            let question = &tracked_item.questions[question_index];
+            let is_answered = loop {
+                let is_answered = ask_question(tray.clone(), tracked_item.clone()).await;
+                if !question.asks_again.take() {
+                    break is_answered;
                 }
                 glib::timeout_future(QUESTION_PAUSE).await;
+            };
+            question.is_asking.set(false);
+            let retries = if is_answered { 0 } else { question.retries.get() + 1 };
+            question.retries.set(retries);
+            if (1..=MAX_RETRIES).contains(&retries) {
+                // The icon may be gone before it is time.
+                let (weak_tray, weak_item) = (Rc::downgrade(&tray), Rc::downgrade(&tracked_item));
+                drop((tray, tracked_item));
+                glib::timeout_future(RETRY_PAUSE).await;
+                if let (Some(tray), Some(tracked_item)) = (weak_tray.upgrade(), weak_item.upgrade()) {
+                    ask_later(&tray, &tracked_item);
+                }
             }
-            tracked_item.questions[question_index].is_asking.set(false);
         });
     }
 
@@ -527,6 +556,84 @@ fn best_picture(sizes: &Variant) -> Option<(Picture, Vec<u8>)> {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+    use gio::{DBusConnectionFlags, DBusNodeInfo};
+    use ostrobar_fuzz::PrivateBus;
+
+    const APP_XML: &str = r#"<node>
+        <interface name="org.kde.StatusNotifierItem">
+            <property name="Id" type="s" access="read"/>
+            <property name="Menu" type="o" access="read"/>
+        </interface>
+        <interface name="com.canonical.dbusmenu">
+            <method name="GetLayout">
+                <arg type="i" direction="in"/><arg type="i" direction="in"/><arg type="as" direction="in"/>
+                <arg type="u" direction="out"/><arg type="(ia{sv}av)" direction="out"/>
+            </method>
+        </interface>
+    </node>"#;
+
+    fn connect_to(bus: &PrivateBus) -> DBusConnection {
+        let flags = DBusConnectionFlags::AUTHENTICATION_CLIENT | DBusConnectionFlags::MESSAGE_BUS_CONNECTION;
+        DBusConnection::for_address_sync(&bus.address, flags, None, Cancellable::NONE).unwrap()
+    }
+
+    /// The made-up app can answer questions about this from now on.
+    fn add_object(app: &DBusConnection, path: &str, interface: &str) {
+        let description = DBusNodeInfo::for_xml(APP_XML).unwrap();
+        app.register_object(path, &description.lookup_interface(interface).unwrap())
+            .property(|_, _, _, _, property| match property {
+                "Menu" => glib::variant::ObjectPath::try_from("/menu").unwrap().to_variant(),
+                _ => "songs".to_variant(),
+            })
+            .method_call(|_, _, _, _, _, _, invocation| {
+                let menu = Variant::parse(None, "(uint32 1, (0, @a{sv} {}, @av []))").unwrap();
+                invocation.return_value(Some(&menu));
+            })
+            .build()
+            .unwrap();
+    }
+
+    /// Waits until this is so for the latest icons. Returns false if it takes too long.
+    async fn wait_for(items: &RefCell<Vec<Item>>, is_so: impl Fn(&[Item]) -> bool) -> bool {
+        for _ in 0..1_000 {
+            if is_so(&items.borrow()) {
+                return true;
+            }
+            glib::timeout_future(Duration::from_millis(5)).await;
+        }
+        false
+    }
+
+    #[test]
+    fn an_app_that_cant_answer_at_first_is_asked_again() {
+        let bus = PrivateBus::start();
+        let context = glib::MainContext::new();
+        let test = || {
+            let (app, latest_items) = (connect_to(&bus), Rc::new(RefCell::new(Vec::new())));
+            let shared_items = latest_items.clone();
+            let tray = Rc::new(ItemTracker {
+                bus: connect_to(&bus),
+                picture_folder: TemporaryFolder::new(&format!("tray-test-{}", std::process::id())),
+                pictures: RefCell::default(),
+                items: RefCell::default(),
+                item_count: Cell::default(),
+                on_change: Box::new(move |items| _ = shared_items.replace(items)),
+            });
+            tray.add_item(app.unique_name().unwrap().as_str());
+            context.block_on(async {
+                glib::timeout_future(Duration::from_millis(200)).await;
+                add_object(&app, "/StatusNotifierItem", ITEM_INTERFACE);
+                assert!(wait_for(&latest_items, |items| items.iter().any(|item| item.id == "songs")).await);
+                glib::timeout_future(Duration::from_millis(200)).await;
+                add_object(&app, "/menu", MENU_INTERFACE);
+                assert!(
+                    wait_for(&latest_items, |items| items.iter().any(|item| item.menu.is_some())).await,
+                    "its menu"
+                );
+            });
+        };
+        context.with_thread_default(test).unwrap();
+    }
 
     #[test]
     fn the_size_that_fits() {

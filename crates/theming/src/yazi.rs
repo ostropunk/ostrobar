@@ -29,12 +29,13 @@ pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> Change
         format!("{flavor}{separator}{rest}")
     };
     let Some(theme_request) = theme_request else {
-        let was_linked = desk.unlink(&link, "yazi")?;
-        if was_linked && flavor.trim() == OUR_FLAVOR.trim() {
-            write_if_changed(&theme_file, &with_flavor(&read_or_empty(&saved_flavor_file)?))?;
+        let mut has_changed = desk.unlink(&link, "yazi")?;
+        // The user may have removed the link, or the flavor couldn't be put back the last time.
+        if (has_changed || saved_flavor_file.exists()) && flavor.trim() == OUR_FLAVOR.trim() {
+            has_changed |= write_if_changed(&theme_file, &with_flavor(&read_or_empty(&saved_flavor_file)?))?;
         }
         remove_file(&saved_flavor_file)?;
-        return Ok(was_linked | desk.remove_files(&["yazi/flavor.toml", "yazi/tmtheme.xml"])?);
+        return Ok(has_changed | desk.remove_files(&["yazi/flavor.toml", "yazi/tmtheme.xml"])?);
     };
     let mut has_changed = desk.make_file("yazi/flavor.toml", "yazi.toml", theme_request)?;
     has_changed |= desk.make_file("yazi/tmtheme.xml", "yazi.tmTheme", theme_request)?;
@@ -69,5 +70,29 @@ mod tests {
             assert_eq!(update_files(&home.desk, None), Ok(true));
             assert_eq!(read_or_empty(&theme_file).unwrap(), own_text);
         }
+    }
+
+    #[test]
+    fn the_users_own_flavor_comes_back_if_the_link_is_gone_or_a_file_could_not_be_written() {
+        use std::os::unix::fs::PermissionsExt;
+        let home = TestHome::new("yazi-link");
+        let config_folder = home.desk.config.join("yazi");
+        let theme_file = config_folder.join("theme.toml");
+        let own_text = "[flavor]\ndark = \"mine\"\n";
+        write_if_changed(&theme_file, own_text).unwrap();
+        let theme_request = sample_theme_request("nord/dark", false, "#ff8000");
+        update_files(&home.desk, Some(&theme_request)).unwrap();
+        fs::remove_file(config_folder.join("flavors/ostrobar.yazi")).unwrap();
+        assert_eq!(update_files(&home.desk, None), Ok(true));
+        assert_eq!(read_or_empty(&theme_file).unwrap(), own_text);
+
+        update_files(&home.desk, Some(&theme_request)).unwrap();
+        let set_mode = |mode| fs::set_permissions(&config_folder, fs::Permissions::from_mode(mode)).unwrap();
+        set_mode(0o500);
+        assert!(update_files(&home.desk, None).is_err());
+        set_mode(0o700);
+        assert_eq!(update_files(&home.desk, None), Ok(true));
+        assert_eq!(read_or_empty(&theme_file).unwrap(), own_text);
+        assert_eq!(update_files(&home.desk, None), Ok(false));
     }
 }
