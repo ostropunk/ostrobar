@@ -1,6 +1,13 @@
 //! The calculator, which uses the program `qalc`.
 
-use std::process::{Command, Stdio};
+use std::{
+    process::{Command, Stdio},
+    time::{Duration, Instant},
+};
+
+/// How long `qalc` may work on an expression. Some, such as the sum of ten million numbers, take minutes, and nothing
+/// else is worked out meanwhile.
+const TIME_LIMIT: Duration = Duration::from_secs(5);
 
 /// Returns the expression to work out. Returns None if the text doesn't look like maths, because `qalc` would
 /// answer 0 for a word like "firefox".
@@ -32,9 +39,11 @@ pub fn find_expression(typed_text: &str) -> Option<&str> {
 /// Returns the answer, or an empty text if there is none.
 pub fn calculate(expression: &str) -> String {
     let mut command = Command::new("qalc");
-    command.args(["-t", "--", expression]).stdin(Stdio::null());
+    let time_limit_ms = TIME_LIMIT.as_millis().to_string();
+    command.args(["-time", &time_limit_ms, "-t", "--", expression]).stdin(Stdio::null());
+    let started_at = Instant::now();
     match command.output() {
-        Ok(output) => read_answer(&String::from_utf8_lossy(&output.stdout), expression),
+        Ok(output) => read_answer(&String::from_utf8_lossy(&output.stdout), expression, started_at.elapsed()),
         Err(e) => {
             eprintln!("qalc: {e}");
             String::new()
@@ -43,10 +52,11 @@ pub fn calculate(expression: &str) -> String {
 }
 
 /// Reads the answer from what `qalc` printed. If it repeats the expression, it didn't understand the words,
-/// so there is no answer.
-fn read_answer(output: &str, expression: &str) -> String {
+/// so there is no answer. If the time ran out, it printed that instead, in the user's language.
+fn read_answer(output: &str, expression: &str, elapsed: Duration) -> String {
     let last_line = output.trim().lines().last().unwrap_or_default().trim();
-    let is_failure = last_line == expression || last_line.to_lowercase().starts_with("error");
+    let is_failure =
+        elapsed >= TIME_LIMIT || last_line == expression || last_line.to_lowercase().starts_with("error");
     if is_failure { String::new() } else { last_line.into() }
 }
 
@@ -69,10 +79,10 @@ mod tests {
 
     #[test]
     fn answers_are_read() {
-        assert_eq!(read_answer("warning: x\n22,046 lb\n", "10 kg to lb"), "22,046 lb");
-        assert_eq!(
-            (read_answer("abc\n", "abc"), read_answer("error: no", "1/")),
-            (String::new(), String::new())
-        );
+        let soon = Duration::from_millis(50);
+        assert_eq!(read_answer("warning: x\n22,046 lb\n", "10 kg to lb", soon), "22,046 lb");
+        assert_eq!(read_answer("abc\n", "abc", soon), "");
+        assert_eq!(read_answer("error: no", "1/", soon), "");
+        assert_eq!(read_answer("avbruten\n", "9999999!", TIME_LIMIT), "", "the time ran out");
     }
 }

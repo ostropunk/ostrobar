@@ -4,6 +4,7 @@
 
 use crate::{
     desk::{ChangeResult, Desk, read_or_empty, remove_file, write_if_changed},
+    result_with_problems,
     theme_request::ThemeRequest,
 };
 
@@ -37,14 +38,20 @@ pub fn update_files(desk: &Desk, theme_request: Option<&ThemeRequest>) -> Change
         .map(|name| read_or_empty(&desk.output.join(name)))
         .collect::<Result<Vec<_>, _>>()?;
     changed |= write_if_changed(&desk.output.join("gtk-4.css"), &scheme_texts.join("\n"))?;
-    changed |= desk.link(&gtk4_link, "gtk-4.css")?;
+    // If the user has a file of their own for GTK 4, the other apps still get the theme.
+    let mut problems = Vec::new();
+    match desk.link(&gtk4_link, "gtk-4.css") {
+        Ok(is_new) => changed |= is_new,
+        Err(problem) => problems.push(problem),
+    }
     // The settings may have been changed by another program, or the font may be new. The files don't show
     // that.
     let is_different = |(key, value): &(&str, String)| {
         desk.command_output(&["gsettings", "get", SETTINGS_SCHEMA, key])
             .is_some_and(|current| current.trim_matches('\'') != value)
     };
-    Ok(changed || desktop_settings(theme_request).iter().any(is_different))
+    changed |= desktop_settings(theme_request).iter().any(is_different);
+    result_with_problems(changed, &problems, || reload(desk, Some(theme_request)))
 }
 
 fn desktop_settings(theme_request: &ThemeRequest) -> [(&'static str, String); 4] {
@@ -120,6 +127,20 @@ mod tests {
         assert!(css().contains("nord/dark") && css().contains("nord/light"));
         update_files(&home.desk, Some(&sample_theme_request("dracula/dark", false, "#ff8000"))).unwrap();
         assert!(!css().contains("nord/dark") && css().contains("nord/light"));
+    }
+
+    #[test]
+    fn a_file_of_the_users_own_for_gtk_4_does_not_stop_the_rest() {
+        let home = TestHome::new("gtk-own");
+        write_if_changed(&home.desk.config.join("gtk-4.0/gtk.css"), "mine").unwrap();
+        let commands_for = |color| {
+            let theme_request = sample_theme_request("nord/dark", false, color);
+            assert!(update_files(&home.desk, Some(&theme_request)).unwrap_err().contains("your own file"));
+            let commands = home.desk.commands.take();
+            commands.into_iter().filter(|command| command.starts_with("gsettings set")).count()
+        };
+        assert!(commands_for("#ff8000") > 0, "the other apps are told");
+        assert_eq!(commands_for("#ff8000"), 0, "the same again");
     }
 
     #[test]

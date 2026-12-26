@@ -180,7 +180,7 @@ The system's services over D-Bus, for pills: the network, Bluetooth and the batt
 
 ### `crates/fuzz`
 
-Only for tests: gives a function lots of broken input. [More about it](tests.md#tests-that-run-anywhere).
+Only for tests: gives a function lots of broken input, and starts a D-Bus that only the test uses. [More about it](tests.md#tests-that-run-anywhere).
 
 ### `crates/pill`
 
@@ -227,7 +227,7 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 | `atlas` | `chart` (where the map is, and drawing it), `tiles` (fetching and saving it), `mvt` (reading map data), `themed` (drawing it in the theme's colours), `names` (names on the map), `services` (places and routes), `locate` (where the computer is), `setup` |
 | `brightness` | `light` (reading it, and changing it through logind) |
 | `calendar` | `agenda` (events from khal), `calendars` (folders and colours), `change` (changing events), `month` (which days are shown), `event_place` (where an event is), `share` (events from other pills), `setup` |
-| `capture` | `recorder` (recording), `screenshot`, `screen_share` (whether another app is recording) |
+| `capture` | `recorder` (recording), `screenshot`, `screen_share` (whether another app is recording), `stand_ins` (programs that take the place of the real ones in the tests) |
 | `cava` | `cava_process` (running cava) |
 | `clock` | `timer`, `alarms`, `ring` (when time is up), `systemd_timers` (ringing when the bar isn't running) |
 | `departures` | `board` (the departures), `provider` (the services, with a file each in `provider/`, and the user's own in `provider/user_provider.rs`), `live_board` (when to fetch), `trip`, `search`, `reminder`, `choices` (what the user has chosen) |
@@ -238,7 +238,7 @@ A small pill is a single file, `main.rs`. In larger pills, `main` decides what h
 | `notification` | `server` (receiving them), `notification` (one of them), `list`, `popups`, `popup_groups`, `mode` (what a mode holds back), `window` (the app's window) |
 | `phone` | `kde_connect` (KDE Connect), `sms`, `share` (things from other pills), `setup` |
 | `settings` | `pages` (the pages in ⚙), and a file each for `apps`, `automations`, `dates`, `desktop`, `theme_editor` and `theme_maker`, `setup_pages` (adding pills), `keys`, `pill_settings`, `privacy`, `share`, and `elements` (pieces that they share) |
-| `sound` | `pipewire` (reading and changing the volume) |
+| `sound` | `pipewire` (reading and changing the volume), `microphone` (measuring how loud it is) |
 | `system` | `computer` (processor, memory and temperatures), `processes`, `gpu` |
 | `tray` | `host` (the icons), `menu`, `watcher` (the list where apps register) |
 | `updates` | `check` (looking for updates) |

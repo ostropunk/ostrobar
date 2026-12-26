@@ -4,7 +4,11 @@
 //! The input is the same each time, so a test that fails here fails everywhere. To look for more, let it run
 //! longer, with new input: `OSTROBAR_FUZZ_SECONDS=600 cargo test --release fuzz`.
 
+mod private_bus;
+
+pub use private_bus::PrivateBus;
 use std::{
+    collections::{BTreeMap, btree_map::Entry},
     env, fs,
     io::{self, Write},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -56,6 +60,39 @@ pub fn fuzz(name: &str, examples: &[&str], words: &[&str], check: impl Fn(&[u8])
     }
     println!("{name}: {tried_count} inputs");
     _ = fs::remove_file(&file);
+}
+
+/// How many states [`explore`] finds before it gives up. A state that counts something would never end.
+const MAX_STATES: usize = 20_000;
+
+/// Finds every state that events can lead to, by trying each event in each state that it finds. Returns the states,
+/// each with one of the shortest ways there.
+///
+/// `run` starts from the beginning, lets the events happen in order, and returns the state. If the state has everything
+/// that decides what happens next, the result is a proof: a state that isn't there can't be reached with these events.
+///
+/// # Panics
+///
+/// If there are too many states.
+pub fn explore<Event: Copy, State: Ord + Clone>(
+    events: &[Event],
+    run: impl Fn(&[Event]) -> State,
+) -> BTreeMap<State, Vec<Event>> {
+    let mut ways = BTreeMap::from([(run(&[]), Vec::new())]);
+    let mut untried: Vec<Vec<Event>> = vec![Vec::new()];
+    while !untried.is_empty() {
+        for way in std::mem::take(&mut untried) {
+            for event in events {
+                let longer_way = [way.as_slice(), &[*event]].concat();
+                if let Entry::Vacant(entry) = ways.entry(run(&longer_way)) {
+                    entry.insert(longer_way.clone());
+                    untried.push(longer_way);
+                }
+            }
+        }
+        assert!(ways.len() < MAX_STATES, "more than {MAX_STATES} states");
+    }
+    ways
 }
 
 /// Makes up an input.
@@ -121,6 +158,21 @@ impl Random {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_state_is_found_with_a_shortest_way_there() {
+        // A counter that stops at 3, and that can only be emptied when it is full.
+        let run = |events: &[char]| {
+            events.iter().fold(0, |count, event| match event {
+                '+' => (count + 1).min(3),
+                _ if count == 3 => 0,
+                _ => count,
+            })
+        };
+        let ways = explore(&['+', '0'], run);
+        assert_eq!(ways.keys().copied().collect::<Vec<_>>(), [0, 1, 2, 3]);
+        assert_eq!(ways[&2], ['+', '+']);
+    }
 
     #[test]
     fn a_fault_that_needs_two_words_is_found() {

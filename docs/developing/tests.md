@@ -29,6 +29,8 @@ OSTROBAR_FUZZ_SECONDS=600 cargo test --release -p ostrobar-mail fuzz
 
 If one fails, it says which file the input is in.
 
+Some tests start a D-Bus of their own with `dbus-daemon`, through `PrivateBus` in `crates/fuzz`. Nothing they do is seen on your desktop.
+
 The install script has a test of its own. It uses a made-up package manager, so it installs nothing:
 
 ```sh
@@ -88,6 +90,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 | `config.sh` | Changing settings while a card is open |
 | `share.sh` | Commands, and pills that send things to each other |
 | `services.sh` | Pills that run without being on the bar |
+| `changes.sh` | What is open or on its way when a pill, its entry or its tab goes away |
 | `bad.sh` | A pill that misbehaves. Only that pill may suffer. `bash tests/vm/bad.sh hang flood` runs only some of the cases |
 | `live.sh` | Building, replacing, removing and adding a pill while the bar runs, and replacing the bar itself |
 

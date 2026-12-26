@@ -29,6 +29,14 @@ pub struct Clip {
     list_line: String,
 }
 
+#[cfg(test)]
+impl Clip {
+    pub fn with_text(text: &str) -> Self {
+        let list_line = format!("1\t{text}");
+        Self { id: "1".into(), text: text.into(), is_picture: false, is_secret: false, list_line }
+    }
+}
+
 /// Returns the entries, with the newest first. Returns nothing if `cliphist` isn't installed.
 pub fn read_history() -> Vec<Clip> {
     match Command::new("cliphist").arg("list").stdin(Stdio::null()).output() {

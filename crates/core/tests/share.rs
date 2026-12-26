@@ -6,9 +6,10 @@ use ostrobar_core::share::{
     ANSWER_TIME_LIMIT, ANSWERS_CACHED_FOR, Broker, OutgoingMessages, OutsideResult, RECEIPT_TIME_LIMIT,
     hash_key,
 };
+use ostrobar_fuzz::explore;
 use ostrobar_protocol::message::{FromPill, Parcel, ParcelState, Receiver, ToPill};
 use serde_json::{Value as Json, json};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 fn receiver(id: &str, types: &[&str], questions: &[&str]) -> Receiver {
     let to_strings = |texts: &[&str]| texts.iter().map(|text| (*text).to_owned()).collect();
@@ -252,4 +253,203 @@ fn from_outside_its_shown_and_never_acted_on() {
     }
     let too_large = Parcel { data: "x".repeat(70_000), ..parcel("geo", None) };
     assert!(matches!(broker.handle_outside_parcel(&too_large, now), OutsideResult::Refused(_)));
+}
+
+/// What a pill can ask of another through the broker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Request {
+    Send,
+    State,
+    Ask,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum ShareEvent {
+    /// The calendar asks for something, if it isn't waiting for an answer to the same thing.
+    Asks(Request),
+    /// The clock answers the oldest request that it hasn't answered.
+    Answers(Request),
+    CalendarWithdraws,
+    CalendarStops,
+    ClockStops,
+    ClockStarts,
+    ReceiverTurned(bool),
+    TimePasses(Duration),
+}
+
+/// A calendar that sends things to a clock, and what each of them knows.
+struct Share {
+    broker: Broker,
+    now: Instant,
+    last_request: u64,
+    /// The calendar's requests that have no answer yet, and when they were made.
+    unanswered: Vec<(Request, u64, Instant)>,
+    /// What the clock has been asked. At most two of each, so that there is an end to the states.
+    questions_to_clock: Vec<(Request, u64)>,
+    is_clock_running: bool,
+    is_receiver_on: bool,
+    /// The id of what the clock has accepted, and what the calendar thinks that it has there.
+    held_id: Option<String>,
+    known_id: Option<String>,
+}
+
+impl Share {
+    fn after(events: &[ShareEvent]) -> Self {
+        let mut share = Self {
+            broker: Broker::default(),
+            now: Instant::now(),
+            last_request: 0,
+            unanswered: Vec::new(),
+            questions_to_clock: Vec::new(),
+            is_clock_running: false,
+            is_receiver_on: false,
+            held_id: None,
+            known_id: None,
+        };
+        share.handle(ShareEvent::ReceiverTurned(true));
+        share.handle(ShareEvent::ClockStarts);
+        events.iter().for_each(|event| share.handle(*event));
+        share
+    }
+
+    fn handle(&mut self, event: ShareEvent) {
+        let to = || "clock.alarm".to_owned();
+        let messages = match event {
+            ShareEvent::Asks(kind) if self.unanswered.iter().any(|(waiting, ..)| *waiting == kind) => return,
+            ShareEvent::Asks(kind) => {
+                self.last_request += 1;
+                let request = self.last_request;
+                self.unanswered.push((kind, request, self.now));
+                let message = match kind {
+                    Request::Send => FromPill::Send { request, to: to(), parcel: parcel("geo", Some("key")) },
+                    Request::State => FromPill::State { request, to: to(), id: "calendar:x".into() },
+                    Request::Ask => FromPill::Ask { request, question: "when".into(), data: Json::Null },
+                };
+                self.broker.handle_message("calendar", message, self.now)
+            }
+            ShareEvent::Answers(kind) => {
+                let index = self.questions_to_clock.iter().position(|(asked, _)| *asked == kind);
+                let Some(index) = index else { return };
+                let (_, request) = self.questions_to_clock.remove(index);
+                let message = match kind {
+                    Request::Send => {
+                        self.held_id = Some(format!("calendar:{}", hash_key("key")));
+                        FromPill::Receipt { request, info: Some(String::new()), reason: String::new() }
+                    }
+                    Request::State => FromPill::ParcelState { request, state: ParcelState::Active },
+                    Request::Ask => FromPill::Answer { request, answer: json!(1) },
+                };
+                self.broker.handle_message("clock", message, self.now)
+            }
+            ShareEvent::CalendarWithdraws => {
+                let Some(id) = self.known_id.take() else { return };
+                self.broker.handle_message("calendar", FromPill::Withdraw { to: to(), id }, self.now)
+            }
+            ShareEvent::CalendarStops => {
+                self.unanswered.clear();
+                self.broker.remove_pill("calendar", self.now)
+            }
+            ShareEvent::ClockStops => {
+                self.is_clock_running = false;
+                self.questions_to_clock.clear();
+                self.broker.remove_pill("clock", self.now)
+            }
+            ShareEvent::ClockStarts => {
+                self.is_clock_running = true;
+                self.broker.register_receivers("clock", vec![receiver("clock.alarm", &["geo"], &["when"])]);
+                Vec::new()
+            }
+            ShareEvent::ReceiverTurned(is_on) => {
+                self.is_receiver_on = is_on;
+                self.broker.set_enabled_receivers(Some(&json!({ "clock.alarm": is_on })));
+                Vec::new()
+            }
+            ShareEvent::TimePasses(time) => {
+                self.now += time;
+                self.broker.expire_requests(self.now)
+            }
+        };
+        messages.into_iter().for_each(|(pill, message)| self.receive(&pill, message));
+    }
+
+    fn receive(&mut self, pill: &str, message: ToPill) {
+        let (kind, request) = match message {
+            ToPill::Parcel { request, .. } => (Request::Send, request),
+            ToPill::ParcelState { request, .. } => (Request::State, request),
+            ToPill::Question { request, .. } => (Request::Ask, request),
+            ToPill::Withdraw { .. } => {
+                self.held_id = None;
+                return;
+            }
+            ToPill::Sent { request, id, .. } => {
+                self.known_id = id.or(self.known_id.take());
+                (Request::Send, request)
+            }
+            ToPill::State { request, .. } => (Request::State, request),
+            ToPill::Answer { request, last: true, .. } => (Request::Ask, request),
+            other => panic!("{other:?}"),
+        };
+        if pill == "clock" {
+            assert!(self.is_clock_running);
+            self.questions_to_clock.push((kind, request));
+            let same_kind = |(asked, _): &(Request, u64)| *asked == kind;
+            if self.questions_to_clock.iter().filter(|asked| same_kind(asked)).count() > 2 {
+                let oldest = self.questions_to_clock.iter().position(same_kind).expect("one");
+                self.questions_to_clock.remove(oldest);
+            }
+        } else {
+            let index = self.unanswered.iter().position(|(_, waiting, _)| *waiting == request);
+            self.unanswered.remove(index.expect("a request that hasn't been answered before"));
+        }
+    }
+}
+
+#[test]
+fn every_request_gets_one_answer_whatever_happens() {
+    // `Share` panics if a request is answered twice, or if an answer comes to a pill that didn't ask.
+    for kind in [Request::Send, Request::State, Request::Ask] {
+        let events = [
+            ShareEvent::Asks(kind),
+            ShareEvent::Answers(kind),
+            ShareEvent::CalendarWithdraws,
+            ShareEvent::CalendarStops,
+            ShareEvent::ClockStops,
+            ShareEvent::ClockStarts,
+            ShareEvent::ReceiverTurned(false),
+            ShareEvent::ReceiverTurned(true),
+            ShareEvent::TimePasses(RECEIPT_TIME_LIMIT),
+            ShareEvent::TimePasses(ANSWERS_CACHED_FOR),
+        ];
+        let states = explore(&events, |events| {
+            let mut share = Share::after(events);
+            let now = share.now;
+            let waiting_time = share.unanswered.first().map(|(_, _, asked_at)| now.duration_since(*asked_at));
+            let next_deadline = share.broker.next_deadline().map(|deadline| deadline.duration_since(now));
+            let has_clock = (share.is_clock_running, share.is_receiver_on);
+            // What the clock has, and whether the calendar knows.
+            let sent = (share.held_id.is_some(), share.known_id.is_some());
+            // Which of the clock's answers would still reach the calendar.
+            let mut answers_that_count = Vec::new();
+            while !share.questions_to_clock.is_empty() {
+                let waiting_count = share.unanswered.len();
+                share.handle(ShareEvent::Answers(kind));
+                answers_that_count.push(share.unanswered.len() < waiting_count);
+            }
+            // Whether the broker answers the question itself, with the clock's answer from before.
+            let mut share = Share::after(events);
+            let questions_count = share.questions_to_clock.len();
+            share.handle(ShareEvent::Asks(kind));
+            let is_cached = kind == Request::Ask
+                && waiting_time.is_none()
+                && has_clock == (true, true)
+                && share.unanswered.is_empty()
+                && share.questions_to_clock.len() == questions_count;
+            (waiting_time, next_deadline, has_clock, sent, answers_that_count, is_cached)
+        });
+        assert!(states.len() > 10);
+        for (waiting_time, next_deadline, ..) in states.into_keys() {
+            let is_waiting = waiting_time.is_some();
+            assert!(!is_waiting || next_deadline.is_some_and(|time| time <= ANSWER_TIME_LIMIT));
+        }
+    }
 }

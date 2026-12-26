@@ -22,11 +22,11 @@ use ostrobar_protocol::{
     node::{Kind, Node},
     view::Part,
 };
-use std::{collections::BTreeMap, io, process::ExitCode};
+use std::{collections::BTreeMap, io, path::PathBuf, process::ExitCode};
 
 /// How often the lights are read while the pill can be seen, in milliseconds.
 const READ_INTERVAL_MS: i64 = 1000;
-/// If there are no lights, because no keyboard is connected, they are looked for again after this many reads.
+/// If a light is missing, because no keyboard that is connected has it, it is looked for again after this many reads.
 const READS_BETWEEN_CHECKS: u32 = 10;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -44,6 +44,8 @@ struct LockKey {
     /// When the lights are read next, if the pill can be seen.
     next_read_at: i64,
     lights: keys::LockLights,
+    /// Where the lights are looked for.
+    leds_folder: PathBuf,
     /// Which locks are on: [num, caps].
     locks_on: [bool; 2],
     /// Which locks the pill may switch: [num, caps].
@@ -60,7 +62,8 @@ impl Program for LockKey {
     fn start(bar: &Bar, Start { instances, surroundings, .. }: Start) -> io::Result<Self> {
         bar.send_hello(&[], Vec::new())?;
         let compositor = compositor::current();
-        let lights = keys::LockLights::find();
+        let leds_folder = PathBuf::from(keys::LEDS_FOLDER);
+        let lights = keys::LockLights::find(&leds_folder);
         Ok(Self {
             texts: load_texts(&surroundings),
             keys: read_keys(&instances),
@@ -68,6 +71,7 @@ impl Program for LockKey {
             next_read_at: now() + READ_INTERVAL_MS,
             locks_on: lights.read().unwrap_or_default(),
             lights,
+            leds_folder,
             can_switch: keys::can_switch(compositor.as_deref()),
             compositor,
             read_count: 0,
@@ -127,23 +131,21 @@ fn read_keys(instances: &BTreeMap<String, Settings>) -> BTreeMap<String, Key> {
 }
 
 impl LockKey {
-    /// Reads the lights. If a keyboard was connected or unplugged, it also finds the lights again and checks
-    /// what the pill may switch.
+    /// Reads the lights. Finds them again if a keyboard was unplugged, and now and then while a light is missing,
+    /// because a keyboard that has it may have been connected.
     fn read_lights(&mut self) {
-        let compositor = self.compositor.as_deref();
         self.read_count += 1;
-        match self.lights.read() {
-            Some(locks_on) => self.locks_on = locks_on,
-            None if self.lights.is_empty() && !self.read_count.is_multiple_of(READS_BETWEEN_CHECKS) => {}
-            None => {
-                self.lights = keys::LockLights::find();
-                self.can_switch = keys::can_switch(compositor);
-                self.locks_on = self.lights.read().unwrap_or_default();
-            }
+        let is_check_due = self.read_count.is_multiple_of(READS_BETWEEN_CHECKS);
+        let mut locks_on = self.lights.read();
+        let is_unplugged = locks_on.is_none();
+        if is_unplugged || is_check_due && self.lights.is_one_missing() {
+            self.lights = keys::LockLights::find(&self.leds_folder);
+            locks_on = self.lights.read();
         }
+        self.locks_on = locks_on.unwrap_or_default();
         // The keyboard options change if the compositor's config is changed.
-        if self.read_count.is_multiple_of(READS_BETWEEN_CHECKS) {
-            self.can_switch = keys::can_switch(compositor);
+        if is_unplugged || is_check_due {
+            self.can_switch = keys::can_switch(self.compositor.as_deref());
         }
     }
 }
@@ -180,4 +182,42 @@ fn keycap(key: Key, is_on: bool) -> Node {
         shapes.push(Shape::Rect { x: 14.5, y: 4.0, width: 5.0, height: 4.0, radius: 0.5, paint: body_paint });
     }
     Node::from(Kind::Drawing { width: 20.0, height: 16.0, shapes, areas: Vec::new() })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{env, fs};
+
+    #[test]
+    fn a_light_on_a_keyboard_that_is_connected_later_is_found() {
+        let leds_folder = env::temp_dir().join(format!("ostrobar-lockKey-{}", std::process::id()));
+        let turn_on = |light: &str| {
+            let folder = leds_folder.join(light);
+            fs::create_dir_all(&folder).expect("a folder");
+            fs::write(folder.join("brightness"), "1").expect("a light");
+        };
+        turn_on("input1::capslock");
+        let mut pill = LockKey {
+            texts: Texts::default(),
+            keys: BTreeMap::new(),
+            compositor: None,
+            is_visible: true,
+            next_read_at: 0,
+            lights: keys::LockLights::find(&leds_folder),
+            leds_folder: leds_folder.clone(),
+            locks_on: [false; 2],
+            can_switch: [false; 2],
+            read_count: 0,
+            sent_views: SentViews::default(),
+        };
+        pill.read_lights();
+        assert_eq!(pill.locks_on, [false, true]);
+        turn_on("input2::numlock");
+        (0..READS_BETWEEN_CHECKS).for_each(|_| pill.read_lights());
+        assert_eq!(pill.locks_on, [true, true]);
+        fs::remove_dir_all(leds_folder).expect("removed");
+        pill.read_lights();
+        assert_eq!(pill.locks_on, [false, false], "both keyboards are gone");
+    }
 }

@@ -23,6 +23,7 @@ use ostrobar_protocol::{
     view::{Part, View},
 };
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
     io::{self, BufReader, Read, Write},
     os::unix::process::ExitStatusExt,
@@ -143,9 +144,38 @@ struct RunningProgram {
     scope: String,
     child: Child,
     started_at: Instant,
-    message_sender: SyncSender<ToPill>,
+    messages: MessageQueue,
     /// Why the bar killed it, if the bar did.
     kill_reason: Option<&'static str>,
+}
+
+/// What a program is told, in order.
+struct MessageQueue {
+    sender: SyncSender<ToPill>,
+    /// Where its cards are open, as it was last told.
+    open_places: RefCell<HashSet<Place>>,
+}
+
+impl MessageQueue {
+    /// Adds a message, or returns false if too many are waiting already.
+    fn send(&self, message: ToPill) -> bool {
+        match &message {
+            ToPill::Opened { place, .. } => _ = self.open_places.borrow_mut().insert(place.clone()),
+            ToPill::Closed { place, .. } => _ = self.open_places.borrow_mut().remove(place),
+            _ => {}
+        }
+        !matches!(self.sender.try_send(message), Err(TrySendError::Full(_)))
+    }
+
+    /// Says that the cards of all other instances are closed, because they are going away. Nothing can be said
+    /// about them afterwards.
+    fn close_cards_except(&self, instances: &Instances) {
+        let is_going_away = |place: &&Place| !instances.contains_key(&place.instance);
+        let places: Vec<_> = self.open_places.borrow().iter().filter(is_going_away).cloned().collect();
+        for place in places {
+            self.send(ToPill::Closed { place, by_tab: false });
+        }
+    }
 }
 
 /// What should happen after a program has ended.
@@ -236,6 +266,9 @@ impl PillRunner {
                     unit.found_pill = pill_info;
                     if unit.instances != instances {
                         unit.instances = instances;
+                        if let Some(program) = &unit.program {
+                            program.messages.close_cards_except(&unit.instances);
+                        }
                         unit.send(ToPill::Settings { instances: unit.instances.clone() });
                     }
                     if unit.surroundings != surroundings {
@@ -427,6 +460,8 @@ impl PillRunner {
             if program.started_at.elapsed() > limits::STABLE_RUN_TIME { 1 } else { unit.crashes + 1 };
         let restart_delay = limits::restart_delay(unit.crashes);
         unit.state = if restart_delay.is_some() { PillState::WaitingToRestart } else { PillState::Stopped };
+        // What it sent just before it ended may not have been read yet. It must not be shown now, since nobody can remove it.
+        unit.run_number = 0;
         match restart_delay {
             Some(pause) => log::warn!("{name}: ended ({reason}); again in {} s", pause.as_secs()),
             None => log::warn!("{name}: ended ({reason}) {} times in a row: it stays stopped", unit.crashes),
@@ -485,7 +520,7 @@ impl PillRunner {
         log::info!("{name}: stopped");
         // A pill that doesn't read its messages may not get this one. It is killed in a moment, see
         // [`Self::kill_ending`].
-        _ = program.message_sender.try_send(ToPill::Bye);
+        program.messages.send(ToPill::Bye);
         self.ending.insert(program.run_number, program);
     }
 
@@ -507,7 +542,7 @@ impl PillRunner {
     pub fn stop_all(&mut self) {
         let mut programs: Vec<_> = self.units.drain().filter_map(|(_, u)| u.program).collect();
         for program in &programs {
-            _ = program.message_sender.try_send(ToPill::Bye);
+            program.messages.send(ToPill::Bye);
         }
         programs.extend(self.ending.drain().map(|(_, p)| p));
         let check_interval = Duration::from_millis(10);
@@ -529,7 +564,7 @@ const SIGKILL: i32 = 9;
 impl Unit {
     fn send(&self, message: ToPill) {
         let Some(program) = &self.program else { return };
-        if let Err(TrySendError::Full(_)) = program.message_sender.try_send(message) {
+        if !program.messages.send(message) {
             log::warn!("{}: doesn't read what it's told", self.pill);
         }
     }
@@ -613,7 +648,7 @@ impl ProgramStarter<'_> {
             scope,
             child,
             started_at: Instant::now(),
-            message_sender,
+            messages: MessageQueue { sender: message_sender, open_places: RefCell::default() },
             kill_reason: None,
         };
         for message in [
@@ -626,7 +661,7 @@ impl ProgramStarter<'_> {
             },
             ToPill::Visible { visible: unit.is_visible, user_away: unit.is_user_away },
         ] {
-            _ = program.message_sender.try_send(message);
+            program.messages.send(message);
         }
         Ok(program)
     }
@@ -880,5 +915,27 @@ impl OutputReader {
         for problem in &report.warnings {
             self.pill_log.write(log::Level::Info, &problem.to_string());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pill_is_told_that_the_card_of_a_removed_entry_is_closed() {
+        let (sender, receiver) = mpsc::sync_channel(9);
+        let messages = MessageQueue { sender, open_places: RefCell::default() };
+        let place = |instance: &str| Place::for_instance(instance);
+        for instance in ["maps", "maps 2", "maps 3"] {
+            messages.send(ToPill::Opened { place: place(instance), part: Part::Full, rows: 0 });
+        }
+        messages.send(ToPill::Closed { place: place("maps 3"), by_tab: true });
+        assert_eq!(receiver.try_iter().count(), 4);
+        let remaining_instances: Instances = [("maps".into(), Object::new())].into();
+        messages.close_cards_except(&remaining_instances);
+        messages.close_cards_except(&remaining_instances);
+        let sent: Vec<_> = receiver.try_iter().collect();
+        assert_eq!(sent, [ToPill::Closed { place: place("maps 2"), by_tab: false }]);
     }
 }

@@ -85,35 +85,9 @@ fn notification_id_of_element(element_id: &str) -> Option<i64> {
 }
 
 impl Program for Pill {
-    fn start(
-        bar: &Bar,
-        Start { instances, surroundings, state_folder: folder, waker }: Start,
-    ) -> io::Result<Self> {
-        let do_not_disturb_file = folder.join("do-not-disturb.json");
-        let mut pill = Self {
-            texts: load_texts(&surroundings),
-            date_time_format: DateTimeFormat::new(&surroundings, &Settings::new()),
-            mode_rules: ModeRules::from_mode(surroundings.mode.as_ref()),
-            surroundings,
-            instances: BTreeSet::new(),
-            popup_seconds: 0.0,
-            wants_announcements: true,
-            popup_groups: Vec::new(),
-            server: Server::start(waker, TemporaryFolder::new("notification")),
-            other_server: None,
-            notification_list: NotificationList::read(&folder),
-            popup_queue: PopupQueue::default(),
-            is_do_not_disturb_on: file::read(&do_not_disturb_file),
-            do_not_disturb_file,
-            reply_field: None,
-            open_places: Vec::new(),
-            shown_groups: BTreeSet::new(),
-            announced_texts: BTreeMap::new(),
-            asked_notifications: BTreeMap::new(),
-            question_count: 0,
-            sent_views: SentViews::default(),
-        };
-        pill.read_settings(&instances);
+    fn start(bar: &Bar, start: Start) -> io::Result<Self> {
+        let server = Server::start(start.waker.clone(), TemporaryFolder::new("notification"));
+        let pill = Self::new(start, server);
         pill.send_hello(bar)?;
         Ok(pill)
     }
@@ -132,6 +106,7 @@ impl Program for Pill {
                         bar,
                         &old_surroundings.mode.map(|mode| mode.name).unwrap_or_default(),
                     )?;
+                    self.hold_back_waiting_popups();
                 }
             }
             ToPill::Opened { place, .. } => {
@@ -232,6 +207,35 @@ impl Program for Pill {
 }
 
 impl Pill {
+    fn new(Start { instances, surroundings, state_folder: folder, .. }: Start, server: Server) -> Self {
+        let do_not_disturb_file = folder.join("do-not-disturb.json");
+        let mut pill = Self {
+            texts: load_texts(&surroundings),
+            date_time_format: DateTimeFormat::new(&surroundings, &Settings::new()),
+            mode_rules: ModeRules::from_mode(surroundings.mode.as_ref()),
+            surroundings,
+            instances: BTreeSet::new(),
+            popup_seconds: 0.0,
+            wants_announcements: true,
+            popup_groups: Vec::new(),
+            server,
+            other_server: None,
+            notification_list: NotificationList::read(&folder),
+            popup_queue: PopupQueue::default(),
+            is_do_not_disturb_on: file::read(&do_not_disturb_file),
+            do_not_disturb_file,
+            reply_field: None,
+            open_places: Vec::new(),
+            shown_groups: BTreeSet::new(),
+            announced_texts: BTreeMap::new(),
+            asked_notifications: BTreeMap::new(),
+            question_count: 0,
+            sent_views: SentViews::default(),
+        };
+        pill.read_settings(&instances);
+        pill
+    }
+
     fn send_hello(&self, bar: &Bar) -> io::Result<()> {
         let receiver = Receiver {
             id: RECEIVER_ID.into(),
@@ -263,6 +267,11 @@ impl Pill {
             self.popup_seconds = number_setting(settings, "popupSeconds", 1..=3_600) as f64;
             self.wants_announcements = is_not_turned_off(settings, "announce");
             self.popup_groups = popup_groups::read_popup_groups(settings);
+            // A popup's group may be gone.
+            self.popup_queue.move_to_popup_groups(|id| {
+                let notification = self.notification_list.get(id)?;
+                Some(popup_groups::find_popup_group_name(&self.popup_groups, notification))
+            });
             self.date_time_format = DateTimeFormat::new(&self.surroundings, settings);
         }
     }
@@ -338,6 +347,8 @@ impl Pill {
                 // says.
                 let data = json!({ "entry": notification.entry, "app": notification.app, "title": notification.title });
                 if self.notification_list.add(*notification).is_some() {
+                    // It may have been a popup before the app changed it.
+                    self.popup_queue.remove(id);
                     return Ok(());
                 }
                 self.question_count += 1;
@@ -347,13 +358,10 @@ impl Pill {
                     question: OWN_NOTIFICATION_QUESTION.into(),
                     data,
                 })?;
-                let held_part = self
-                    .notification_list
-                    .get(id)
-                    .map(|notification| self.mode_rules.held_part(notification, &popup_group_name))
-                    .unwrap_or_default();
+                let held_part = self.part_to_hold_back(id);
                 if held_part != HeldPart::Nothing {
                     self.notification_list.set_held_part(id, held_part);
+                    self.popup_queue.remove(id);
                     return Ok(());
                 }
                 if can_pop_up && let Some(notification) = self.notification_list.get(id) {
@@ -365,18 +373,42 @@ impl Pill {
                         self.announced_texts.insert(id, announcement.clone());
                         bar.send(&FromPill::Announce { place, text: announcement })?;
                     }
-                } else if is_transient {
-                    self.dismiss(id, CLOSED_BY_TIME);
+                } else {
+                    self.popup_queue.remove(id);
+                    if is_transient {
+                        self.dismiss(id, CLOSED_BY_TIME);
+                    }
                 }
             }
         }
         Ok(())
     }
 
-    /// Shows what the last mode kept back, because it has ended or another has begun. The newest
+    /// Returns what the bar's mode keeps back of a notification.
+    fn part_to_hold_back(&self, id: i64) -> HeldPart {
+        let Some(notification) = self.notification_list.get(id) else { return HeldPart::Nothing };
+        let popup_group_name = popup_groups::find_popup_group_name(&self.popup_groups, notification);
+        self.mode_rules.held_part(notification, &popup_group_name)
+    }
+
+    /// Popups that wait for space would come up in the middle of the mode that has begun, so they are kept back
+    /// too. They stay in the list, where the user may have seen them.
+    fn hold_back_waiting_popups(&mut self) {
+        for id in self.popup_queue.waiting_ids() {
+            if self.part_to_hold_back(id) != HeldPart::Nothing {
+                self.popup_queue.remove(id);
+                self.notification_list.set_held_part(id, HeldPart::Popup);
+            }
+        }
+    }
+
+    /// Shows what the last mode kept back, because it has ended or another has begun that lets it through. The newest
     /// notifications become popups.
     fn release_held_notifications(&mut self, bar: &Bar, mode_name: &str) -> io::Result<()> {
-        let held_ids = self.notification_list.release_held_notifications();
+        let held_ids = self.notification_list.release_held_notifications(|notification| {
+            let popup_group_name = popup_groups::find_popup_group_name(&self.popup_groups, notification);
+            self.mode_rules.held_part(notification, &popup_group_name)
+        });
         if held_ids.is_empty() {
             return Ok(());
         }
@@ -578,6 +610,10 @@ impl Pill {
     }
 
     fn send_views(&mut self, bar: &Bar) -> io::Result<()> {
+        // The field for an answer has gone with its popup.
+        self.reply_field.take_if(|(id, notification_place)| {
+            *notification_place == NotificationPlace::Popup && !self.popup_queue.ids().contains(id)
+        });
         let view_builder = self.view_builder();
         let bell_state = BellState {
             notification_count: self.notification_list.visible_notifications().count(),
@@ -603,7 +639,11 @@ impl Pill {
         let view_builder = self.view_builder();
         let Some(first_instance) = self.instances.first() else { return Ok(()) };
         let mut shown_groups = BTreeSet::new();
-        for popup_group in &self.popup_groups {
+        let is_removed =
+            |name: &&String| self.popup_groups.iter().all(|popup_group| popup_group.name != **name);
+        let removed_groups: Vec<_> =
+            self.shown_groups.iter().filter(is_removed).map(|name| PopupGroup::empty(name)).collect();
+        for popup_group in self.popup_groups.iter().chain(&removed_groups) {
             let build_popup = |id: i64| {
                 let notification = self.notification_list.get(id)?;
                 let is_answering = reply_id_in(NotificationPlace::Popup) == Some(id);
@@ -639,5 +679,184 @@ impl Pill {
         }
         self.shown_groups = shown_groups;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::notification::{Notification, Urgency};
+    use ostrobar_protocol::message::BarMode;
+
+    /// Returns a pill that doesn't receive the desktop's notifications.
+    fn test_pill(settings: serde_json::Value) -> (Bar, Pill) {
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "notification", settings).expect("a start");
+        (bar, Pill::new(start, Server::stand_in()))
+    }
+
+    fn receive(pill: &mut Pill, bar: &Bar, id: i64, title: &str, urgency: Urgency) {
+        let notification = Notification {
+            id,
+            app: format!("App {id}"),
+            title: title.into(),
+            body: "Hi".into(),
+            time: now(),
+            urgency,
+            ..Notification::default()
+        };
+        pill.handle_event(bar, Event::NotificationReceived(Box::new(notification))).expect("handled");
+    }
+
+    fn set_mode(pill: &mut Pill, bar: &Bar, rules: Option<serde_json::Value>) {
+        let settings = rules.map(|rules| json!({ "notifications": rules }).as_object().cloned());
+        let mode =
+            settings.map(|settings| BarMode { name: "game".into(), settings: settings.expect("rules") });
+        let surroundings = Surroundings { mode, ..pill.surroundings.clone() };
+        pill.handle_message(bar, ToPill::Surroundings { surroundings }).expect("handled");
+    }
+
+    fn shown_ids(pill: &Pill) -> Vec<i64> {
+        pill.popup_queue.shown_ids("rest").collect()
+    }
+
+    #[test]
+    fn a_popup_goes_away_when_its_news_is_shown_by_another_app() {
+        let (bar, mut pill) = test_pill(json!({}));
+        for round in 0..5 {
+            let (first_id, second_id) = (round * 2 + 1, round * 2 + 2);
+            let news = format!("Anna {round}");
+            receive(&mut pill, &bar, first_id, &news, Urgency::Normal);
+            receive(&mut pill, &bar, second_id, "Bo", Urgency::Critical);
+            receive(&mut pill, &bar, second_id, &news, Urgency::Critical);
+            pill.dismiss(first_id, CLOSED_BY_USER);
+        }
+        receive(&mut pill, &bar, 20, "Carl", Urgency::Normal);
+        assert_eq!(shown_ids(&pill), [20]);
+    }
+
+    #[test]
+    fn popups_that_wait_dont_come_up_in_a_mode_that_holds_them_back() {
+        let (bar, mut pill) = test_pill(json!({}));
+        for id in 1..=6 {
+            receive(&mut pill, &bar, id, &format!("Anna {id}"), Urgency::Normal);
+        }
+        assert_eq!(shown_ids(&pill), [4, 3, 2, 1]);
+        set_mode(&mut pill, &bar, Some(json!({ "popups": [] })));
+        (1..=4).for_each(|id| pill.remove_popup(id));
+        assert!(shown_ids(&pill).is_empty());
+        set_mode(&mut pill, &bar, None);
+        assert_eq!(shown_ids(&pill), [6, 5]);
+    }
+
+    #[test]
+    fn what_one_mode_keeps_back_stays_back_if_the_next_one_does_too() {
+        let (bar, mut pill) = test_pill(json!({}));
+        set_mode(&mut pill, &bar, Some(json!({ "popups": [] })));
+        receive(&mut pill, &bar, 1, "Anna", Urgency::Normal);
+        set_mode(&mut pill, &bar, Some(json!({ "popups": ["Mail"] })));
+        assert!(shown_ids(&pill).is_empty());
+        set_mode(&mut pill, &bar, Some(json!({ "popups": ["App"] })));
+        assert_eq!(shown_ids(&pill), [1]);
+    }
+
+    #[test]
+    fn a_popup_moves_when_its_group_is_removed() {
+        let popup_groups = json!({ "popupGroups": [{ "name": "chat", "apps": ["App"] }] });
+        let (bar, mut pill) = test_pill(popup_groups);
+        receive(&mut pill, &bar, 1, "Anna", Urgency::Critical);
+        pill.send_views(&bar).expect("sent");
+        bar.take_sent();
+        let instances = BTreeMap::from([("notification".to_owned(), Settings::new())]);
+        pill.handle_message(&bar, ToPill::Settings { instances }).expect("handled");
+        pill.send_views(&bar).expect("sent");
+        let popup_counts: BTreeMap<_, _> = bar
+            .take_sent()
+            .into_iter()
+            .filter_map(|message| match message {
+                FromPill::Popups { group, popups, .. } => Some((group, popups.len())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(popup_counts, BTreeMap::from([("chat".into(), 0), ("rest".into(), 1)]));
+    }
+
+    #[test]
+    fn an_answer_field_goes_away_with_its_popup() {
+        let (bar, mut pill) = test_pill(json!({}));
+        receive(&mut pill, &bar, 1, "Anna", Urgency::Normal);
+        let place = Place::for_instance("notification");
+        pill.open_reply_field(&bar, 1, NotificationPlace::Popup, place).expect("opened");
+        pill.remove_popup(1);
+        pill.send_views(&bar).expect("sent");
+        assert!(pill.reply_field.is_none());
+    }
+
+    #[derive(Debug, Clone, Copy)]
+    enum NotificationEvent {
+        /// An app sends a notification, or changes the one with this number.
+        Receive(i64, &'static str),
+        Dismiss(i64),
+        PopupGoes(i64),
+        Clear,
+        ToggleDoNotDisturb,
+        ModeBegins,
+        ModeEnds,
+    }
+
+    #[test]
+    fn only_what_is_in_the_list_takes_a_place_among_the_popups() {
+        use NotificationEvent::{
+            Clear, Dismiss, ModeBegins, ModeEnds, PopupGoes, Receive, ToggleDoNotDisturb,
+        };
+        let mut events = vec![Clear, ToggleDoNotDisturb, ModeBegins, ModeEnds];
+        // With a third one the test takes minutes.
+        for id in 1..=2 {
+            events.extend([Receive(id, "Anna"), Receive(id, "Bo"), Dismiss(id), PopupGoes(id)]);
+        }
+        let run = |events: &[NotificationEvent]| {
+            let (bar, mut pill) = test_pill(json!({}));
+            // Three popups are there from the beginning, so there is only space for one more.
+            for id in 11..=13 {
+                receive(&mut pill, &bar, id, &format!("Carl {id}"), Urgency::Normal);
+            }
+            for event in events {
+                match *event {
+                    Receive(id, title) => receive(&mut pill, &bar, id, title, Urgency::Normal),
+                    Dismiss(id) => pill.dismiss(id, CLOSED_BY_USER),
+                    PopupGoes(id) => pill.remove_popup(id),
+                    Clear => pill.clear_notifications(),
+                    ToggleDoNotDisturb => pill.set_do_not_disturb(!pill.is_do_not_disturb_on),
+                    ModeBegins => set_mode(&mut pill, &bar, Some(json!({ "popups": [] }))),
+                    ModeEnds => set_mode(&mut pill, &bar, None),
+                }
+            }
+            let list = &pill.notification_list;
+            let queued_ids = pill.popup_queue.ids();
+            for (index, id) in queued_ids.iter().enumerate() {
+                assert!(!queued_ids[..index].contains(id), "{id} is there twice: {events:?}");
+                let live = &list.get(*id).unwrap_or_else(|| panic!("{id} is gone: {events:?}")).live;
+                assert_eq!((live.duplicate_of, live.held_part), (None, HeldPart::Nothing), "{events:?}");
+            }
+            let is_mode_on = pill.surroundings.mode.is_some();
+            let (shown_ids, waiting_ids) = (shown_ids(&pill), pill.popup_queue.waiting_ids());
+            assert!(waiting_ids.is_empty() || shown_ids.len() == 4 && !is_mode_on, "{events:?}");
+            assert!(shown_ids.is_empty() || !pill.is_do_not_disturb_on, "{events:?}");
+            let order = list.all_ids();
+            let listed: Vec<_> = order.iter().filter_map(|id| list.get(*id)).collect();
+            for original_id in listed.iter().filter_map(|notification| notification.live.duplicate_of) {
+                let original = list.get(original_id).expect("the one with the same news");
+                assert_eq!(original.live.duplicate_of, None, "{events:?}");
+            }
+            let details: Vec<_> = listed
+                .iter()
+                .map(|notification| {
+                    let live = &notification.live;
+                    (notification.title.clone(), live.duplicate_of, live.held_part != HeldPart::Nothing)
+                })
+                .collect();
+            (order, details, queued_ids, shown_ids, waiting_ids, is_mode_on, pill.is_do_not_disturb_on)
+        };
+        ostrobar_fuzz::explore(&events, run);
     }
 }

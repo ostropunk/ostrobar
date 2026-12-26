@@ -14,6 +14,24 @@ What changed from one version to the next. The newest is first.
 - **Fewer programs to install**: screenshots no longer need `hyprshot`, and the brightness no longer needs `brightnessctl`.
 - **Providers of your own**: the weather and the departures can come from a program that you write, if your service isn't among ours.
 - **Screen readers**: they now say what changes in an open card, such as search results, errors and "Saved". Names are shorter, with the rest after them, and clocks and timers aren't read again every second. A pill's button says whether its card is open, and items in a list say which one they are and how many there are.
+- **No more crashes when a pill changes**: the bar no longer stops when a text field goes away while you type in it, or when ⚙ is taken off the bar while you try a theme's colours.
+- **Modes and automations**: a mode that an automation has turned on can now be turned off by hand. If you change an automation while it is active, the change is used at once.
+- **The keyboard**: it is given back at once when you leave a notification that you were answering, and when a pill with an open field is taken off the bar.
+- **Cards and popups**: a small card always closes after the cursor has left it, and a popup that waited for a card is shown when that card goes away.
+- **Mail**: files that you choose for a new mail always end up in that mail, and a draft that couldn't be saved is kept. A corrected password is tried, instead of being called refused.
+- **Alarms and timers**: an alarm for an event keeps its day when you turn it off and on, and a timer that you have paused or deleted no longer rings.
+- **Events**: the event that you are writing is kept when an earlier one has been saved, and you are told if an event couldn't be saved.
+- **Text messages**: a message to a new number is sent only once, and what you had begun to write is kept when you open another conversation.
+- **Notifications**: as many are shown as there is room for, and those that wait are held back when a mode asks for it.
+- **Recordings and streams**: they can be stopped while they start, and pressing stop twice no longer spoils the recording. If the bar restarts just as one starts, it is stopped and doesn't go on without you knowing.
+- **Switches**: a button that is a switch shows the right state after a command that fails or takes long.
+- **Lights and keyboards**: a screen, a keyboard light or a keyboard that you connect later is found.
+- **Map**: it stays where you put it while your computer is being found, and holes in it are filled when the network is back.
+- **Updates**: the list is right after an update that ended while the pill was checking.
+- **Settings**: a change that couldn't be saved is no longer shown as if it were, and a theme with a name is saved only once.
+- **Other apps' themes**: they get the theme even if one of their files is your own.
+- **Slow starts**: the battery, the network, Bluetooth, players and icons in the tray are shown even if they couldn't answer at first.
+- **Calculations**: one that takes too long is stopped after five seconds, so that the next one works.
 - **Mails with links**: the bar no longer crashes when you close one while a screen reader is running.
 - **Calendar**: the card shows when an event is saved, and that an event needs a title.
 - **Phone**: a notification says when your files are being sent to the phone, or that it didn't work.

@@ -3,6 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use ostrobar_core::{config::Source, folders::Folders, json_text, loaded_settings::LoadedSettings};
+use ostrobar_fuzz::explore;
 use ostrobar_protocol::look::{COLORS, Color};
 use std::{
     fs,
@@ -334,4 +335,96 @@ fn a_theme_for_now_holds_until_the_config_says_another() {
     home.config(r#"{ "theme": "gruvbox/dark", "language": "sv" }"#);
     loaded_settings.reload();
     assert_eq!(loaded_settings.theme.name, "gruvbox/dark", "and it doesn't come back");
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum ChoiceEvent {
+    /// The user chooses the theme "chosen/dark" and the language "fi" for now.
+    Chosen,
+    ChosenFilesRemoved,
+    ChosenFilesBroken,
+    ChosenFilesRestored,
+    /// The user writes this theme and this language in the config.
+    ConfigWritten(&'static str, &'static str),
+    Restarted,
+}
+
+#[test]
+fn the_config_applies_after_a_restart_if_what_was_chosen_for_now_is_gone() {
+    let theme_path = |name: &str| format!("shipped/themes/{name}.json");
+    let language_path = |code: &str| format!("shipped/languages/{code}.json");
+    let states = explore(
+        &[
+            ChoiceEvent::Chosen,
+            ChoiceEvent::ChosenFilesRemoved,
+            ChoiceEvent::ChosenFilesBroken,
+            ChoiceEvent::ChosenFilesRestored,
+            ChoiceEvent::ConfigWritten("own/dark", "sv"),
+            ChoiceEvent::ConfigWritten("other/dark", "de"),
+            ChoiceEvent::Restarted,
+        ],
+        |events| {
+            let home = Home::new("choices");
+            home.write("shipped/config.default.json", r#"{ "theme": "default/dark", "language": "en" }"#);
+            for theme in ["default/dark", "own/dark", "other/dark", "chosen/dark"] {
+                home.write(&theme_path(theme), "{}");
+            }
+            for language in ["en", "sv", "de", "fi"] {
+                home.write(&language_path(language), "{}");
+            }
+            let write_config = |(theme, language): (&str, &str)| {
+                home.config(&format!(r#"{{ "theme": "{theme}", "language": "{language}" }}"#));
+            };
+            let folders = Folders { shipped: home.0.join("shipped"), ..home.folders() };
+            let mut config = ("own/dark", "sv");
+            write_config(config);
+            let mut loaded_settings = LoadedSettings::read(folders.clone());
+            for event in events {
+                match *event {
+                    ChoiceEvent::Chosen => {
+                        // Both are refused if their files are gone.
+                        _ = loaded_settings.choose_theme_for_now("chosen/dark");
+                        _ = loaded_settings.choose_language_for_now("fi");
+                    }
+                    ChoiceEvent::ChosenFilesRemoved => {
+                        _ = fs::remove_file(home.0.join(theme_path("chosen/dark")));
+                        _ = fs::remove_file(home.0.join(language_path("fi")));
+                    }
+                    ChoiceEvent::ChosenFilesBroken | ChoiceEvent::ChosenFilesRestored => {
+                        let text = if *event == ChoiceEvent::ChosenFilesBroken { "{" } else { "{}" };
+                        home.write(&theme_path("chosen/dark"), text);
+                        home.write(&language_path("fi"), text);
+                    }
+                    ChoiceEvent::ConfigWritten(theme, language) => {
+                        config = (theme, language);
+                        write_config(config);
+                    }
+                    ChoiceEvent::Restarted => loaded_settings = LoadedSettings::read(folders.clone()),
+                }
+                // The bar reads the files again when they change, and saves the choices.
+                loaded_settings.reload();
+                home.write(
+                    ".local/state/ostrobar/temporary-choices.json",
+                    &loaded_settings.temporary_choices_json(),
+                );
+            }
+            (
+                config,
+                (loaded_settings.theme.name.clone(), loaded_settings.language.code.clone()),
+                loaded_settings.temporary_choices_json(),
+                fs::read_to_string(home.0.join(theme_path("chosen/dark"))).ok(),
+                events.last() == Some(&ChoiceEvent::Restarted),
+            )
+        },
+    );
+    assert_eq!(states.len(), 24);
+    for ((config_theme, config_language), (theme, language), _, chosen_file, has_restarted) in
+        states.into_keys()
+    {
+        assert!([config_theme, "chosen/dark"].contains(&theme.as_str()), "{theme} and not {config_theme}");
+        assert!([config_language, "fi"].contains(&language.as_str()));
+        if has_restarted && chosen_file.as_deref() != Some("{}") {
+            assert_eq!((theme.as_str(), language.as_str()), (config_theme, config_language));
+        }
+    }
 }

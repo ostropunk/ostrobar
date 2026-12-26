@@ -114,7 +114,9 @@ impl Alarms {
         if let Some(alarm) = self.find_mut(id) {
             alarm.on = is_on;
             alarm.snoozed = None;
-            if is_on {
+            // An alarm for an event keeps the event's day, which can be further away.
+            let is_event_ahead = !alarm.event_ids.is_empty() && alarm.at > now;
+            if is_on && !is_event_ahead {
                 alarm.at = next_time_of_day(alarm.minutes, now);
             }
         }
@@ -240,5 +242,103 @@ mod tests {
                 (is_daily, next_rings_at, None)
             );
         }
+    }
+
+    #[test]
+    fn an_alarm_for_an_event_keeps_its_day_when_its_turned_on_again() {
+        let mut alarms = Alarms::default();
+        let rings_at = NOW_MS + 3 * DAY_MS;
+        alarms.add_for_event("calendar:1", "Dentist", rings_at, NOW_MS);
+        let id = alarms.0[0].id.clone();
+        alarms.set_on(&id, false, NOW_MS);
+        alarms.set_on(&id, true, NOW_MS);
+        assert_eq!(alarms.0[0].due_at(), Some(rings_at));
+        // The event is over, so the next time is as good as any.
+        alarms.set_on(&id, false, NOW_MS);
+        let day_after = rings_at + DAY_MS / 2;
+        alarms.set_on(&id, true, day_after);
+        assert!(alarms.0[0].due_at().is_some_and(|due_at| due_at > day_after && due_at < day_after + DAY_MS));
+    }
+
+    #[derive(Debug, Clone, Copy)]
+    enum AlarmEvent {
+        SendEvent,
+        AddAtSameTime,
+        TurnOn,
+        TurnOff,
+        MakeDaily,
+        MakeSingle,
+        Delete,
+        /// What is due rings, and the user stops it.
+        DayPasses,
+        /// What is due rings, and the user snoozes it.
+        DayPassesAndIsSnoozed,
+        SnoozeEnds,
+    }
+
+    #[test]
+    fn whatever_the_user_does_an_event_rings_on_its_own_day() {
+        use AlarmEvent::{
+            AddAtSameTime, DayPasses, DayPassesAndIsSnoozed, Delete, MakeDaily, MakeSingle, SendEvent,
+            SnoozeEnds, TurnOff, TurnOn,
+        };
+        // It is this long so that there are few states: the same time of day comes back.
+        const SNOOZE_MS: i64 = DAY_MS / 2;
+        let event_at = NOW_MS + 3 * DAY_MS + 60 * 60_000;
+        let all_events = [
+            SendEvent,
+            AddAtSameTime,
+            TurnOn,
+            TurnOff,
+            MakeDaily,
+            MakeSingle,
+            Delete,
+            DayPasses,
+            DayPassesAndIsSnoozed,
+            SnoozeEnds,
+        ];
+        let run = |events: &[AlarmEvent]| {
+            let (mut alarms, mut now) = (Alarms::default(), NOW_MS);
+            for event in events {
+                let id = alarms.for_event("calendar:1").map(|alarm| alarm.id.clone()).unwrap_or_default();
+                match event {
+                    SendEvent if now < event_at => {
+                        alarms.add_for_event("calendar:1", "Dentist", event_at, now);
+                    }
+                    SendEvent => {}
+                    AddAtSameTime => alarms.add(minutes_of_day(event_at), false, now),
+                    TurnOn => alarms.set_on(&id, true, now),
+                    TurnOff => alarms.set_on(&id, false, now),
+                    MakeDaily => alarms.set_daily(&id, true),
+                    MakeSingle => alarms.set_daily(&id, false),
+                    Delete => alarms.remove(&id),
+                    DayPasses | DayPassesAndIsSnoozed | SnoozeEnds => {
+                        now += if matches!(event, SnoozeEnds) { SNOOZE_MS } else { DAY_MS };
+                        let due_alarms = alarms.take_due_alarms(now);
+                        if matches!(event, DayPassesAndIsSnoozed) {
+                            due_alarms.iter().for_each(|alarm| alarms.snooze(&alarm.id, now + SNOOZE_MS));
+                        }
+                    }
+                }
+                if let Some(alarm) = alarms.for_event("calendar:1").filter(|alarm| alarm.on && now < event_at)
+                {
+                    assert_eq!(alarm.due_at(), Some(event_at), "{events:?}");
+                }
+                assert!(alarms.0.iter().all(|alarm| alarm.due_at().is_none_or(|due_at| due_at > now)));
+                assert!(alarms.0.len() <= 2, "{events:?}");
+            }
+            // How long ago something was doesn't change anything.
+            let time_left = |time: i64| (time - now).max(0);
+            let listed_alarms = alarms
+                .0
+                .iter()
+                .map(|alarm| {
+                    let is_for_event = !alarm.event_ids.is_empty();
+                    (is_for_event, alarm.daily, alarm.on, time_left(alarm.at), alarm.snoozed.map(time_left))
+                })
+                .collect::<Vec<_>>();
+            (time_left(event_at), listed_alarms)
+        };
+        ostrobar_fuzz::explore(&all_events, run);
     }
 }

@@ -207,6 +207,11 @@ pub fn undo_change(change: &Change) -> io::Result<UndoResult> {
         return undo_setting(schema, key, before, after);
     }
     let Some(text) = folders::read_file(file)? else { return Ok(UndoResult::Missing) };
+    // Several changes to the same file share the copy from before the run, so undoing the last of them may have undone
+    // this one too.
+    if copy.as_ref().and_then(|copy| fs::read_to_string(copy).ok()).is_some_and(|old_text| old_text == text) {
+        return Ok(UndoResult::Restored);
+    }
     let new_text = match kind {
         ChangeKind::Written(written_text) if *written_text != text => return Ok(UndoResult::ChangedSince),
         ChangeKind::Written(_) => match copy {
@@ -369,5 +374,46 @@ mod tests {
         assert_eq!(home.read_text("dotfiles.json"), "new");
         assert_eq!(undo_last_run(&changes), [UndoResult::Restored]);
         assert!(link.is_symlink() && home.read_text("dotfiles.json") == "old");
+    }
+
+    /// Tries every run of up to three changes to the same file.
+    #[test]
+    fn undoing_a_whole_run_brings_the_file_back_and_says_so() {
+        #[derive(Debug, Clone, Copy)]
+        enum Event {
+            Write(&'static str),
+            Append,
+            ReplaceLine,
+        }
+        let events = [Event::Write("three\n"), Event::Write("four\n"), Event::Append, Event::ReplaceLine];
+        for old_text in [Some("one\ntwo\n"), None] {
+            ostrobar_fuzz::explore(&events, |events| {
+                let home = TestFolder::new("whole-run");
+                let file = home.0.join("made/config");
+                if let Some(old_text) = old_text {
+                    fs::create_dir_all(file.parent().unwrap()).unwrap();
+                    fs::write(&file, old_text).unwrap();
+                }
+                let mut changes = Changes::new(&home.0.join("state"));
+                for event in events.iter().take(3) {
+                    match event {
+                        Event::Write(text) => _ = changes.write_file("all", &file, text).unwrap(),
+                        Event::Append => changes.append("more", &file, "more\n").unwrap(),
+                        Event::ReplaceLine => {
+                            // It isn't recorded if the line isn't there.
+                            _ = changes.replace_lines("line", &file, vec![("two".into(), "2".into())]);
+                        }
+                    }
+                }
+                let new_text = fs::read_to_string(&file).ok();
+                let results = if changes.changes.is_empty() { Vec::new() } else { undo_last_run(&changes) };
+                assert!(!results.contains(&UndoResult::ChangedSince), "{events:?}: {results:?}");
+                assert_eq!(fs::read_to_string(&file).ok().as_deref(), old_text, "{events:?}");
+                (
+                    new_text,
+                    changes.changes.iter().map(|change| format!("{:?}", change.how)).collect::<Vec<_>>(),
+                )
+            });
+        }
     }
 }

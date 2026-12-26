@@ -89,8 +89,10 @@ enum WorkResult {
     Apps(Vec<App>),
     /// An expression and its answer.
     Answer(String, String),
-    Symbols(Symbols),
-    Clips(Vec<Clip>),
+    /// The symbols, and the language of their names.
+    Symbols(String, Symbols),
+    /// The number of the reading, and what it found.
+    Clips(u64, Vec<Clip>),
     /// The files of the pictures, by the ids of their clipboard entries. The number tells which opening of
     /// the card they were made for.
     Pictures(u64, HashMap<String, PathBuf>),
@@ -112,9 +114,15 @@ struct Launcher {
     is_calculating: bool,
     symbols: Option<Symbols>,
     is_loading_symbols: bool,
+    /// Reads the symbols, with their names in a language. A test has a stand-in for it.
+    load_symbols: fn(&str) -> Symbols,
     /// When the symbols are dropped from memory. None if that isn't planned.
     drop_symbols_at: Option<i64>,
     clips: Option<Vec<Clip>>,
+    /// Reads the clipboard history. A test has a stand-in for it.
+    read_clips: fn() -> Vec<Clip>,
+    /// How many times the clipboard history has been read. Only the latest reading is shown.
+    clip_reading_count: u64,
     picture_files: HashMap<String, PathBuf>,
     runtime_folder: TemporaryFolder,
     opening_count: u64,
@@ -159,10 +167,13 @@ impl Program for Launcher {
             is_calculating: false,
             symbols: None,
             is_loading_symbols: false,
+            load_symbols: Symbols::load,
             drop_symbols_at: None,
             clips: None,
+            read_clips: clips::read_history,
+            clip_reading_count: 0,
             picture_files: HashMap::new(),
-            runtime_folder: TemporaryFolder::new("launcher"),
+            runtime_folder: TemporaryFolder::new(&runtime_folder_name()),
             opening_count: 0,
             open_card: None,
             tab: Tab::Apps,
@@ -186,11 +197,13 @@ impl Program for Launcher {
                 self.sent_views.retain_instances(&instances);
             }
             ToPill::Surroundings { surroundings } => {
-                if surroundings.language != self.surroundings.language {
-                    self.symbols = None;
-                }
+                let has_new_language = surroundings.language != self.surroundings.language;
                 self.texts = load_texts(&surroundings);
                 self.surroundings = surroundings;
+                if has_new_language {
+                    self.symbols = None;
+                    self.load_tab_data();
+                }
             }
             ToPill::Prepare { .. } => self.load_apps(),
             ToPill::Opened { place, part, .. } => {
@@ -261,6 +274,15 @@ impl Program for Launcher {
     }
 }
 
+/// Returns the name of the folder for the pictures. Each test has its own, because the folder is emptied at the start.
+fn runtime_folder_name() -> String {
+    if cfg!(test) {
+        format!("launcher-test-{}-{:?}", std::process::id(), std::thread::current().id())
+    } else {
+        "launcher".into()
+    }
+}
+
 /// Removes the pill's files when it ends, so that pictures from the clipboard don't stay behind.
 impl Drop for Launcher {
     fn drop(&mut self) {
@@ -288,10 +310,19 @@ impl Launcher {
                     self.is_calculating = false;
                     self.start_calculation();
                 }
-                WorkResult::Symbols(symbols) => {
-                    (self.symbols, self.is_loading_symbols) = (Some(symbols), false)
+                WorkResult::Symbols(language, symbols) => {
+                    self.is_loading_symbols = false;
+                    if language == self.surroundings.language {
+                        self.symbols = Some(symbols);
+                    } else {
+                        self.load_tab_data();
+                    }
                 }
-                WorkResult::Clips(clips) if self.tab == Tab::Clipboard && self.open_card.is_some() => {
+                WorkResult::Clips(reading, clips)
+                    if reading == self.clip_reading_count
+                        && self.tab == Tab::Clipboard
+                        && self.open_card.is_some() =>
+                {
                     self.load_pictures(clips.clone());
                     self.clips = Some(clips);
                 }
@@ -302,7 +333,7 @@ impl Launcher {
                 }
                 // The card was closed in the meantime, so its pictures must not stay behind.
                 WorkResult::Pictures(..) if self.open_card.is_none() => self.runtime_folder.clear(),
-                WorkResult::Clips(_) | WorkResult::Pictures(..) => {}
+                WorkResult::Clips(..) | WorkResult::Pictures(..) => {}
             }
         }
         has_changes |= self.copied_until.take_if(|until| *until <= now()).is_some();
@@ -343,11 +374,16 @@ impl Launcher {
             self.drop_symbols_at = None;
             if self.symbols.is_none() && !self.is_loading_symbols {
                 self.is_loading_symbols = true;
-                let language = self.surroundings.language.clone();
-                self.work.start(move || WorkResult::Symbols(Symbols::load(&language)));
+                let (language, load_symbols) = (self.surroundings.language.clone(), self.load_symbols);
+                self.work.start(move || {
+                    let symbols = load_symbols(&language);
+                    WorkResult::Symbols(language, symbols)
+                });
             }
         } else if self.tab == Tab::Clipboard && self.clips.is_none() {
-            self.work.start(|| WorkResult::Clips(clips::read_history()));
+            self.clip_reading_count += 1;
+            let (reading, read_clips) = (self.clip_reading_count, self.read_clips);
+            self.work.start(move || WorkResult::Clips(reading, read_clips()));
         }
     }
 
@@ -554,4 +590,85 @@ fn first_item_id(view: &View) -> Option<String> {
         _ => None,
     });
     first_item.map(|item| item.id.clone())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        sync::atomic::{AtomicU32, Ordering},
+        thread,
+        time::Duration,
+    };
+
+    fn new_pill() -> (Bar, Launcher) {
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "launcher", serde_json::json!({})).unwrap();
+        let mut pill = Launcher::start(&bar, start).unwrap();
+        pill.load_symbols = |language| {
+            thread::sleep(Duration::from_millis(50));
+            Symbols::with_name(language)
+        };
+        pill.read_clips = Vec::new;
+        (bar, pill)
+    }
+
+    fn open_tab(bar: &Bar, pill: &mut Launcher, tab: Tab) {
+        let place = Place::for_instance("launcher");
+        let opened = ToPill::Opened { place: place.clone(), part: Part::Full, rows: 0 };
+        pill.handle_message(bar, opened).unwrap();
+        let action = format!("tab:{}", tab.name());
+        pill.handle_message(bar, ToPill::Action { place, action, value: None }).unwrap();
+    }
+
+    fn change_language(bar: &Bar, pill: &mut Launcher, language: &str) {
+        let surroundings = Surroundings { language: language.into(), ..Surroundings::default() };
+        pill.handle_message(bar, ToPill::Surroundings { surroundings }).unwrap();
+    }
+
+    /// Updates the pill until this is so. Returns false if it takes too long.
+    fn wait_for(bar: &Bar, pill: &mut Launcher, is_so: impl Fn(&Launcher) -> bool) -> bool {
+        for _ in 0..200 {
+            pill.update(bar).unwrap();
+            if is_so(pill) {
+                return true;
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+        false
+    }
+
+    #[test]
+    fn the_symbols_follow_the_language() {
+        let (bar, mut pill) = new_pill();
+        change_language(&bar, &mut pill, "en");
+        open_tab(&bar, &mut pill, Tab::Emoji);
+        change_language(&bar, &mut pill, "sv");
+        let has_names_in = |pill: &Launcher, language: &str| {
+            pill.symbols.as_ref().is_some_and(|symbols| symbols.first_name() == Some(language))
+        };
+        assert!(wait_for(&bar, &mut pill, |pill| !pill.is_loading_symbols && has_names_in(pill, "sv")));
+        change_language(&bar, &mut pill, "de");
+        assert!(wait_for(&bar, &mut pill, |pill| has_names_in(pill, "de")), "the tab is still open");
+    }
+
+    #[test]
+    fn an_old_clipboard_history_doesnt_replace_a_newer_one() {
+        static READING_COUNT: AtomicU32 = AtomicU32::new(0);
+        let (bar, mut pill) = new_pill();
+        pill.read_clips = || {
+            let is_first = READING_COUNT.fetch_add(1, Ordering::SeqCst) == 0;
+            thread::sleep(Duration::from_millis(if is_first { 200 } else { 0 }));
+            vec![Clip::with_text(if is_first { "old" } else { "new" })]
+        };
+        open_tab(&bar, &mut pill, Tab::Clipboard);
+        assert!(wait_for(&bar, &mut pill, |_| READING_COUNT.load(Ordering::SeqCst) == 1));
+        pill.handle_message(&bar, ToPill::Closed { place: Place::for_instance("launcher"), by_tab: false })
+            .unwrap();
+        open_tab(&bar, &mut pill, Tab::Clipboard);
+        assert!(wait_for(&bar, &mut pill, |pill| pill.clips.is_some()));
+        thread::sleep(Duration::from_millis(300));
+        pill.update(&bar).unwrap();
+        assert_eq!(pill.clips, Some(vec![Clip::with_text("new")]));
+    }
 }

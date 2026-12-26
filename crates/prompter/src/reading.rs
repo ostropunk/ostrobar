@@ -172,10 +172,10 @@ impl Reader {
     fn move_to(&mut self, place: f64) {
         self.progress =
             if self.layout.height > 0.0 { (place / self.layout.height).clamp(0.0, 1.0) } else { 0.0 };
-        match self.state {
-            State::Finished if self.progress < 1.0 => self.state = State::Paused,
-            State::Running if self.progress >= 1.0 => self.state = State::Finished,
-            _ => {}
+        if self.progress >= 1.0 && self.word_count > 0.0 {
+            self.state = State::Finished;
+        } else if self.state == State::Finished {
+            self.state = State::Paused;
         }
     }
 
@@ -298,5 +298,56 @@ mod tests {
         let mut reader = Reader::new(10.0, 130.0, 0.0, false);
         reader.toggle();
         assert!(reader.time_to_next_step() >= Some(MIN_STEP_TIME));
+    }
+
+    /// Tries every order of what can happen, for a text of three lines and two parts.
+    #[test]
+    fn it_has_finished_exactly_when_it_is_at_the_end() {
+        type Event = (&'static str, fn(&mut Reader));
+        let events: [Event; 10] = [
+            ("toggle", Reader::toggle),
+            ("restart", Reader::restart),
+            ("line forward", |reader| reader.move_by_line(true)),
+            ("line back", |reader| reader.move_by_line(false)),
+            ("part forward", |reader| reader.move_by_part(true)),
+            ("part back", |reader| reader.move_by_part(false)),
+            ("a second", |reader| reader.advance(Duration::from_secs(1))),
+            ("faster", |reader| reader.change_speed(60.0)),
+            ("slower", |reader| reader.change_speed(-60.0)),
+            ("another screen", |reader| {
+                let scale = if reader.layout.height > 60.0 { 1.0 } else { 2.0 };
+                reader.set_layout(layout_of_three_lines(scale));
+            }),
+        ];
+        for (word_count, reduces_motion) in [(3.0, false), (3.0, true), (0.0, false)] {
+            let event_numbers: Vec<usize> = (0..events.len()).collect();
+            ostrobar_fuzz::explore(&event_numbers, |event_numbers| {
+                let mut reader = Reader::new(word_count, 60.0, 2.0, reduces_motion);
+                reader.set_layout(layout_of_three_lines(1.0));
+                for number in event_numbers {
+                    // The speed has few values here, so that there is an end to what can happen.
+                    let speed_before = reader.words_per_minute;
+                    events[*number].1(&mut reader);
+                    if ![60.0, 120.0].contains(&reader.words_per_minute) {
+                        reader.words_per_minute = speed_before;
+                    }
+                }
+                let names: Vec<_> = event_numbers.iter().map(|number| events[*number].0).collect();
+                let is_at_end = reader.progress >= 1.0;
+                assert!((0.0..=1.0).contains(&reader.progress), "{names:?}: {reader:?}");
+                assert_eq!(
+                    reader.state == State::Finished,
+                    is_at_end && word_count > 0.0,
+                    "{names:?}: {reader:?}"
+                );
+                assert_eq!(reader.time_to_next_step().is_some(), reader.is_moving(), "{names:?}: {reader:?}");
+                format!("{reader:?}")
+            });
+        }
+    }
+
+    fn layout_of_three_lines(scale: f64) -> Layout {
+        let line_starts = [0.0, 20.0, 40.0].map(|start| start * scale).to_vec();
+        Layout { height: 60.0 * scale, line_starts, part_starts: vec![0.0, 40.0 * scale] }
     }
 }

@@ -914,6 +914,7 @@ dependencies = [
  "cairo-rs",
  "gio",
  "jiff",
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "pangocairo",
@@ -934,6 +935,7 @@ dependencies = [
  "log",
  "ostrobar-compositor",
  "ostrobar-core",
+ "ostrobar-fuzz",
  "ostrobar-protocol",
  "rustix",
  "serde",
@@ -968,6 +970,7 @@ dependencies = [
 name = "ostrobar-brightness"
 version = "0.2.0"
 dependencies = [
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde_json",
@@ -979,6 +982,7 @@ version = "0.2.0"
 dependencies = [
  "gio",
  "ostrobar-core",
+ "ostrobar-fuzz",
  "serde_json",
 ]
 
@@ -986,6 +990,7 @@ dependencies = [
 name = "ostrobar-button"
 version = "0.2.0"
 dependencies = [
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
 ]
@@ -1020,12 +1025,14 @@ dependencies = [
  "ostrobar-bus",
  "ostrobar-pill",
  "ostrobar-protocol",
+ "serde_json",
 ]
 
 [[package]]
 name = "ostrobar-clock"
 version = "0.2.0"
 dependencies = [
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "rustix",
@@ -1052,6 +1059,7 @@ version = "0.2.0"
 dependencies = [
  "jiff",
  "log",
+ "ostrobar-fuzz",
  "ostrobar-protocol",
  "pure-rust-locales",
  "serde",
@@ -1092,6 +1100,7 @@ dependencies = [
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1153,6 +1162,7 @@ version = "0.2.0"
 dependencies = [
  "async-channel",
  "gio",
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde",
@@ -1232,6 +1242,7 @@ dependencies = [
  "jiff",
  "ostrobar-compositor",
  "ostrobar-core",
+ "ostrobar-fuzz",
  "ostrobar-theming",
  "rustix",
  "serde",
@@ -1293,6 +1304,7 @@ version = "0.2.0"
 dependencies = [
  "async-channel",
  "gio",
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
 ]

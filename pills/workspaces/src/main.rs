@@ -7,7 +7,7 @@
 mod pictures;
 
 use ostrobar_pill::{
-    Bar, Program, SentTabs, Settings, Start, Texts,
+    Bar, Program, SentTabs, Settings, Start, TemporaryFolder, Texts,
     compositor::{self, Command, Compositor, State, StateWatch, Window, Workspace},
     elements::{column, line, scrollable, text, view},
     is_not_turned_off, list_setting, load_texts, run,
@@ -56,7 +56,7 @@ impl Program for Workspaces {
             texts: load_texts(&surroundings),
             settings: read_settings(&instances),
             compositor: compositor::current(),
-            pictures: Pictures::new(waker.clone()),
+            pictures: Pictures::new(TemporaryFolder::new("workspaces"), waker.clone()),
             watch: StateWatch::start(move || waker.wake()),
             state: State::default(),
             tabs: SentTabs::default(),

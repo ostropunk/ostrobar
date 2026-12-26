@@ -184,6 +184,8 @@ type DrawnTile = (Tile, Option<Vec<u8>>);
 /// What a thread has fetched, read or drawn.
 #[derive(Default)]
 struct WorkResult {
+    /// The value of `clear_count` when the thread started.
+    clear_count: u64,
     /// It was fetched from a server, so a connection is free again.
     is_fetched: bool,
     tiles: Vec<DrawnTile>,
@@ -211,6 +213,8 @@ pub struct Tiles {
     last_drawings: (u64, u64),
     /// The tiles that are being fetched or drawn.
     pending: HashSet<Tile>,
+    /// How many times the tiles have been cleared. What was on its way then may have the old language, so it isn't used.
+    clear_count: u64,
     /// The tiles that couldn't be had, and when they may be asked for again.
     retry_at: HashMap<Tile, i64>,
     work: Option<Work<WorkResult>>,
@@ -248,9 +252,8 @@ impl Tiles {
     /// `missing_tiles`.
     pub fn request(&mut self, missing_tiles: &[Tile], settings: TileSettings) {
         let Some(work) = &self.work else { return };
-        let now = now();
+        let clear_count = self.clear_count;
         self.last_drawings = (self.last_drawings.1, self.use_count);
-        self.retry_at.retain(|_, retry_at| *retry_at > now);
         let to_request = missing_tiles
             .iter()
             .filter(|tile| !self.pending.contains(tile) && !self.retry_at.contains_key(tile));
@@ -278,7 +281,11 @@ impl Tiles {
             };
             self.pending.extend(group.iter().cloned());
             let (group, layers) = (group.clone(), layers.clone());
-            work.start(move || WorkResult { tiles: draw_group(group, &layers), ..WorkResult::default() });
+            work.start(move || WorkResult {
+                clear_count,
+                tiles: draw_group(group, &layers),
+                ..WorkResult::default()
+            });
             false
         });
         let (osm_server, language) = (settings.osm_server.to_owned(), settings.language.to_owned());
@@ -289,7 +296,10 @@ impl Tiles {
         for groups in on_disk.chunks(if needs_drawing { 1 } else { on_disk.len().max(1) }) {
             self.pending.extend(groups.iter().flatten().cloned());
             let (groups, osm_server, language) = (groups.to_vec(), osm_server.clone(), language.clone());
-            work.start(move || read_and_draw_groups(groups, &osm_server, &language));
+            work.start(move || WorkResult {
+                clear_count,
+                ..read_and_draw_groups(groups, &osm_server, &language)
+            });
         }
         for groups in to_fetch.chunks(FILES_PER_FETCH) {
             if self.open_connections >= MAX_CONNECTIONS {
@@ -300,9 +310,26 @@ impl Tiles {
             let (groups, osm_server, language) = (groups.to_vec(), osm_server.clone(), language.clone());
             work.start(move || {
                 fetch_groups(&groups, &osm_server);
-                WorkResult { is_fetched: true, ..read_and_draw_groups(groups, &osm_server, &language) }
+                WorkResult {
+                    clear_count,
+                    is_fetched: true,
+                    ..read_and_draw_groups(groups, &osm_server, &language)
+                }
             });
         }
+    }
+
+    /// Returns when a tile that couldn't be had may be asked for again.
+    pub fn next_retry_at(&self) -> Option<i64> {
+        self.retry_at.values().copied().min()
+    }
+
+    /// Forgets the tiles that may be asked for again now. Returns true if there were any, and the map must then be
+    /// drawn again to ask for them.
+    pub fn take_due_retries(&mut self) -> bool {
+        let (now, waiting_count) = (now(), self.retry_at.len());
+        self.retry_at.retain(|_, retry_at| *retry_at > now);
+        self.retry_at.len() < waiting_count
     }
 
     /// Takes in what the threads have finished. Returns true if there was anything: there may be new tiles,
@@ -312,6 +339,10 @@ impl Tiles {
         while let Some(result) = self.work.as_ref().and_then(Work::take_result) {
             has_results = true;
             self.open_connections -= usize::from(result.is_fetched);
+            if result.clear_count != self.clear_count {
+                result.tiles.iter().for_each(|(tile, _)| _ = self.pending.remove(tile));
+                continue;
+            }
             for (data, layers, names) in result.data_files {
                 self.names.insert(data, names);
                 self.data_files.retain(|(cached_data, _)| *cached_data != data);
@@ -357,8 +388,10 @@ impl Tiles {
         self.names.retain(|data, _| used_data.contains(data));
     }
 
-    /// Frees the memory when no map is visible.
+    /// Forgets all the tiles, to free the memory when no map is visible, or because they have the wrong language or
+    /// come from the wrong server.
     pub fn clear(&mut self) {
+        self.clear_count += 1;
         self.cached.clear();
         self.names.clear();
         self.data_files.clear();
@@ -373,6 +406,10 @@ fn find_layers<'a>(
 }
 
 fn cache_folder() -> Option<PathBuf> {
+    // The tests never touch the user's own map.
+    if cfg!(test) {
+        return Some(env::temp_dir().join(format!("ostrobar-atlas-{}", std::process::id())));
+    }
     let configured = env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|path| path.is_absolute());
     configured
         .or_else(|| env::home_dir().map(|home| home.join(".cache")))
@@ -615,5 +652,40 @@ mod tests {
         let tile = Tile { layer: "osm", z: 1, x: 0, y: 1, style: TileStyle::Dark };
         assert!(tile_file(&tile, LAYERS[0].address).ends_with("osm/1/0/1.png"));
         assert!(tile_file(&tile, "https://x.org/t/").ends_with("https___x_org_t_/1/0/1.png"));
+    }
+
+    #[test]
+    fn a_tile_that_was_on_its_way_when_the_language_changed_is_not_used() {
+        let waker = ostrobar_pill::Bar::stand_in().waker().expect("a waker");
+        let mut tiles = Tiles::new(waker);
+        let tile = Tile { layer: "osm", z: 1, x: 0, y: 1, style: TileStyle::Original };
+        let mut receive_tile = |clears_meanwhile: bool| {
+            tiles.pending.insert(tile.clone());
+            let pixels = Some(vec![0; (TILE_SIDE * TILE_SIDE * 4) as usize]);
+            let drawn = vec![(tile.clone(), pixels)];
+            let clear_count = tiles.clear_count;
+            let work = tiles.work.as_ref().expect("work");
+            work.start(move || WorkResult { clear_count, tiles: drawn, ..WorkResult::default() });
+            if clears_meanwhile {
+                tiles.clear();
+            }
+            while !tiles.take_results() {
+                thread::yield_now();
+            }
+            (tiles.is_busy(), tiles.get(&tile).is_some())
+        };
+        assert_eq!(receive_tile(true), (false, false));
+        assert_eq!(receive_tile(false), (false, true));
+    }
+
+    #[test]
+    fn a_missing_tile_is_asked_for_again_when_its_time_has_come() {
+        let mut tiles = Tiles::default();
+        let tile = |x| Tile { layer: "osm", z: 1, x, y: 0, style: TileStyle::Original };
+        let later = now() + RETRY_DELAY_MS;
+        tiles.retry_at = HashMap::from([(tile(0), now()), (tile(1), later)]);
+        assert!(tiles.take_due_retries());
+        assert_eq!(tiles.next_retry_at(), Some(later));
+        assert!(!tiles.take_due_retries());
     }
 }

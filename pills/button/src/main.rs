@@ -93,6 +93,8 @@ struct Button {
     is_waiting_for_check: bool,
     /// The number of the command that is running, and when it started. None if no command is running.
     running_command: Option<(u64, i64)>,
+    /// What the switch goes back to if the command fails: what it was before, or what a check has said since.
+    is_on_after_failure: bool,
     /// The number of the check that is running.
     running_check: Option<u64>,
     /// When the next check is due.
@@ -113,23 +115,31 @@ impl Button {
         !self.is_waiting_for_check
     }
 
-    /// Returns the command to run, or None if the user hasn't written one. A switch shows its new state at
-    /// once, before the command has ended.
-    fn choose_command_and_switch(&mut self, task_number: u64, now: i64) -> Option<String> {
+    /// Returns the command to run. A switch shows its new state at once, before the command has ended. If there
+    /// is nothing to run, nothing changes, and a command that is already running isn't forgotten.
+    fn choose_command_and_switch(&mut self, task_number: u64, now: i64) -> Result<String, NothingToRun> {
         let settings = &self.settings;
         let command_line =
             if settings.is_switch() && self.is_on { &settings.off_command } else { &settings.on_command };
-        let command_line = Some(command_line.clone()).filter(|command_line| !command_line.is_empty())?;
+        if command_line.is_empty() {
+            return Err(NothingToRun::NotWritten);
+        }
+        if let Some(refused_part) = guard::find_refused_part(command_line) {
+            return Err(NothingToRun::Refused(refused_part));
+        }
+        let command_line = command_line.clone();
+        self.is_on_after_failure = self.is_on;
         self.is_on = settings.is_switch() && !self.is_on;
         (self.running_command, self.running_check) = (Some((task_number, now)), None);
-        Some(command_line)
+        Ok(command_line)
     }
 
-    /// Handles the end of the command. If it failed, a switch goes back to its old state.
+    /// Handles the end of the command. If it failed, the switch isn't turned after all.
     fn handle_command_end(&mut self, has_succeeded: bool) {
-        (self.running_command, self.planned_check_at) = (None, 0);
-        if !has_succeeded && self.settings.is_switch() {
-            self.is_on = !self.is_on;
+        // A check that is still running may have looked before the command had its effect.
+        (self.running_command, self.running_check, self.planned_check_at) = (None, None, 0);
+        if !has_succeeded {
+            self.is_on = self.is_on_after_failure;
         }
     }
 
@@ -138,6 +148,7 @@ impl Button {
     fn handle_check_result(&mut self, is_on: bool, now: i64) -> bool {
         (self.running_check, self.is_on, self.planned_check_at) =
             (None, is_on, now + self.settings.check_interval_ms);
+        self.is_on_after_failure = is_on;
         std::mem::take(&mut self.is_waiting_for_check)
     }
 
@@ -152,6 +163,15 @@ impl Button {
         };
         can_check.then(|| if self.is_waiting_for_check { 0 } else { planned_time() })
     }
+}
+
+/// Why a click doesn't run a command.
+#[derive(Debug, PartialEq)]
+enum NothingToRun {
+    /// The user hasn't written a command.
+    NotWritten,
+    /// The command has this part, which is too dangerous.
+    Refused(String),
 }
 
 /// A command that was started by a click.
@@ -310,20 +330,15 @@ impl Buttons {
         let Some(settings) = self.buttons.get(instance).map(|button| &button.settings) else { return };
         let (name, is_switch) = (self.display_name(settings), settings.is_switch());
         let Some(button) = self.buttons.get_mut(instance) else { return };
-        let was_on = button.is_on;
         self.last_task_number += 1;
-        let Some(command_line) = button.choose_command_and_switch(self.last_task_number, now()) else {
-            return notification::show(
-                "dialog-information",
-                false,
-                &name,
-                &self.texts.t("no_command_yet", &[]),
-            );
+        let command_line = match button.choose_command_and_switch(self.last_task_number, now()) {
+            Ok(command_line) => command_line,
+            Err(NothingToRun::Refused(refused_part)) => return self.notify_refusal(&name, &refused_part),
+            Err(NothingToRun::NotWritten) => {
+                let text = self.texts.t("no_command_yet", &[]);
+                return notification::show("dialog-information", false, &name, &text);
+            }
         };
-        if let Some(refused_part) = guard::find_refused_part(&command_line) {
-            (button.running_command, button.is_on) = (None, was_on);
-            return self.notify_refusal(&name, &refused_part);
-        }
         let command =
             StartedCommand { task_number: self.last_task_number, button_name: name, command_line, is_switch };
         self.work.start(move || {
@@ -461,23 +476,27 @@ mod tests {
             assert!(button.handle_click(0));
             assert_eq!(
                 (button.choose_command_and_switch(task_number, 0).as_deref(), button.is_on),
-                (Some("on"), false)
+                (Ok("on"), false)
             );
         }
         assert_eq!(button.next_check_at(), None, "only a switch is checked");
-        assert_eq!(Button::default().choose_command_and_switch(1, 0), None, "no command");
+        assert_eq!(
+            Button::default().choose_command_and_switch(1, 0),
+            Err(NothingToRun::NotWritten),
+            "no command"
+        );
     }
 
     #[test]
     fn a_switch_alternates_between_its_commands() {
         let mut switch = new_button("off", "");
         assert!(switch.handle_click(0));
-        assert_eq!((switch.choose_command_and_switch(1, 0).as_deref(), switch.is_on), (Some("on"), true));
+        assert_eq!((switch.choose_command_and_switch(1, 0).as_deref(), switch.is_on), (Ok("on"), true));
         assert!(!switch.handle_click(STARTING_TIME_MS - 1), "it's being turned on");
         assert!(switch.handle_click(STARTING_TIME_MS), "one that goes on can be turned off");
         switch.handle_command_end(true);
         assert!(switch.handle_click(0));
-        assert_eq!((switch.choose_command_and_switch(2, 0).as_deref(), switch.is_on), (Some("off"), false));
+        assert_eq!((switch.choose_command_and_switch(2, 0).as_deref(), switch.is_on), (Ok("off"), false));
         switch.handle_command_end(false);
         assert!(switch.is_on, "it couldn't be turned off");
     }
@@ -493,7 +512,7 @@ mod tests {
         switch.running_check = Some(1);
         assert_eq!(switch.next_check_at(), None, "one at a time");
         assert!(switch.handle_check_result(true, 500), "something else had turned it on");
-        assert_eq!((switch.choose_command_and_switch(2, 500).as_deref(), switch.is_on), (Some("off"), false));
+        assert_eq!((switch.choose_command_and_switch(2, 500).as_deref(), switch.is_on), (Ok("off"), false));
         assert_eq!(
             switch.next_check_at(),
             Some(500 + CHECK_DELAY_DURING_COMMAND_MS),
@@ -501,6 +520,141 @@ mod tests {
         );
         switch.handle_command_end(true);
         assert_eq!(switch.next_check_at(), Some(0), "at once after it");
+    }
+
+    #[test]
+    fn a_refused_command_does_not_make_the_running_one_forgotten() {
+        let mut switch = new_button("sudo off", "");
+        assert_eq!(switch.choose_command_and_switch(1, 0).as_deref(), Ok("on"));
+        assert!(matches!(switch.choose_command_and_switch(2, 0), Err(NothingToRun::Refused(_))));
+        assert_eq!((switch.running_command, switch.is_on), (Some((1, 0)), true));
+        switch.handle_command_end(false);
+        assert!(!switch.is_on, "it couldn't be turned on");
+    }
+
+    /// What can happen to a switch, to its commands and to what it turns on.
+    #[derive(Debug, Clone, Copy)]
+    enum Event {
+        Click,
+        CheckStarts,
+        CheckEnds,
+        /// What the command turns on or off has changed, and the command goes on.
+        CommandTakesEffect,
+        CommandSucceeds,
+        CommandFails,
+        TimePasses,
+    }
+
+    /// A switch together with what it turns on. No command is run.
+    struct Lamp {
+        switch: Button,
+        now: i64,
+        last_task_number: u64,
+        is_lit: bool,
+        /// The number of the latest command, and whether it turns the lamp on. None if it has ended.
+        command: Option<(u64, bool)>,
+        /// The number of the check that runs, and what it saw.
+        check: Option<(u64, bool)>,
+        /// The lamp is as the last check said, and no command has been started since.
+        is_known: bool,
+    }
+
+    impl Lamp {
+        fn start_command(&mut self) {
+            self.last_task_number += 1;
+            let command_line = self.switch.choose_command_and_switch(self.last_task_number, self.now);
+            if let Ok(command_line) = command_line {
+                (self.command, self.is_known) = (Some((self.last_task_number, command_line == "on")), false);
+            }
+        }
+
+        fn handle_event(&mut self, event: Event) {
+            match event {
+                Event::Click if self.switch.handle_click(self.now) => self.start_command(),
+                Event::CheckStarts
+                    if self.switch.next_check_at().is_some_and(|due_at| due_at <= self.now) =>
+                {
+                    self.last_task_number += 1;
+                    self.switch.running_check = Some(self.last_task_number);
+                    self.check = Some((self.last_task_number, self.is_lit));
+                }
+                Event::CheckEnds => {
+                    let Some((task_number, was_lit)) = self.check.take() else { return };
+                    if self.switch.running_check == Some(task_number) {
+                        self.is_known = was_lit == self.is_lit;
+                        if self.switch.handle_check_result(was_lit, self.now) {
+                            self.start_command();
+                        }
+                    }
+                }
+                Event::CommandTakesEffect => {
+                    if let Some((_, turns_on)) = self.command {
+                        self.is_known &= self.is_lit == turns_on;
+                        self.is_lit = turns_on;
+                    }
+                }
+                Event::CommandSucceeds
+                    if self.command.is_some_and(|(_, turns_on)| turns_on != self.is_lit) => {}
+                Event::CommandSucceeds | Event::CommandFails => {
+                    let Some((task_number, _)) = self.command.take() else { return };
+                    assert_eq!(self.switch.running_command.map(|(number, _)| number), Some(task_number));
+                    self.switch.handle_command_end(matches!(event, Event::CommandSucceeds));
+                }
+                Event::TimePasses => self.now += STARTING_TIME_MS,
+                Event::Click | Event::CheckStarts => {}
+            }
+        }
+
+        /// Returns everything that decides what happens next.
+        fn state(&self) -> impl Ord + Clone + use<> {
+            let Button {
+                is_on, is_waiting_for_check, running_command, running_check, planned_check_at, ..
+            } = self.switch;
+            let command_age = running_command
+                .map(|(_, started_at)| (self.now - started_at).min(CHECK_DELAY_DURING_COMMAND_MS));
+            (
+                (is_on, is_waiting_for_check, command_age, (planned_check_at - self.now).max(0)),
+                (self.is_lit, self.command.map(|(_, turns_on)| turns_on), self.is_known),
+                self.check.map(|(task_number, was_lit)| (was_lit, running_check == Some(task_number))),
+            )
+        }
+    }
+
+    #[test]
+    fn a_switch_shows_what_is_true_whatever_happens() {
+        let events = [
+            Event::Click,
+            Event::CheckStarts,
+            Event::CheckEnds,
+            Event::CommandTakesEffect,
+            Event::CommandSucceeds,
+            Event::CommandFails,
+            Event::TimePasses,
+        ];
+        for check_command in ["check", ""] {
+            ostrobar_fuzz::explore(&events, |events| {
+                let mut switch = new_button("off", check_command);
+                switch.settings.check_interval_ms = 2 * STARTING_TIME_MS;
+                let mut lamp = Lamp {
+                    switch,
+                    now: 0,
+                    last_task_number: 0,
+                    is_lit: false,
+                    command: None,
+                    check: None,
+                    is_known: false,
+                };
+                events.iter().for_each(|event| lamp.handle_event(*event));
+                let (is_on, is_lit) = (lamp.switch.is_on, lamp.is_lit);
+                assert!(!lamp.is_known || is_on == is_lit, "the last check was right: {events:?}");
+                // While a command runs, the switch already shows what it is going to be.
+                let is_at_rest = lamp.command.is_none() && lamp.switch.settings.is_checked();
+                let is_checked_soon = lamp.switch.running_check.is_some()
+                    || lamp.switch.next_check_at().is_some_and(|due_at| due_at <= lamp.now);
+                assert!(!is_at_rest || is_checked_soon || is_on == is_lit, "nobody would notice: {events:?}");
+                lamp.state()
+            });
+        }
     }
 
     #[test]

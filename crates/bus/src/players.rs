@@ -1,6 +1,6 @@
 //! The media players on the session bus, through MPRIS: what each one plays, and how to control it.
 
-use crate::json_object;
+use crate::{MAX_RETRIES, RETRY_PAUSE, json_object};
 use gio::{BusType, Cancellable, DBusCallFlags, DBusConnection, DBusSignalFlags, glib};
 use glib::{Variant, prelude::*};
 use ostrobar_core::keep_running;
@@ -104,7 +104,8 @@ impl Players {
                 *shared_players.lock().unwrap_or_else(PoisonError::into_inner) = Some(players);
                 wake();
             };
-            follow_players(on_change, on_started).map_err(io::Error::other)
+            let connect = || gio::bus_get_sync(BusType::Session, Cancellable::NONE);
+            follow_players(connect, on_change, on_started).map_err(io::Error::other)
         });
         Self(latest_players)
     }
@@ -186,6 +187,8 @@ struct KnownPlayer {
     is_asking: bool,
     /// The player changed while it was being asked, so it has to be asked again.
     must_ask_again: bool,
+    /// How many times it has been asked again because it couldn't answer.
+    retries: u32,
 }
 
 struct Follower {
@@ -196,12 +199,13 @@ struct Follower {
 
 /// Follows the players until the connection to the bus is lost.
 fn follow_players(
+    connect: impl FnOnce() -> Result<DBusConnection, glib::Error>,
     on_change: impl Fn(Vec<Player>) + 'static,
     on_started: &mut dyn FnMut(),
 ) -> Result<(), glib::Error> {
     let context = glib::MainContext::new();
     let follow_until_closed = || {
-        let bus = gio::bus_get_sync(BusType::Session, Cancellable::NONE)?;
+        let bus = connect()?;
         bus.set_exit_on_close(false);
         let main_loop = glib::MainLoop::new(Some(&context), false);
         let closed_handler = bus.connect_closed({
@@ -237,9 +241,11 @@ fn follow_players(
         let make_change_handler = || {
             let follower = follower.clone();
             move |signal: gio::DBusSignalRef| {
-                let player_index =
-                    follower.players.borrow().iter().position(|player| player.owner == signal.sender_name);
-                player_index.into_iter().for_each(|player_index| follower.refresh_player(player_index));
+                let players = follower.players.borrow();
+                let names = players.iter().filter(|player| player.owner == signal.sender_name);
+                let names: Vec<_> = names.map(|player| player.name.clone()).collect();
+                drop(players);
+                names.iter().for_each(|name| follower.refresh_player(name));
             }
         };
         let no_flags = DBusSignalFlags::NONE;
@@ -343,35 +349,35 @@ impl Follower {
             }
             return;
         }
-        let (name, owner) = (name.to_owned(), owner.to_owned());
         let new_player = KnownPlayer {
-            name,
-            owner,
+            name: name.into(),
+            owner: owner.into(),
             identity: String::new(),
             player: None,
             is_asking: false,
             must_ask_again: false,
+            retries: 0,
         };
         self.players.borrow_mut().push(new_player);
-        // The index is read first, so that the list isn't borrowed while `refresh_player` changes it.
-        let last_index = self.players.borrow().len() - 1;
-        self.refresh_player(last_index);
+        self.refresh_player(name);
     }
 
     /// Asks a player for its whole state. The signal about a change isn't enough, because not all players
     /// include the position in the track.
-    fn refresh_player(self: &Rc<Self>, player_index: usize) {
+    fn refresh_player(self: &Rc<Self>, name: &str) {
         let owner = {
             let mut players = self.players.borrow_mut();
-            let Some(player) = players.get_mut(player_index) else { return };
+            let Some(player) = players.iter_mut().find(|player| player.name == name) else { return };
             if std::mem::replace(&mut player.is_asking, true) {
                 player.must_ask_again = true;
                 return;
             }
             player.owner.clone()
         };
-        let follower = self.clone();
+        let (follower, name) = (self.clone(), name.to_owned());
         glib::MainContext::ref_thread_default().spawn_local(async move {
+            // A program can have several names, and each of them is a player of its own here.
+            let is_same = |player: &KnownPlayer| player.name == name && player.owner == owner;
             loop {
                 let parameters = |interface: &str| Some((interface,).to_variant());
                 let answer = follower
@@ -383,11 +389,8 @@ impl Follower {
                         parameters(PLAYER_INTERFACE),
                     )
                     .await;
-                let is_known = follower
-                    .players
-                    .borrow()
-                    .iter()
-                    .any(|player| player.owner == owner && player.player.is_some());
+                let is_known =
+                    follower.players.borrow().iter().any(|player| is_same(player) && player.player.is_some());
                 let identity_answer = match is_known {
                     true => None,
                     false => {
@@ -405,21 +408,29 @@ impl Follower {
                 let to_object = |answer: Option<Variant>| {
                     answer.and_then(|value| json_object(&value.try_child_value(0)?))
                 };
-                let mut players = follower.players.borrow_mut();
-                // The player may have gone in the meantime.
-                let Some(player) = players.iter_mut().find(|player| player.owner == owner) else { return };
-                if let Some(properties) = to_object(identity_answer) {
-                    player.identity =
-                        properties.get("Identity").and_then(Json::as_str).unwrap_or_default().into();
-                }
-                if let Some(properties) = to_object(answer) {
-                    player.player =
-                        Some(Player::from_properties(&player.name, &player.identity, &properties));
-                }
-                let must_ask_again = std::mem::take(&mut player.must_ask_again);
-                player.is_asking = must_ask_again;
-                drop(players);
+                let (must_ask_again, must_retry) = {
+                    let mut players = follower.players.borrow_mut();
+                    // The player may have gone in the meantime.
+                    let Some(player) = players.iter_mut().find(|player| is_same(player)) else { return };
+                    if let Some(properties) = to_object(identity_answer) {
+                        player.identity =
+                            properties.get("Identity").and_then(Json::as_str).unwrap_or_default().into();
+                    }
+                    if let Some(properties) = to_object(answer) {
+                        player.player =
+                            Some(Player::from_properties(&player.name, &player.identity, &properties));
+                    }
+                    player.is_asking = std::mem::take(&mut player.must_ask_again);
+                    let must_retry =
+                        !player.is_asking && player.player.is_none() && player.retries < MAX_RETRIES;
+                    player.retries += u32::from(must_retry);
+                    (player.is_asking, must_retry)
+                };
                 follower.report_players();
+                if must_retry {
+                    glib::timeout_future(RETRY_PAUSE).await;
+                    return follower.refresh_player(&name);
+                }
                 if !must_ask_again {
                     return;
                 }
@@ -427,15 +438,87 @@ impl Follower {
         });
     }
 
+    /// A program with several names is only passed on under the first one.
     fn report_players(&self) {
-        (self.on_change)(self.players.borrow().iter().filter_map(|player| player.player.clone()).collect());
+        let players = self.players.borrow();
+        let mut owners = BTreeSet::new();
+        let shown_players =
+            players.iter().filter(|player| player.player.is_some() && owners.insert(&player.owner));
+        (self.on_change)(shown_players.filter_map(|player| player.player.clone()).collect());
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_service::{Service, connect_to, wait_for};
+    use ostrobar_fuzz::PrivateBus;
     use serde_json::json;
+    use std::time::Duration;
+
+    const PLAYER_XML: &str = r#"<node>
+        <interface name="org.mpris.MediaPlayer2"><property name="Identity" type="s" access="read"/></interface>
+        <interface name="org.mpris.MediaPlayer2.Player">
+            <property name="PlaybackStatus" type="s" access="read"/>
+        </interface>
+    </node>"#;
+
+    /// Follows the players on the test's own bus, until that bus is closed.
+    fn follow_players_on(bus: &PrivateBus) -> Players {
+        let latest_players = Arc::new(Mutex::new(None));
+        let (shared_players, address) = (latest_players.clone(), bus.address.clone());
+        thread::spawn(move || {
+            let on_change = move |players| *shared_players.lock().unwrap() = Some(players);
+            follow_players(|| connect_to(&address), on_change, &mut || {})
+        });
+        let players = Players(latest_players);
+        assert!(wait_for_players(&players, &[]), "it follows them, and there are none yet");
+        players
+    }
+
+    /// Waits until the players that are shown have these names.
+    fn wait_for_players(players: &Players, names: &[&str]) -> bool {
+        wait_for(|| {
+            players.take_latest().is_some_and(|players| {
+                players.iter().map(|player| player.name.as_str()).collect::<Vec<_>>() == names
+            })
+        })
+    }
+
+    fn start_player(bus: &PrivateBus) -> Service {
+        Service::start(&bus.address, PLAYER_XML, |property| match property {
+            "Identity" => "Songs".to_variant(),
+            _ => "Playing".to_variant(),
+        })
+    }
+
+    #[test]
+    fn a_player_with_two_names_is_shown_once_until_it_has_given_up_both() {
+        let bus = PrivateBus::start();
+        let players = follow_players_on(&bus);
+        let player = start_player(&bus);
+        player.add_object(MPRIS_PATH);
+        player.take_name("org.mpris.MediaPlayer2.songs");
+        player.take_name("org.mpris.MediaPlayer2.songs.window1");
+        assert!(wait_for_players(&players, &["songs"]));
+        thread::sleep(Duration::from_millis(200));
+        assert!(players.take_latest().is_none_or(|players| players.len() == 1));
+        player.give_up_name("org.mpris.MediaPlayer2.songs");
+        assert!(wait_for_players(&players, &["songs.window1"]));
+        player.give_up_name("org.mpris.MediaPlayer2.songs.window1");
+        assert!(wait_for_players(&players, &[]));
+    }
+
+    #[test]
+    fn a_player_that_cant_answer_at_first_is_asked_again() {
+        let bus = PrivateBus::start();
+        let players = follow_players_on(&bus);
+        let player = start_player(&bus);
+        player.take_name("org.mpris.MediaPlayer2.songs");
+        thread::sleep(Duration::from_millis(200));
+        player.add_object(MPRIS_PATH);
+        assert!(wait_for_players(&players, &["songs"]));
+    }
 
     fn player_from_json(properties: Json) -> Player {
         Player::from_properties("mpd", "MPD", properties.as_object().unwrap())

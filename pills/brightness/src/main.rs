@@ -21,6 +21,9 @@ use std::{collections::BTreeMap, io, process::ExitCode};
 /// How often the lights are read again while the pill is visible, in milliseconds. Another program may have
 /// changed them.
 const READ_INTERVAL_MS: i64 = 5_000;
+/// How often to look for lights when there are none, in milliseconds. A screen or a keyboard with a light may have been
+/// connected.
+const FIND_INTERVAL_MS: i64 = 60_000;
 /// How long it takes until a light has reached the level it was set to, in milliseconds.
 const CHANGE_TIME_MS: i64 = 500;
 /// How long the tab shows the keyboard's light after its key was pressed, in milliseconds.
@@ -187,12 +190,16 @@ impl Pill {
 
     // ── reading the lights ──
 
-    /// Returns when to read the lights again. Returns None while the pill can't be seen, while a reading is
-    /// under way, or if the computer has no lights.
+    /// Returns when to read the lights again. Returns None while a reading is under way, or while nobody can see
+    /// the pill. A pill without lights is hidden, so it looks for them anyway.
     fn next_read_at(&self) -> Option<i64> {
-        let has_lights = self.lights != Lights::default();
-        (self.is_visible && has_lights && !self.is_reading)
-            .then(|| (self.read_at + READ_INTERVAL_MS).max(self.changed_at + CHANGE_TIME_MS))
+        if self.is_reading {
+            return None;
+        }
+        if self.lights == Lights::default() {
+            return Some(self.read_at + FIND_INTERVAL_MS);
+        }
+        self.is_visible.then(|| (self.read_at + READ_INTERVAL_MS).max(self.changed_at + CHANGE_TIME_MS))
     }
 
     fn start_reading(&mut self) {
@@ -337,5 +344,70 @@ fn icon_name(kind: LightKind, light: &Light) -> String {
     match kind {
         LightKind::Screen => format!("brightness.{}", light.percent()),
         LightKind::Keyboard => "keyboardLight".into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ostrobar_fuzz::explore;
+    use serde_json::json;
+    use std::thread;
+
+    #[derive(Clone, Copy)]
+    enum Event {
+        LightRead,
+        NoLightRead,
+        Visible(bool),
+        Opened,
+    }
+
+    fn pill_after(events: &[Event]) -> Pill {
+        let mut bar = Bar::stand_in();
+        let start = Start::for_test(&mut bar, "brightness", json!({})).expect("a start");
+        let waker = start.waker.clone();
+        let mut pill = Pill::start(&bar, start).expect("a pill");
+        for event in events {
+            match *event {
+                Event::LightRead | Event::NoLightRead => {
+                    let light = Light::new("leds", "x::kbd_backlight", 1, 2);
+                    let keyboard = light.filter(|_| matches!(event, Event::LightRead));
+                    // The made-up light comes instead of the computer's own.
+                    pill.read_work = Work::new(waker.clone());
+                    pill.is_reading = true;
+                    pill.read_work.start(move || (now(), Lights { screen: None, keyboard }));
+                    while pill.is_reading {
+                        thread::yield_now();
+                        pill.update(&bar).expect("updated");
+                    }
+                }
+                Event::Visible(visible) => {
+                    pill.handle_message(&bar, ToPill::Visible { visible, user_away: false })
+                        .expect("handled");
+                }
+                Event::Opened => pill.start_reading(),
+            }
+        }
+        pill
+    }
+
+    #[test]
+    fn a_light_that_comes_later_is_found() {
+        let events = [
+            Event::LightRead,
+            Event::NoLightRead,
+            Event::Visible(false),
+            Event::Visible(true),
+            Event::Opened,
+        ];
+        let states = explore(&events, |events| {
+            let pill = pill_after(events);
+            (pill.tab().is_some(), pill.is_visible, pill.is_reading, pill.next_wake().is_some())
+        });
+        assert_eq!(states.len(), 8);
+        for (has_light, is_visible, is_reading, reads_again) in states.into_keys() {
+            // Without a light the pill is hidden, so it can't wait until somebody sees it.
+            assert_eq!(reads_again, !is_reading && (is_visible || !has_light));
+        }
     }
 }

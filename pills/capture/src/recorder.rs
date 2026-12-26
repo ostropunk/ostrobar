@@ -111,13 +111,20 @@ impl RecorderKind {
         systemctl(&["is-active", "--quiet", self.unit_name()]).is_ok_and(|output| output.status.success())
     }
 
-    /// Returns the recorder if it is still running since before the bar restarted.
-    pub fn running_recorder(self) -> Option<RunningRecorder> {
-        let json = fs::read(self.state_file()).ok()?;
-        serde_json::from_slice(&json).ok().filter(|_| self.is_running())
+    /// Returns the recorder if it is still running since before the bar restarted. If the bar restarted while the
+    /// recorder was starting, it is stopped: nobody would know that it captures the screen.
+    pub fn find_recorder(self) -> Option<RunningRecorder> {
+        let json = fs::read(self.state_file()).ok();
+        let recorder = json.and_then(|json| serde_json::from_slice(&json).ok());
+        // A guest on a desktop that already has a bar must leave that bar's recorders alone.
+        if recorder.is_none() && env::var_os("OSTROBAR_GUEST").is_none() {
+            self.send_signal("KILL");
+        }
+        recorder.filter(|_| self.is_running())
     }
 
     fn send_signal(self, signal: &str) {
+        // If the unit isn't running, systemctl says so, and nothing has to be done.
         let result = systemctl(&["kill", &format!("--signal={signal}"), self.unit_name()]);
         if let Err(e) = result {
             eprintln!("{} isn't told to end: {e}", self.unit_name());
@@ -289,6 +296,11 @@ fn recorder_region(area: &str) -> Option<String> {
 }
 
 impl PreparedRecording {
+    #[cfg(test)]
+    pub fn for_test(file: PathBuf) -> Self {
+        Self { file, sound: Sound::None, target: PickedTarget::Direct(Vec::new()) }
+    }
+
     pub fn start(self) -> Result<RunningRecorder, String> {
         let file = self.file.to_string_lossy().into_owned();
         let recorder = match self.target {
@@ -340,12 +352,13 @@ pub fn stop_picking() {
 pub fn stop_recording(recorder: &RunningRecorder) -> Result<PathBuf, String> {
     let kind = RecorderKind::Recording;
     let _ = fs::remove_file(kind.state_file());
+    let mut rename_problem = None;
     if kind.is_running() {
         if recorder.portal {
             // The recorder answers when the file has been written. It chooses the name by itself, so the file
             // must be renamed.
             match send_command(kind, "stop-replay-recording") {
-                Ok(path) => fs::rename(path.trim(), &recorder.file).map_err(|e| e.to_string())?,
+                Ok(path) => rename_problem = fs::rename(path.trim(), &recorder.file).err(),
                 Err(e) => eprintln!("the recording: {e}"),
             }
         }
@@ -361,7 +374,10 @@ pub fn stop_recording(recorder: &RunningRecorder) -> Result<PathBuf, String> {
         fs::rename(recorded_file, &recorder.file).map_err(|e| e.to_string())?;
     }
     let has_content = fs::metadata(&recorder.file).is_ok_and(|metadata| metadata.len() > 0);
-    if has_content { Ok(recorder.file.clone()) } else { Err(failure_reason(&recorder.run)) }
+    if has_content {
+        return Ok(recorder.file.clone());
+    }
+    Err(rename_problem.map_or_else(|| failure_reason(&recorder.run), |e| e.to_string()))
 }
 
 /// Finds the file of a recording by the name that the recorder chose, such as "Video_2026-12-23_14-05-09.mp4".
