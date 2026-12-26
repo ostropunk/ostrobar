@@ -89,6 +89,12 @@ impl Server {
         Self { events, message_sender }
     }
 
+    /// Returns a server that receives nothing, for the tests.
+    #[cfg(test)]
+    pub fn stand_in() -> Self {
+        Self { events: Arc::default(), message_sender: async_channel::unbounded().0 }
+    }
+
     pub fn take_events(&self) -> Vec<Event> {
         std::mem::take(&mut *self.events.lock().unwrap_or_else(PoisonError::into_inner))
     }

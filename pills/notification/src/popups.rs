@@ -78,6 +78,25 @@ impl PopupQueue {
         true
     }
 
+    /// Returns the notifications that wait for space.
+    pub fn waiting_ids(&self) -> Vec<i64> {
+        self.waiting.iter().map(|popup| popup.id).collect()
+    }
+
+    /// Returns all notifications here.
+    pub fn ids(&self) -> Vec<i64> {
+        let popups = self.shown_popups.iter().chain(&self.waiting).chain(&self.in_bell);
+        popups.map(|popup| popup.id).collect()
+    }
+
+    /// Moves a notification to another group, because the settings have changed.
+    pub fn set_popup_group(&mut self, id: i64, popup_group: String) {
+        let mut popups = self.shown_popups.iter_mut().chain(&mut self.waiting).chain(&mut self.in_bell);
+        if let Some(popup) = popups.find(|popup| popup.id == id) {
+            popup.popup_group = popup_group;
+        }
+    }
+
     pub fn clear(&mut self) {
         *self = Self::default();
     }
@@ -145,5 +164,36 @@ mod tests {
         );
         popup_queue.remove(2);
         assert_eq!((popup_queue.shown_ids("a").count(), popup_queue.hidden_count("a")), (0, 0));
+    }
+
+    #[test]
+    fn nothing_waits_while_there_is_space() {
+        #[derive(Debug, Clone, Copy)]
+        enum QueueEvent {
+            Add(i64),
+            Remove(i64),
+        }
+        let events: Vec<_> = (1..=6).flat_map(|id| [QueueEvent::Add(id), QueueEvent::Remove(id)]).collect();
+        ostrobar_fuzz::explore(&events, |events| {
+            let mut popup_queue = PopupQueue::default();
+            for event in events {
+                match *event {
+                    QueueEvent::Add(id) => {
+                        let urgency = if id > 4 { Urgency::Critical } else { Urgency::Normal };
+                        popup_queue.add(&Notification { id, urgency, ..Notification::default() }, "a".into());
+                    }
+                    QueueEvent::Remove(id) => _ = popup_queue.remove(id),
+                }
+            }
+            let shown_ids: Vec<_> = popup_queue.shown_ids("a").collect();
+            let waiting_ids = popup_queue.waiting_ids();
+            assert!(shown_ids.len() <= MAX_SHOWN_PER_POPUP_GROUP, "{events:?}");
+            assert!(waiting_ids.is_empty() || shown_ids.len() == MAX_SHOWN_PER_POPUP_GROUP, "{events:?}");
+            assert!(waiting_ids.iter().all(|id| *id <= 4), "a critical one never waits: {events:?}");
+            let mut ids = popup_queue.ids();
+            ids.sort_unstable();
+            assert!(ids.is_sorted_by(|id, next_id| id < next_id), "one of them is there twice: {events:?}");
+            (shown_ids, waiting_ids)
+        });
     }
 }

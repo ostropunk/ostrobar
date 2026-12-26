@@ -1154,6 +1154,7 @@ version = "0.2.0"
 dependencies = [
  "async-channel",
  "gio",
+ "ostrobar-fuzz",
  "ostrobar-pill",
  "ostrobar-protocol",
  "serde",
