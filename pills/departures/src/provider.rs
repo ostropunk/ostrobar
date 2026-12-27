@@ -58,7 +58,9 @@ pub trait BuiltInProvider: Sync {
         None
     }
 
-    fn trip_request(&self, start_id: &str, goal: &Goal, trip_time: Option<TripTime>) -> Request;
+    /// Asks for up to `count` journeys. The planner may give fewer.
+    fn trip_request(&self, start_id: &str, goal: &Goal, trip_time: Option<TripTime>, count: usize)
+    -> Request;
     fn read_journeys(&self, answer: &Json) -> Option<FoundJourneys>;
     /// Whether the planner also returns trips that are a little outside the time that was asked for.
     fn returns_trips_outside_time(&self) -> bool {
@@ -170,12 +172,13 @@ pub fn fetch_stops(provider: DepartureProvider, name: &str) -> Option<Vec<Stop>>
     Some(stops)
 }
 
-/// Searches for journeys. Returns None if the provider didn't answer or can't plan trips.
+/// Searches for journeys, about `count` of them. Returns None if the provider didn't answer or can't plan trips.
 pub fn fetch_journeys(
     provider: DepartureProvider,
     start_id: &str,
     destination: &Destination,
     trip_time: Option<TripTime>,
+    count: usize,
     now: i64,
 ) -> Option<Vec<Journey>> {
     let (found_journeys, is_strict) = match provider {
@@ -188,10 +191,8 @@ pub fn fetch_journeys(
                 let Some(nearest) = stops.into_iter().next() else { return Some(Vec::new()) };
                 goal = Goal::Stop(nearest.planner_id);
             }
-            let found_journeys =
-                ask_built_in(api, &api.trip_request(start_id, &goal, trip_time), |answer| {
-                    api.read_journeys(answer)
-                })?;
+            let request = api.trip_request(start_id, &goal, trip_time, count);
+            let found_journeys = ask_built_in(api, &request, |answer| api.read_journeys(answer))?;
             (found_journeys, api.returns_trips_outside_time())
         }
         DepartureProvider::Own(own_provider) if own_provider.can_plan_trips() => (

@@ -83,6 +83,8 @@
         "tomorrow": "tomorrow",
         "leave_in_min": "leave in {leave_in} min",
         "show_the_trip_on_the_map": "Show the trip on the map",
+        "earlier_trips": "Earlier trips",
+        "later_trips": "Later trips",
         "searching_trips": "Searching trips…",
         "search_for_a_stop_to_travel": "Search for a stop to travel to",
         "change_stop_search": "Search for another stop",

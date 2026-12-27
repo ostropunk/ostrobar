@@ -165,7 +165,7 @@ fn a_trip_is_asked_for_in_the_planners_own_time() {
     let place = Goal::Place { lat: 59.3, lon: 18.1 };
     let trip_time = Some(TripTime { wanted_time: NOW_MS, is_arrival: true });
     let trip_request = |api: &dyn BuiltInProvider, goal: &Goal| {
-        let request = api.trip_request("a b&c", goal, trip_time);
+        let request = api.trip_request("a b&c", goal, trip_time, 6);
         assert!(request.address.starts_with("https://") && !request.address.contains(' '));
         request
     };
@@ -181,7 +181,7 @@ fn a_trip_is_asked_for_in_the_planners_own_time() {
     );
     let swiss_address = trip_request(&swiss::Swiss, &Goal::Stop("8599999".into())).address;
     assert!(
-        swiss_address.ends_with("&to=8599999&limit=3&date=2026-12-17&time=13%3A00&isArrivalTime=1"),
+        swiss_address.ends_with("&to=8599999&limit=6&date=2026-12-17&time=13%3A00&isArrivalTime=1"),
         "{swiss_address}"
     );
     let transitous_address = trip_request(&transitous::Transitous, &place).address;

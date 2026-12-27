@@ -81,6 +81,8 @@
         "tomorrow": "mâine",
         "leave_in_min": "pleacă peste {leave_in} min",
         "show_the_trip_on_the_map": "Arată călătoria pe hartă",
+        "earlier_trips": "Călătorii anterioare",
+        "later_trips": "Călătorii ulterioare",
         "searching_trips": "Se caută călătorii…",
         "search_for_a_stop_to_travel": "Caută o stație de destinație",
         "change_stop_search": "Caută altă stație",

@@ -83,6 +83,8 @@
         "tomorrow": "mañana",
         "leave_in_min": "sal en {leave_in} min",
         "show_the_trip_on_the_map": "Mostrar el viaje en el mapa",
+        "earlier_trips": "Viajes anteriores",
+        "later_trips": "Viajes posteriores",
         "searching_trips": "Buscando viajes…",
         "search_for_a_stop_to_travel": "Busca una parada de destino",
         "change_stop_search": "Buscar otra parada",

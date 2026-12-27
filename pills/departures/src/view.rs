@@ -7,7 +7,7 @@ use crate::{
     provider::DepartureProvider,
     reminder::{Reminder, ReminderSubject},
     search::{SearchState, StopSearch},
-    trip::{self, TripPlan, TripState},
+    trip::{self, MoreStatus, SearchDirection, TripPlan, TripState},
 };
 use ostrobar_pill::{
     DateTimeFormat, Settings, Texts,
@@ -241,7 +241,7 @@ impl ViewData<'_> {
             }
             () if self.timetable.board.is_some() => "no_more_departures",
             () if self.timetable.has_failed => {
-                return self.texts.t("no_contact_with", &[("provider_name", self.provider.name().into())]);
+                return self.no_contact_text();
             }
             () => "loading",
         };
@@ -728,8 +728,7 @@ impl ViewData<'_> {
             SearchState::TooShort => vec![message(self.t("type_at_least_two_letters"))],
             SearchState::Searching => vec![message(self.t("searching"))],
             SearchState::Failed => {
-                let reason =
-                    self.texts.t("no_contact_with", &[("provider_name", self.provider.name().into())]);
+                let reason = self.no_contact_text();
                 vec![message(reason).announce()]
             }
             SearchState::Found(stops) => {
@@ -798,13 +797,14 @@ impl ViewData<'_> {
                 rows.push(text(self.t("searching_trips"), TextSize::Body, "textDim").id("why"));
                 return rows;
             }
-            TripState::Failed => {
-                self.texts.t("no_contact_with", &[("provider_name", self.provider.name().into())])
-            }
+            TripState::Failed => self.no_contact_text(),
             TripState::Journeys(_) if self.trip.journeys_since(self.shown_since).next().is_some() => {
-                let journeys = self.trip.journeys_since(self.shown_since).enumerate();
-                let journey_rows =
-                    announce_first(journeys.map(|(i, journey)| self.journey_row(i, journey)).collect());
+                let mut journey_rows = self.journey_rows();
+                // The buttons are where the new journeys will be. A trip from now has none before it.
+                if self.trip.time_mode != trip::TimeMode::Now {
+                    journey_rows.insert(0, self.more_journeys_row(SearchDirection::Earlier));
+                }
+                journey_rows.push(self.more_journeys_row(SearchDirection::Later));
                 let journey_list = column(3.0, journey_rows);
                 rows.push(self.scrollable("journeys", journey_list));
                 return rows;
@@ -816,6 +816,43 @@ impl ViewData<'_> {
         };
         rows.push(text(problem, TextSize::Body, "textDim").id("why").announce());
         rows
+    }
+
+    /// Returns the journeys. Each row has an id of its own, so that the keyboard stays on the same journey when
+    /// others are put in before it.
+    fn journey_rows(&self) -> Vec<Node> {
+        let mut departures_before = Vec::new();
+        let mut rows = Vec::new();
+        for journey in self.trip.journeys_since(self.shown_since) {
+            // Several can depart at the same time.
+            let same_time_count =
+                departures_before.iter().filter(|time| **time == journey.departs_at).count();
+            departures_before.push(journey.departs_at);
+            let is_announced =
+                same_time_count == 0 && self.trip.announced_departure == Some(journey.departs_at);
+            rows.push(self.journey_row(
+                &format!("{}.{same_time_count}", journey.departs_at),
+                journey,
+                is_announced,
+            ));
+        }
+        rows
+    }
+
+    /// Returns the button for earlier or later journeys, with how the search went beside it.
+    fn more_journeys_row(&self, direction: SearchDirection) -> Node {
+        let (action, label_key) = match direction {
+            SearchDirection::Earlier => ("earlier", "earlier_trips"),
+            SearchDirection::Later => ("later", "later_trips"),
+        };
+        let status = self.trip.more_status(direction).map(|status| match status {
+            MoreStatus::Searching => self.t("searching_trips"),
+            MoreStatus::NoneFound => self.t("no_trips_found"),
+            MoreStatus::Failed => self.no_contact_text(),
+        });
+        let mut parts = vec![button(self.t(label_key), "", action).id(action)];
+        parts.extend(status.map(|status| text(status, TextSize::Body, "textDim").announce()));
+        line(2.0, parts).id(format!("{action} row"))
     }
 
     fn time_row(&self) -> Node {
@@ -836,12 +873,15 @@ impl ViewData<'_> {
         line(1.0, parts).id("when")
     }
 
-    fn journey_row(&self, i: usize, journey: &Journey) -> Node {
+    fn journey_row(&self, row_id: &str, journey: &Journey, is_announced: bool) -> Node {
         let mut summary = format!(
             "{} · {}",
             self.text_with_count("min_short", journey.duration_minutes),
             self.changes_text(journey.change_count)
         );
+        if let Some(day) = self.other_day(journey) {
+            summary = format!("{day}  ·  {summary}");
+        }
         if journey.is_best {
             summary = format!("★ {}  ·  {summary}", self.t("best"));
         }
@@ -889,24 +929,35 @@ impl ViewData<'_> {
             ),
             line(2.0, vec![line(1.0, leg_nodes).grow(), text(leave_text, TextSize::Small, leave_color)]),
         ];
-        let description = column(1.0, description_lines).id(format!("journey:{i}"));
-        let description = description
+        let description = column(1.0, description_lines).id(format!("journey:{row_id}"));
+        let mut description = description
             .spoken(self.spoken_journey(journey))
             .spoken_details(self.spoken_journey_details(journey));
+        description.announce = is_announced;
         let subject = self.journey_subject(journey);
         let mut middle_parts = vec![description];
         middle_parts.extend(self.reminder_choices(&subject));
         let mut parts = vec![column(1.0, middle_parts).grow()];
         if self.can_show_map && journey.legs.iter().any(|leg| leg.shape.len() > 1) {
-            let map_button =
-                button(String::new(), "map", &format!("map:{}", journey.departs_at)).id(format!("map:{i}"));
+            let map_button = button(String::new(), "map", &format!("map:{}", journey.departs_at))
+                .id(format!("map:{row_id}"));
             let map_text = self.t("show_the_trip_on_the_map");
             parts.push(map_button.spoken(format!("{map_text}: {}", self.spoken_times(journey))));
         }
         if !has_left || self.choices.reminders.get(&subject.key).is_some() {
-            parts.push(self.reminder_button(&subject, &format!("journey:{i}")));
+            parts.push(self.reminder_button(&subject, &format!("journey:{row_id}")));
         }
-        line(1.0, parts)
+        line(1.0, parts).id(format!("trip:{row_id}"))
+    }
+
+    /// Returns the day that the journey starts on, if it isn't today.
+    fn other_day(&self, journey: &Journey) -> Option<String> {
+        let day = self.date_time_format.weekday_and_day(journey.departs_at);
+        (day != self.date_time_format.weekday_and_day(self.now)).then_some(day)
+    }
+
+    fn no_contact_text(&self) -> String {
+        self.texts.t("no_contact_with", &[("provider_name", self.provider.name().into())])
     }
 
     fn leave_time_text(&self, journey: &Journey) -> String {
@@ -944,6 +995,7 @@ impl ViewData<'_> {
             minutes @ ..=60 => self.text_with_count("leave_in_minutes", minutes),
             _ => self.leave_time_text(journey),
         }];
+        parts.extend(self.other_day(journey));
         parts.extend([
             self.text_with_count("minutes", journey.duration_minutes),
             self.changes_text(journey.change_count),
@@ -1201,7 +1253,7 @@ mod tests {
         let journeys: Vec<Journey> = build_journeys(found_journeys, None, true, NOW_MS);
         pill.trip
             .set_destination(Destination { name: "Yttertest".into(), goal: Goal::Stop("1".into()) }, NOW_MS);
-        assert!(pill.trip.take_due_request(NOW_MS).is_some());
+        assert!(pill.trip.take_due_question(NOW_MS).is_some());
         pill.trip.handle_result(1, Some(journeys), NOW_MS);
         let spoken = spoken_texts(&views(&pill, "en")[1].root);
         let spoken_trip = spoken.iter().find(|text| text.contains("1 change")).cloned().unwrap_or_default();
@@ -1212,6 +1264,31 @@ mod tests {
             "{spoken:#?}"
         );
         assert!(spoken.iter().any(|text| text == "Testby C  →  Yttertest"));
+        let is_shown = |pill: &TestPill, id: &str| views(pill, "en")[1].root.find(id).is_some();
+        assert!(is_shown(&pill, "later") && !is_shown(&pill, "earlier"), "nothing is earlier than now");
+        pill.trip.time_mode = trip::TimeMode::Leave;
+        assert!(is_shown(&pill, "earlier"));
+        let is_said = |pill: &TestPill, expected: &str| {
+            spoken_texts(&views(pill, "en")[1].root).iter().any(|text| text == expected)
+        };
+        pill.trip.handle_result(2, Some(Vec::new()), NOW_MS);
+        assert!(pill.trip.ask_for_more(SearchDirection::Later, NOW_MS).is_some());
+        assert!(is_said(&pill, "Searching trips…"));
+        pill.trip.handle_result(3, Some(Vec::new()), NOW_MS);
+        assert!(is_said(&pill, "No trips found") && is_shown(&pill, "later"));
+
+        let in_a_day = |journey: &Journey| Journey {
+            departs_at: journey.departs_at + 24 * 60 * MINUTE_MS,
+            ..journey.clone()
+        };
+        let tomorrow = pill.trip.journeys_since(NOW_MS).map(in_a_day).next().unwrap_or_default();
+        // The card is on the 17th.
+        let says_day = |pill: &TestPill| {
+            spoken_texts(&views(pill, "en")[1].root).iter().any(|text| text.contains(" 18, "))
+        };
+        assert!(!says_day(&pill));
+        pill.trip.state = TripState::Journeys(vec![tomorrow]);
+        assert!(says_day(&pill), "a trip on another day says which");
     }
 
     #[test]

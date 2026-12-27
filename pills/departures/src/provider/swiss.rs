@@ -95,10 +95,17 @@ impl BuiltInProvider for Swiss {
         Some(answer["stations"].as_array()?.iter().filter_map(read_stop).collect())
     }
 
-    fn trip_request(&self, start_id: &str, goal: &Goal, trip_time: Option<TripTime>) -> Request {
+    fn trip_request(
+        &self,
+        start_id: &str,
+        goal: &Goal,
+        trip_time: Option<TripTime>,
+        count: usize,
+    ) -> Request {
         // A place has already been replaced by the stop nearest to it.
         let destination_id = if let Goal::Stop(id) = goal { id.as_str() } else { "" };
-        let mut query = vec![("from", start_id), ("to", destination_id), ("limit", "3")];
+        let count = count.to_string();
+        let mut query = vec![("from", start_id), ("to", destination_id), ("limit", &count)];
         let (date, time);
         if let Some(TripTime { wanted_time: requested_at, is_arrival }) = trip_time {
             (date, time) = (

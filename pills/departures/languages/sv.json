@@ -83,6 +83,8 @@
         "tomorrow": "imorgon",
         "leave_in_min": "gå om {leave_in} min",
         "show_the_trip_on_the_map": "Visa resan på kartan",
+        "earlier_trips": "Tidigare resor",
+        "later_trips": "Senare resor",
         "searching_trips": "Söker resor…",
         "search_for_a_stop_to_travel": "Sök en hållplats att resa till",
         "change_stop_search": "Sök en annan hållplats",

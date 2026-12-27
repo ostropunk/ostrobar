@@ -83,6 +83,8 @@
         "tomorrow": "morgen",
         "leave_in_min": "los in {leave_in} Min.",
         "show_the_trip_on_the_map": "Die Fahrt auf der Karte zeigen",
+        "earlier_trips": "Frühere Verbindungen",
+        "later_trips": "Spätere Verbindungen",
         "searching_trips": "Sucht Verbindungen…",
         "search_for_a_stop_to_travel": "Suche eine Haltestelle als Ziel",
         "change_stop_search": "Andere Haltestelle suchen",

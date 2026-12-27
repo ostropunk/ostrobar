@@ -80,6 +80,8 @@
         "tomorrow": "domani",
         "leave_in_min": "parti tra {leave_in} min",
         "show_the_trip_on_the_map": "Mostra il viaggio sulla mappa",
+        "earlier_trips": "Viaggi precedenti",
+        "later_trips": "Viaggi successivi",
         "searching_trips": "Ricerca viaggi…",
         "search_for_a_stop_to_travel": "Cerca una fermata di destinazione",
         "change_stop_search": "Cerca un’altra fermata",

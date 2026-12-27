@@ -35,7 +35,8 @@ to remove the reminder. You can also send the departure to the clock or the cale
 
 ## Plan a trip
 
-Open **Trip** and search for a stop, or pick a recent one. You can leave now, leave at a certain time, or arrive by a certain time. If you have the
+Open **Trip** and search for a stop, or pick a recent one. You can leave now, leave at a certain time, or arrive by a certain time. Press **Later trips**
+in the list to see more. If you have chosen a time, there is also **Earlier trips**. If you have the
 [map](../atlas/README.md), you can see the trip there.
 
 ## Together with other pills

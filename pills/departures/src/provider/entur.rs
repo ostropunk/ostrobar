@@ -24,8 +24,8 @@ const BOARD_QUERY: &str = "query ($id: String!) { stopPlace(id: $id) { name situ
     serviceJourney { journeyPattern { directionType } \
     line { publicCode transportMode presentation { colour textColour } } } } } }";
 
-const TRIP_QUERY: &str = "query ($from: Location!, $to: Location!, $when: DateTime, $arriveBy: Boolean) { \
-    trip(from: $from, to: $to, dateTime: $when, arriveBy: $arriveBy, numTripPatterns: 3) { tripPatterns { legs { \
+const TRIP_QUERY: &str = "query ($from: Location!, $to: Location!, $when: DateTime, $arriveBy: Boolean, $count: Int) { \
+    trip(from: $from, to: $to, dateTime: $when, arriveBy: $arriveBy, numTripPatterns: $count) { tripPatterns { legs { \
     mode realtime aimedStartTime expectedStartTime expectedEndTime fromPlace { name } toPlace { name } \
     line { publicCode presentation { colour } } pointsOnLink { points } } } } }";
 
@@ -128,12 +128,18 @@ impl BuiltInProvider for Entur {
         Some(answer["features"].as_array()?.iter().filter_map(read_stop).collect())
     }
 
-    fn trip_request(&self, start_id: &str, goal: &Goal, trip_time: Option<TripTime>) -> Request {
+    fn trip_request(
+        &self,
+        start_id: &str,
+        goal: &Goal,
+        trip_time: Option<TripTime>,
+        count: usize,
+    ) -> Request {
         let destination = match goal {
             Goal::Stop(id) => json!({ "place": id }),
             Goal::Place { lat, lon } => json!({ "coordinates": { "latitude": lat, "longitude": lon } }),
         };
-        let mut variables = json!({ "from": { "place": start_id }, "to": destination });
+        let mut variables = json!({ "from": { "place": start_id }, "to": destination, "count": count });
         if let Some(TripTime { wanted_time: requested_at, is_arrival }) = trip_time {
             variables["when"] =
                 json!(Timestamp::from_millisecond(requested_at).unwrap_or_default().to_string());

@@ -125,7 +125,13 @@ impl BuiltInProvider for Sl {
         )
     }
 
-    fn trip_request(&self, start_id: &str, goal: &Goal, trip_time: Option<TripTime>) -> Request {
+    fn trip_request(
+        &self,
+        start_id: &str,
+        goal: &Goal,
+        trip_time: Option<TripTime>,
+        _count: usize,
+    ) -> Request {
         let (goal_type, destination) = match goal {
             Goal::Stop(id) => ("any", id.clone()),
             Goal::Place { lat, lon } => ("coord", format!("{lon:.6}:{lat:.6}:WGS84[dd.ddddd]")),
@@ -133,7 +139,10 @@ impl BuiltInProvider for Sl {
         let mut query = vec![
             ("type_origin", "any".to_owned()),
             ("name_origin", start_id.into()),
+            // SL allows no more, so the count isn't used.
             ("calc_number_of_trips", "3".into()),
+            // Without this, one of them is outside the time that was asked for.
+            ("calc_one_direction", "true".into()),
             ("type_destination", goal_type.into()),
             ("name_destination", destination),
         ];

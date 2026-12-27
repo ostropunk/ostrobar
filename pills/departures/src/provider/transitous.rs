@@ -116,15 +116,22 @@ impl BuiltInProvider for Transitous {
         Some(answer.as_array()?.iter().filter_map(read_stop).collect())
     }
 
-    fn trip_request(&self, start_id: &str, goal: &Goal, trip_time: Option<TripTime>) -> Request {
+    fn trip_request(
+        &self,
+        start_id: &str,
+        goal: &Goal,
+        trip_time: Option<TripTime>,
+        count: usize,
+    ) -> Request {
         let destination = match goal {
             Goal::Stop(id) => id.clone(),
             Goal::Place { lat, lon } => format!("{lat},{lon}"),
         };
+        let count = count.to_string();
         let mut query = vec![
             ("fromPlace", start_id),
             ("toPlace", &destination),
-            ("numItineraries", "3"),
+            ("numItineraries", &count),
             ("detailedTransfers", "false"),
         ];
         let time;

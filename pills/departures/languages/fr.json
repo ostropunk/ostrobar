@@ -80,6 +80,8 @@
         "tomorrow": "demain",
         "leave_in_min": "partez dans {leave_in} min",
         "show_the_trip_on_the_map": "Afficher le trajet sur la carte",
+        "earlier_trips": "Trajets précédents",
+        "later_trips": "Trajets suivants",
         "searching_trips": "Recherche de trajets…",
         "search_for_a_stop_to_travel": "Cherchez un arrêt de destination",
         "change_stop_search": "Rechercher un autre arrêt",

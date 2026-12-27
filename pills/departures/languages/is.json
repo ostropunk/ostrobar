@@ -80,6 +80,8 @@
         "tomorrow": "á morgun",
         "leave_in_min": "farðu eftir {leave_in} mín",
         "show_the_trip_on_the_map": "Sýna ferðina á kortinu",
+        "earlier_trips": "Fyrri ferðir",
+        "later_trips": "Seinni ferðir",
         "searching_trips": "Leitar að ferðum…",
         "search_for_a_stop_to_travel": "Leitaðu að stoppistöð til að ferðast til",
         "change_stop_search": "Leita að annarri stoppistöð",

@@ -83,6 +83,8 @@
         "tomorrow": "i morgen",
         "leave_in_min": "gå om {leave_in} min",
         "show_the_trip_on_the_map": "Vis reisen på kartet",
+        "earlier_trips": "Tidligere reiser",
+        "later_trips": "Senere reiser",
         "searching_trips": "Søker etter reiser…",
         "search_for_a_stop_to_travel": "Søk etter en holdeplass å reise til",
         "change_stop_search": "Søk etter en annen holdeplass",

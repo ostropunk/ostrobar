@@ -83,6 +83,8 @@
         "tomorrow": "huomenna",
         "leave_in_min": "lähde {leave_in} min kuluttua",
         "show_the_trip_on_the_map": "Näytä matka kartalla",
+        "earlier_trips": "Aikaisemmat matkat",
+        "later_trips": "Myöhemmät matkat",
         "searching_trips": "Haetaan matkoja…",
         "search_for_a_stop_to_travel": "Hae pysäkki, jonne matkustaa",
         "change_stop_search": "Hae toista pysäkkiä",

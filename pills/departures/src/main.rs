@@ -31,12 +31,14 @@ use std::{
     path::PathBuf,
     process::ExitCode,
 };
-use trip::{TimeMode, TripPlan};
+use trip::{SearchDirection, TimeMode, TripPlan, TripQuestion, WANTED_JOURNEYS};
 use view::{Choice, Page};
 
 /// The id that other pills send a place to, or ask a question. A place comes as "geo".
 const RECEIVER_ID: &str = "departures.trip";
 const LEAVE_BY_QUESTION: &str = "leave-by";
+/// How many journeys to ask for when only the best one is needed.
+const LEAVE_BY_JOURNEYS: usize = 3;
 const EVENT_TYPE: &str = "text/calendar";
 const MINUTE_MS: i64 = 60_000;
 
@@ -274,7 +276,9 @@ impl Program for Pill {
                     bar.send(&FromPill::Answer { request, answer })?;
                 }
                 WorkResult::Trip(question_number, journeys) => {
-                    self.trip.handle_result(question_number, journeys, now)
+                    if let Some(next_question) = self.trip.handle_result(question_number, journeys, now) {
+                        self.fetch_trip(next_question, now);
+                    }
                 }
                 WorkResult::Board(..) => {}
             }
@@ -287,17 +291,10 @@ impl Program for Pill {
             let provider = self.provider;
             self.work.start(move || WorkResult::Stops(search_number, provider::fetch_stops(provider, &name)));
         }
-        let start_id = self.current_stop().map(|stop| stop.planner_id.clone());
-        if let Some(start_id) = start_id
-            && let Some((question_number, destination, trip_time)) = self.trip.take_due_request(now)
+        if self.current_stop().is_some()
+            && let Some(question) = self.trip.take_due_question(now)
         {
-            let provider = self.provider;
-            self.work.start(move || {
-                WorkResult::Trip(
-                    question_number,
-                    provider::fetch_journeys(provider, &start_id, &destination, trip_time, now),
-                )
-            });
+            self.fetch_trip(question, now);
         }
         self.send_views(bar, now)
     }
@@ -493,6 +490,28 @@ impl Pill {
         self.show_and_focus(bar, Place::for_instance(instance))
     }
 
+    fn fetch_more_trips(&mut self, direction: SearchDirection) {
+        let now = now();
+        if let Some(question) = self.trip.ask_for_more(direction, now) {
+            self.fetch_trip(question, now);
+        }
+    }
+
+    /// Asks the provider for journeys from the stop that the board is at.
+    fn fetch_trip(&mut self, question: TripQuestion, now: i64) {
+        let TripQuestion { number, destination, trip_time } = question;
+        let Some(start_id) = self.current_stop().map(|stop| stop.planner_id.clone()) else {
+            self.trip.handle_result(number, None, now);
+            return;
+        };
+        let provider = self.provider;
+        self.work.start(move || {
+            let journeys =
+                provider::fetch_journeys(provider, &start_id, &destination, trip_time, WANTED_JOURNEYS, now);
+            WorkResult::Trip(number, journeys)
+        });
+    }
+
     /// Answers the question "leave-by": when to leave to be at a place in time with public transport. It
     /// isn't answered while the board is at another stop than the home stop, because that isn't where the
     /// user starts.
@@ -517,7 +536,14 @@ impl Pill {
         self.work.start(move || {
             WorkResult::LeaveBy(
                 request,
-                provider::fetch_journeys(provider, &start_id, &destination, trip_time, now()),
+                provider::fetch_journeys(
+                    provider,
+                    &start_id,
+                    &destination,
+                    trip_time,
+                    LEAVE_BY_JOURNEYS,
+                    now(),
+                ),
             )
         });
         Ok(())
@@ -727,6 +753,8 @@ impl Pill {
                 };
                 self.trip.set_time_mode(mode, now());
             }
+            ("earlier", _) => self.fetch_more_trips(SearchDirection::Earlier),
+            ("later", _) => self.fetch_more_trips(SearchDirection::Later),
             ("day", _) => {
                 self.trip.is_tomorrow = !self.trip.is_tomorrow;
                 self.trip.search_again(now());

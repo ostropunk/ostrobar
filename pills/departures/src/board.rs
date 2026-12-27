@@ -151,6 +151,22 @@ impl Journey {
     pub fn has_left(&self, now: i64) -> bool {
         self.departs_at <= now - GRACE_MS
     }
+
+    /// Whether it is the same journey, found by two questions. The planned times are compared, since a delay can
+    /// have changed in between. A walk all the way can start at any time, so it is always the same one.
+    pub fn is_same_trip(&self, other: &Self) -> bool {
+        fn rides(journey: &Journey) -> Vec<&Leg> {
+            journey.legs.iter().filter(|leg| !leg.is_without_transit).collect()
+        }
+        // The delay is in whole minutes, so the planned time isn't exact.
+        let planned_at = |leg: &Leg| leg.departs_at - leg.delay_minutes * MINUTE_MS;
+        let is_same_ride = |(ride, other): (&&Leg, &&Leg)| {
+            (&ride.line.name, &ride.from) == (&other.line.name, &other.from)
+                && (planned_at(ride) - planned_at(other)).abs() < MINUTE_MS
+        };
+        let (rides, other_rides) = (rides(self), rides(other));
+        rides.len() == other_rides.len() && rides.iter().zip(&other_rides).all(is_same_ride)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -183,7 +199,7 @@ pub struct TripTime {
 /// them itself.
 pub type FoundJourneys = Vec<(Vec<Leg>, Option<usize>)>;
 
-const MINUTE_MS: i64 = 60_000;
+pub const MINUTE_MS: i64 = 60_000;
 
 /// Converts milliseconds to the nearest whole minute.
 pub fn ms_to_minutes(ms: i64) -> i64 {

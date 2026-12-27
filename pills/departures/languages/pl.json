@@ -81,6 +81,8 @@
         "tomorrow": "jutro",
         "leave_in_min": "wyjdź za {leave_in} min",
         "show_the_trip_on_the_map": "Pokaż podróż na mapie",
+        "earlier_trips": "Wcześniejsze połączenia",
+        "later_trips": "Późniejsze połączenia",
         "searching_trips": "Szukanie połączeń…",
         "search_for_a_stop_to_travel": "Wyszukaj przystanek docelowy",
         "change_stop_search": "Wyszukaj inny przystanek",

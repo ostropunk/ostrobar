@@ -138,6 +138,9 @@ A `stop` in a question is an `id` that the provider has given itself.
 
 - **How often the weather asks.** Every half hour, or as set with `updateEveryMinutes`. After an error, it waits longer and longer.
 - **How often the departures ask.** They ask for a board when the old one is running out, and when the user opens the card or asks for it. By themselves, they ask at most once a minute. After an error, it waits three minutes. For stops while the user types.
+- **How many trips.** A list needs six. If you give fewer, you are asked again, with an `at` just after the last trip. The buttons for earlier and later trips ask
+  in the same way. Earlier trips are asked for with `arrive` set to `true` and an `at` just before the first arrival. A search is at most three questions, and it
+  ends when you give no trips that are new.
 - **The time.** A program that hasn't answered after 20 seconds is stopped, with everything it has started. Don't leave anything running in the background.
 - **The size.** An answer can be at most 4 MB. The weather uses at most 31 days ahead. Departures use the first 100 departures or trips and 8 stops, and at
   most 300 characters of a text.

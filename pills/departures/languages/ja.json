@@ -77,6 +77,8 @@
         "tomorrow": "明日",
         "leave_in_min": "{leave_in} 分後に出発",
         "show_the_trip_on_the_map": "経路を地図に表示",
+        "earlier_trips": "前の経路",
+        "later_trips": "後の経路",
         "searching_trips": "経路を検索中…",
         "search_for_a_stop_to_travel": "行き先の停留所を検索してください",
         "change_stop_search": "別の停留所を検索",

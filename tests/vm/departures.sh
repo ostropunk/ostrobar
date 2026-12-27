@@ -34,8 +34,21 @@ elif "/stop-finder" in url:
     stop_entry = lambda name, number, product_classes: {"type": "stop", "id": f"909100100000{number}", "name": f"Teststad, {name}", "productClasses": product_classes, "properties": {"stopId": str(18000000 + number), "mainLocality": "Teststad"}}
     answer = {"locations": [stop_entry("Provbyn", 9998, [2, 5]), stop_entry("Provbyn kaj", 1234, [9])]}
 else:
+    # A trip of 30 minutes every quarter of an hour, and the first one leaves 10.5 minutes after the first question. Like SL, this gives
+    # at most three for each question.
+    try: now = dt.datetime.fromisoformat(open(test_dir + "/first-trip-question").read())
+    except OSError: open(test_dir + "/first-trip-question", "w").write(now.isoformat())
+    from urllib.parse import parse_qs, urlparse
+    query = parse_qs(urlparse(url.split('"')[1]).query)
+    trips = [10.5 + 15 * i for i in range(14)]
+    chosen = trips[:3]
+    if "itd_date" in query:
+        wanted = dt.datetime.strptime(query["itd_date"][0] + query["itd_time"][0], "%Y%m%d%H%M").replace(tzinfo=ZoneInfo("Europe/Stockholm"))
+        wanted = (wanted - now).total_seconds() / 60
+        is_arrival = query["itd_trip_date_time_dep_arr"][0] == "arr"
+        chosen = [minutes for minutes in trips if minutes + 30 <= wanted][-3:] if is_arrival else [minutes for minutes in trips if minutes >= wanted][:3]
     leg = lambda origin, destination, departs, arrives, line, product_class: {"origin": {"name": origin, "departureTimePlanned": utc_time(departs)}, "destination": {"name": destination, "arrivalTimePlanned": utc_time(arrives)}, "transportation": {"number": line, "product": {"class": product_class}}}
-    answer = {"journeys": [{"legs": [leg("Testby C", "Provbyn", minutes, minutes + 4, "17", 2), leg("Provbyn", "Provbyn", minutes + 4, minutes + 8, "", 100), leg("Provbyn", "Yttertest", minutes + 9, minutes + 30, "900", 5)]} for minutes in (10.5, 25.5, 80.5)]}
+    answer = {"journeys": [{"legs": [leg("Testby C", "Provbyn", minutes, minutes + 4, "17", 2), leg("Provbyn", "Provbyn", minutes + 4, minutes + 8, "", 100), leg("Provbyn", "Yttertest", minutes + 9, minutes + 30, "900", 5)]} for minutes in chosen]}
 print(json.dumps(answer), end="\n200")
 P
 rm "$TEST_DIR/config.\$\$"
@@ -85,9 +98,14 @@ move_focus_to "Use this as" "42+15" >/dev/null; press_key $SPACE; sleep 1.2; exp
 
 echo "== a trip"
 move_focus_to "Trip" "42+15" >/dev/null; press_key $SPACE; sleep 0.4; move_focus_to "search for a stop\|To…\|entry: Trip\|text: Trip" $TAB >/dev/null; echo "     $(focused)"; press_key $ENTER; ydotool type "prov"; sleep 1.5; screenshot Virtual-1 departures-to; press_key $DOWN; echo "     $(focused)"; press_key $SPACE; sleep 1.2; screenshot Virtual-1 departures-trip
-expect "the planner's asked once" "$(request_count /trips)" 1; expect "from now on" "$(last_request | grep -c itd_date)" 0; echo "     $(focused)"
+expect "the planner's asked twice, since it gives three at a time" "$(request_count /trips)" 2; expect "from now on" "$(grep '^url.*/trips' "$TEST_DIR/requests" | head -1 | grep -c itd_date)" 0; expect "and then from the last one on" "$(last_request | grep -c 'itd_date=.*itd_trip_date_time_dep_arr=dep')" 1; echo "     $(focused)"
 move_focus_to " to [0-9:]*$"; expect "a trip in words" "$(focused_description | grep -cE '^leave in [23] minutes, 30 minutes, 1 change, 17, walk, 900')" 1
+move_focus_to "Later trips"; expect "after the trips" "$(focused)" "button: Later trips"; screenshot Virtual-1 departures-before-later; take_announcements >/dev/null; press_key $SPACE; sleep 1.5; expect "the first of the later ones is said" "$(take_announcements | grep -cE ';[0-9:]+ to [0-9:]+$')" 1; screenshot Virtual-1 departures-later
+expect "two more questions" "$(request_count /trips)" 4; expect "the keyboard's still on the button" "$(focused)" "button: Later trips"
+press_key $UP; echo "     $(focused)"; move_focus_to "Later trips" >/dev/null; press_key $SPACE; sleep 1.2; press_key $SPACE; sleep 1.2; expect "there are no more" "$(take_announcements | grep -c 'No trips found')" 1; screenshot Virtual-1 departures-no-later
 move_focus_to "Arrive" "42+15" >/dev/null; press_key $SPACE; sleep 1.5; expect "arriving by a time" "$(last_request | grep -c 'itd_date=.*itd_trip_date_time_dep_arr=arr')" 1; screenshot Virtual-1 departures-arrive
+move_focus_to "Leave" "42+15" >/dev/null; press_key $SPACE; sleep 1.8; move_focus_to "Earlier trips" $TAB >/dev/null; expect "a button for earlier ones" "$(focused)" "button: Earlier trips"; screenshot Virtual-1 departures-leave; press_key $SPACE; sleep 1.2
+expect "those that arrive before the first one" "$(last_request | grep -c 'dep_arr=arr')" 1; expect "the keyboard's still there" "$(focused)" "button: Earlier trips"; screenshot Virtual-1 departures-earlier
 expect "kept for next time" "$(saved_value recent | grep -c Provbyn)" 1
 move_focus_to "Trafiklab" $TAB >/dev/null; press_key $SPACE; sleep 0.3; expect "where it's from" "$(grep -c 'xdg-open https://www.trafiklab.se/' "$TEST_DIR/opened")" 1
 
@@ -100,7 +118,7 @@ expect "back on the bell" "$(focused | grep -c "Notification: 90")" 1; press_key
 press_key $SPACE; sleep 0.6; move_focus_to "The good" $TAB; press_key $SPACE; sleep 0.8; expect "sent as an event" "$(grep -c 'taker.good from departures: text/calendar BEGIN:VCALENDAR' "$MESSAGE_LOG")" 1; screenshot Virtual-1 departures-sent
 move_focus_to "Notification: 90" $TAB >/dev/null; press_key $SPACE; sleep 0.5; expect "taken back from there" "$(grep -c '^withdrawn' "$MESSAGE_LOG")" 1
 press_key $ESC $ESC
-expect "a place from another pill is taken" "$(ostrobar giver send departures.trip geo 'geo:59.3,18.1?q=The%20park' | grep -vc '^None \|^ostrobar: ')" 1; sleep 1.5; expect "is a trip" "$(request_count '/trips.*18%2E100000%3A59%2E300000')" 1; grep /trips "$TEST_DIR/requests" | tail -1; expect "the card's there" "$(ostrobar bar pills | grep -c '"open":"full"')" 1; screenshot Virtual-1 departures-place; press_key $ESC $ESC
+expect "a place from another pill is taken" "$(ostrobar giver send departures.trip geo 'geo:59.3,18.1?q=The%20park' | grep -vc '^None \|^ostrobar: ')" 1; sleep 1.5; expect "is a trip" "$(request_count '/trips.*18%2E100000%3A59%2E300000')" 2; grep /trips "$TEST_DIR/requests" | tail -1; expect "the card's there" "$(ostrobar bar pills | grep -c '"open":"full"')" 1; screenshot Virtual-1 departures-place; press_key $ESC $ESC
 leave_answer=$(ostrobar giver ask leave-by "{\"to\": \"geo:59.3,18.1\", \"arrive\": $(($(date +%s%3N) + 7200000)), \"modes\": [\"transit\"]}"); echo "     $leave_answer"; expect "when to leave" "$(echo "$leave_answer" | grep -c '"mode": "transit"')" 1
 
 echo "== time to go"
