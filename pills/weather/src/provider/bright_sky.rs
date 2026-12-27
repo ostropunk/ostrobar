@@ -16,6 +16,10 @@ impl BuiltInProvider for BrightSky {
         "DWD (Bright Sky)"
     }
 
+    fn page(&self) -> &'static str {
+        "https://brightsky.dev/"
+    }
+
     fn address(&self, (lat, lon): (f64, f64), _: &str, hour: Timestamp) -> String {
         format!(
             "https://api.brightsky.dev/weather?lat={lat:.4}&lon={lon:.4}&date={hour}&last_date={}",

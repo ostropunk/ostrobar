@@ -26,6 +26,8 @@ What changed from one version to the next. The newest is first.
 - **Recordings and streams**: a stream that you turn off while the keyring asks for its password never goes live. Recordings and streams can be stopped while they start, and pressing stop twice no longer spoils the recording. If the bar restarts just as one starts, it is stopped and doesn't go on without you knowing.
 - **Switches**: a button that is a switch shows the right state after a command that fails or takes long. A switch, a choice, a time or a colour in a card goes back if it couldn't be changed.
 - **Taking things back**: an alarm that you take away in the departures is also removed if the clock was just starting again.
+- **The weather's source**: the card links to the service that the forecast comes from.
+- **Pictures of windows**: a right click on a workspace shows them even if you have turned off the preview on hover.
 - **Lights and keyboards**: a screen, a keyboard light or a keyboard that you connect later is found.
 - **Map**: it stays where you put it while your computer is being found, and holes in it are filled when the network is back.
 - **Updates**: the list is right after an update that ended while the pill was checking.

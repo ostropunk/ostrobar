@@ -16,6 +16,10 @@ impl BuiltInProvider for Smhi {
         "SMHI"
     }
 
+    fn page(&self) -> &'static str {
+        "https://www.smhi.se/"
+    }
+
     fn address(&self, (lat, lon): (f64, f64), _: &str, _: Timestamp) -> String {
         format!(
             "https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1\

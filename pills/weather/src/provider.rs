@@ -11,7 +11,7 @@ pub mod user_provider;
 
 use crate::forecast::ForecastStep;
 use jiff::{SignedDuration, Timestamp};
-use ostrobar_pill::Provider;
+use ostrobar_pill::{Provider, Texts};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value as Json;
 use std::fmt;
@@ -25,6 +25,8 @@ pub trait BuiltInProvider: Sync {
     fn id(&self) -> &'static str;
     /// The name that the service uses for itself.
     fn name(&self) -> &'static str;
+    /// The address of the service's own page. The card links to it, as some of the services' terms require.
+    fn page(&self) -> &'static str;
     /// Whether the user can choose between several models.
     fn has_models(&self) -> bool {
         false
@@ -110,12 +112,14 @@ impl WeatherProvider {
         matches!(self, Self::BuiltIn(provider) if provider.wants_contact())
     }
 
-    /// Returns where the data of the user's own provider comes from, each with the address of a page or an
-    /// empty text. The other services are credited by their names.
-    pub fn credits(self) -> Vec<(&'static str, &'static str)> {
+    /// Returns where the data comes from, each with the address of a page or an empty text.
+    pub fn credits(self, texts: &Texts) -> Vec<(String, &'static str)> {
         match self {
-            Self::BuiltIn(_) => Vec::new(),
-            Self::Own(provider) => provider.credits().collect(),
+            Self::BuiltIn(provider) => {
+                let credit = texts.t("weather_data_from", &[("provider_name", provider.name().into())]);
+                vec![(credit, provider.page())]
+            }
+            Self::Own(provider) => provider.credits().map(|(text, page)| (text.to_owned(), page)).collect(),
         }
     }
 }

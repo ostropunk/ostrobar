@@ -85,7 +85,7 @@ The departures pill shows data from the provider that's chosen, under its terms.
 
 ## The weather
 
-The weather pill shows data from the service that's chosen, under its terms. The card names the service.
+The weather pill shows data from the service that's chosen, under its terms. The card names the service, with a link.
 
 | Provider | Data from | Terms |
 |---|---|---|

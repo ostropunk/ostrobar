@@ -16,6 +16,10 @@ impl BuiltInProvider for Fmi {
         "FMI"
     }
 
+    fn page(&self) -> &'static str {
+        "https://en.ilmatieteenlaitos.fi/"
+    }
+
     fn address(&self, (lat, lon): (f64, f64), _: &str, hour: Timestamp) -> String {
         format!(
             "https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature\

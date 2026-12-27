@@ -16,6 +16,10 @@ impl BuiltInProvider for MetNorway {
         "MET Norway"
     }
 
+    fn page(&self) -> &'static str {
+        "https://www.met.no/en"
+    }
+
     fn wants_contact(&self) -> bool {
         true
     }

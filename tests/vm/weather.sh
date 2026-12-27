@@ -36,6 +36,8 @@ cat >"$TEST_DIR/bin/busctl" <<B
 #!/bin/sh
 case "\$*" in *Collection*) [ -e "$TEST_DIR/locked" ] && echo "b true" || echo "b false" ;; *SearchItems*) for account; do :; done; [ -e "$TEST_DIR/keyring/\$account" ] && echo 'aoao 0 1 "/org/7"' || echo 'aoao 0 0' ;; *) exec /usr/bin/busctl "\$@" ;; esac
 B
+# A stand-in for systemd-run, which the pill uses to open a page in the browser
+printf '#!/bin/sh\ncase "$*" in *xdg-open*) echo "$*" >>"%s/opened" ;; *) exec /usr/bin/systemd-run "$@" ;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/systemd-run"
 chmod +x "$TEST_DIR"/bin/*; export PATH=$TEST_DIR/bin:$PATH
 request_count() { grep -c '^url' "$TEST_DIR/requests"; }
 requested_place() { grep '^url' "$TEST_DIR/requests" | tail -1 | grep -oE 'lon/[^/]*/lat/[^/]*|lat=[^&]*&lon=[^&"]*|latitude=[^&]*&longitude=[^&]*'; }
@@ -64,6 +66,8 @@ expect "a decimal comma" "$(grep -cE "[0-9],[0-9] millimeter" "$TEST_DIR/walk" |
 expect "the card has a line for today" "$(grep -c 'label: Idag: ' "$TEST_DIR/walk")" 1; expect "the card has a line for tomorrow" "$(grep -c 'label: Imorgon: ' "$TEST_DIR/walk")" 1
 attempts=0; until focused | grep -qE 'label: [0-9][0-9]:' || [ $((attempts += 1)) -gt 14 ]; do press_key $UP; done; first_hour=$(focused); screenshot Virtual-1 weather-hour; press_key $RIGHT; second_hour=$(focused)
 expect "→ along the hours" "$([ "$first_hour" != "$second_hour" ] && echo "$second_hour" | grep -cE 'label: [0-9][0-9]:')" 1; press_key $LEFT; expect "← goes back to the hour before" "$(focused)" "$first_hour"
+move_focus_to "Väderdata" $TAB >/dev/null; expect "the last line says where the forecast is from" "$(focused | grep -c 'Väderdata från SMHI')" 1; screenshot Virtual-1 weather-credit
+press_key $SPACE; sleep 0.3; expect "and opens the service's page" "$(grep -c 'xdg-open https://www.smhi.se/' "$TEST_DIR/opened")" 1
 press_key $ESC $ESC; move_cursor 600 600; sleep 0.5
 
 echo "== moved"

@@ -17,6 +17,10 @@ impl BuiltInProvider for OpenMeteo {
         "Open-Meteo"
     }
 
+    fn page(&self) -> &'static str {
+        "https://open-meteo.com/"
+    }
+
     fn has_models(&self) -> bool {
         true
     }

@@ -17,6 +17,7 @@
         },
         "offline": "オフライン",
         "fetched": "{time} 取得",
+        "weather_data_from": "気象データ: {provider_name}",
         "has_no_forecast_for_choose_another": "{provider_name} には {place} の予報がありません。別のサービスを選んでください",
         "can_t_be_reached": "{provider_name} に接続できません",
         "no_such_provider": "天気サービス「{provider_name}」はありません。つづりを確認してください。",

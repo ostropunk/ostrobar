@@ -159,13 +159,14 @@ impl ViewData<'_> {
         line(1.0, vec![place_node, change_button.spoken(self.t("change_place"))])
     }
 
-    /// Returns the credits for the data from the user's own provider. One with a link opens its page.
+    /// Returns the credits for the data. One with a link opens its page.
     fn credit_lines(&self) -> Option<Node> {
-        let credit_line = |(i, (credit, link)): (usize, (&str, &str))| {
-            let label = small_wrapped_text(credit, "textFaint");
+        let credit_line = |(i, (credit, link)): (usize, (String, &str))| {
+            let label = small_wrapped_text(credit.as_str(), "textFaint");
             if link.is_empty() { label } else { pressable(label, format!("credit:{i}"), credit) }
         };
-        let lines: Vec<_> = self.provider.credits().into_iter().enumerate().map(credit_line).collect();
+        let lines: Vec<_> =
+            self.provider.credits(self.texts).into_iter().enumerate().map(credit_line).collect();
         (!lines.is_empty()).then(|| column(0.5, lines))
     }
 
@@ -478,6 +479,15 @@ mod tests {
     }
 
     #[test]
+    fn the_card_links_to_the_service() {
+        for provider in WeatherProvider::ALL {
+            let [_, card] = views("en", |data| data.provider = provider);
+            let credit = card.root.find("credit:0").and_then(|node| node.spoken.clone());
+            assert_eq!(credit, Some(format!("Weather data from {}", provider.name())));
+        }
+    }
+
+    #[test]
     fn an_old_forecast_says_so() {
         let says_age = |old_since| {
             views("en", |data| data.old_since = old_since)
@@ -492,8 +502,9 @@ mod tests {
         let [tab, card] = views("sv", |_| {});
         assert!(tab.root.is_read_as_one());
         let spoken = spoken_texts(&card);
-        // The place and the button that changes it, now, the sun, three details, twelve hours and seven days.
-        assert_eq!(spoken.len(), 2 + 1 + 1 + 3 + 12 + 7, "{spoken:#?}");
+        // The place and the button that changes it, now, the sun, three details, twelve hours, seven days
+        // and the link to the service.
+        assert_eq!(spoken.len(), 2 + 1 + 1 + 3 + 12 + 7 + 1, "{spoken:#?}");
         assert_eq!(spoken[0], "Stockholm, SMHI");
         assert!(spoken.iter().all(|text| !text.contains('.')), "a decimal comma: {spoken:#?}");
         assert!(spoken[4].starts_with("Vind: ") && spoken[4].contains("per sekund"), "{}", spoken[4]);

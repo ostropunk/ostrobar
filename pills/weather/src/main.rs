@@ -148,7 +148,7 @@ impl Program for Pill {
             ToPill::Action { place, action, .. } if action.starts_with("credit:") => {
                 let provider =
                     self.instances.get(&place.instance).map(|settings| provider_settings(settings).0);
-                let credits = provider.map(WeatherProvider::credits).unwrap_or_default();
+                let credits = provider.map(|provider| provider.credits(&self.texts)).unwrap_or_default();
                 let index = action.strip_prefix("credit:").and_then(|i| i.parse::<usize>().ok());
                 if let Some((_, page)) = index.and_then(|i| credits.get(i)) {
                     web::open_in_browser(page);

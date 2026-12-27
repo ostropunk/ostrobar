@@ -13,6 +13,7 @@
         "metres_per_second": { "one": "{count} metr na sekundę", "few": "{count} metry na sekundę", "many": "{count} metrów na sekundę", "other": "{count} metra na sekundę" },
         "offline": "offline",
         "fetched": "pobrano {time}",
+        "weather_data_from": "Dane pogodowe: {provider_name}",
         "has_no_forecast_for_choose_another": "{provider_name} nie ma prognozy dla miejsca {place}. Wybierz inną usługę",
         "can_t_be_reached": "{provider_name} jest nieosiągalny",
         "no_such_provider": "Usługa pogodowa „{provider_name}” nie istnieje. Sprawdź pisownię.",
