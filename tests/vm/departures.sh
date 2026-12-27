@@ -58,6 +58,7 @@ printf '#!/bin/sh\necho "$*" >>"%s/notifications"\n' "$TEST_DIR" >"$TEST_DIR/bin
 export MESSAGE_LOG=$TEST_DIR/messages; : >"$MESSAGE_LOG"
 chmod +x "$TEST_DIR"/bin/*; export PATH=$TEST_DIR/bin:$PATH
 request_count() { grep -c "^url.*$1" "$TEST_DIR/requests"; }
+first_request() { grep "^url.*$1" "$TEST_DIR/requests" | head -1; }
 last_request() { grep '^url' "$TEST_DIR/requests" | tail -1; }
 saved_value() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get(sys.argv[2]))' "$(find "$TEST_DIR/state" -name departures.json)" "$1"; }
 mkdir -p "$TEST_DIR/config/ostrobar/pills"; cp -r "$REPO"/tests/vm/{giver,taker} "$TEST_DIR/config/ostrobar/pills/"
@@ -98,7 +99,7 @@ move_focus_to "Use this as" "42+15" >/dev/null; press_key $SPACE; sleep 1.2; exp
 
 echo "== a trip"
 move_focus_to "Trip" "42+15" >/dev/null; press_key $SPACE; sleep 0.4; move_focus_to "search for a stop\|To…\|entry: Trip\|text: Trip" $TAB >/dev/null; echo "     $(focused)"; press_key $ENTER; ydotool type "prov"; sleep 1.5; screenshot Virtual-1 departures-to; press_key $DOWN; echo "     $(focused)"; press_key $SPACE; sleep 1.2; screenshot Virtual-1 departures-trip
-expect "the planner's asked twice, since it gives three at a time" "$(request_count /trips)" 2; expect "from now on" "$(grep '^url.*/trips' "$TEST_DIR/requests" | head -1 | grep -c itd_date)" 0; expect "and then from the last one on" "$(last_request | grep -c 'itd_date=.*itd_trip_date_time_dep_arr=dep')" 1; echo "     $(focused)"
+expect "the planner's asked twice, since it gives three at a time" "$(request_count /trips)" 2; expect "from now on" "$(first_request /trips | grep -c itd_date)" 0; expect "and then from the last one on" "$(last_request | grep -c 'itd_date=.*itd_trip_date_time_dep_arr=dep')" 1; echo "     $(focused)"
 move_focus_to " to [0-9:]*$"; expect "a trip in words" "$(focused_description | grep -cE '^leave in [23] minutes, 30 minutes, 1 change, 17, walk, 900')" 1
 move_focus_to "Later trips"; expect "after the trips" "$(focused)" "button: Later trips"; screenshot Virtual-1 departures-before-later; take_announcements >/dev/null; press_key $SPACE; sleep 1.5; expect "the first of the later ones is said" "$(take_announcements | grep -cE ';[0-9:]+ to [0-9:]+$')" 1; screenshot Virtual-1 departures-later
 expect "two more questions" "$(request_count /trips)" 4; expect "the keyboard's still on the button" "$(focused)" "button: Later trips"
