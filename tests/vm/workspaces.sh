@@ -74,6 +74,11 @@ expect "a tile, in words" "$(move_focus_to Blue $TAB)" "button: Blue"
 press_key $ESC; expect "gone with the card" "$(wait_for_pictures 0)" 0
 write_config <<<'{ "bar": { "left": [{ "workspaces": { "pictures": false } }] }, "hoverPeek": true }'
 sleep 1.5; click $(workspace_tab_center 3) 0xC1; sleep 1.5; expect "\"pictures\": false: none" "$(workspace_card_state 3) $(picture_count)" "full 0"
+press_key $ESC; move_cursor 600 600
+write_config <<<'{ "bar": { "left": [{ "workspaces": { "windowList": false } }] }, "hoverPeek": true }'
+sleep 1.5; move_cursor $(workspace_tab_center 3); sleep 1.5; expect "\"windowList\": false: nothing on hovering" "$(workspace_card_state 3)" "None"
+click $(workspace_tab_center 3) 0xC1; expect "but pictures on a right click" "$(wait_for_pictures 4) $(workspace_card_state 3)" "4 full"
+sleep 0.5; screenshot Virtual-1 workspaces-only-pictures
 press_key $ESC; pkill -f 'title Blue'; move_cursor 600 600; sleep 1
 
 echo "== gone with its last window"

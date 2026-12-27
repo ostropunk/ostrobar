@@ -126,9 +126,9 @@ impl Workspaces {
     fn has_card(&self, place: &Place) -> bool {
         let workspace = self.state.workspaces.iter().find(|w| Some(&w.id) == place.tab.as_ref());
         let settings = self.settings.get(&place.instance);
-        workspace
-            .zip(settings)
-            .is_some_and(|(w, settings)| peek(&self.state, w, settings, &self.texts).is_some())
+        workspace.zip(settings).is_some_and(|(w, settings)| {
+            (settings.shows_list || settings.shows_pictures) && has_card_windows(&self.state, w)
+        })
     }
 
     /// Returns the ids of the windows on a workspace that are shown as pictures.
@@ -180,7 +180,7 @@ impl Workspaces {
         for (instance, settings) in &self.settings {
             let workspace_views = |workspace: &Workspace| {
                 let peek = peek(&self.state, workspace, settings, &self.texts);
-                let full_card = (peek.is_some() && settings.shows_pictures)
+                let full_card = (settings.shows_pictures && has_card_windows(&self.state, workspace))
                     .then(|| full_card(&self.state, workspace, &self.pictures, &self.texts));
                 (workspace.id.clone(), tab(&self.state, workspace, &self.texts), peek, full_card)
             };
@@ -276,17 +276,22 @@ fn tab(state: &State, workspace: &Workspace, texts: &Texts) -> View {
     view(root, spoken, CardWidth::S)
 }
 
-/// Builds the list of a workspace's windows. Returns None if the workspace is on a screen, has no windows, or
-/// if the user has turned the list off.
+/// Whether a card can show the workspace's windows. There is no card for a workspace that is already on a
+/// screen, or that has no windows.
+fn has_card_windows(state: &State, workspace: &Workspace) -> bool {
+    !is_shown_and_focused(state, workspace).0 && windows_on(state, &workspace.id).next().is_some()
+}
+
+/// Builds the list of a workspace's windows. Returns None if there is nothing to list, or if the user has
+/// turned the list off.
 fn peek(state: &State, workspace: &Workspace, settings: &InstanceSettings, texts: &Texts) -> Option<View> {
-    let windows: Vec<_> = windows_on(state, &workspace.id).collect();
-    if !settings.shows_list || is_shown_and_focused(state, workspace).0 || windows.is_empty() {
+    if !settings.shows_list || !has_card_windows(state, workspace) {
         return None;
     }
     let rows = Kind::Column {
         gap: 0.0,
         align: Align::default(),
-        children: windows.into_iter().map(window_row).collect(),
+        children: windows_on(state, &workspace.id).map(window_row).collect(),
     };
     let root = scrollable(MAX_LIST_ROWS, rows.into()).id("windows");
     Some(titled_view(root, CardWidth::S, workspace, texts))

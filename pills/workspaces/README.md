@@ -22,8 +22,8 @@ Change these under ⚙ → **Pills**. In `config.json`, write `{ "workspaces": {
 | Setting | Default | What it does |
 |---|---|---|
 | `hidden` | `["special:music", "special:signal"]` | Workspaces to leave out. These two have [pills](../musicClient/README.md) [of their own](../signal/README.md) |
-| `windowList` | `true` | Shows a workspace's windows when you rest the cursor on it or right-click. With `false`, there is no list and no pictures |
-| `pictures` | `true` | Shows pictures of the windows when you right-click |
+| `windowList` | `true` | Shows a workspace's windows when you rest the cursor on it |
+| `pictures` | `true` | Shows pictures of the windows when you right-click. With `false`, you see the list instead, if `windowList` is on |
 
 ## What it needs
 
