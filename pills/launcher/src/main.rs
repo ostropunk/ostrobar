@@ -554,7 +554,7 @@ impl Launcher {
                 self.replace_field_text(bar, args.join(" "))?;
                 bar.open_card(place, Part::Full)?;
             }
-            _ => return bar.reply(request, false, "toggle, mode <tab> or search <text>"),
+            _ => return bar.reply(request, false, "toggle, tab <name> or search <text>"),
         }
         bar.reply(request, true, "")
     }
