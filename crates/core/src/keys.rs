@@ -499,11 +499,18 @@ impl Keys {
         self.default_keys.cards.keys().map(String::as_str)
     }
 
+    /// Returns the actions, each with the keys it has now. A key that the user has written twice is only there once.
     fn actions_with_keys(&self, part: &str, default_keys: &Object) -> Vec<ActionWithKeys> {
         let user_keys = self.user_keys.get(part).and_then(Json::as_object);
         let with_keys = |(action, default): (&String, &Json)| {
             let keys = user_keys.and_then(|user_keys| user_keys.get(action)).unwrap_or(default);
-            (action.clone(), key_texts(keys).map(Into::into).collect())
+            let mut unique_keys: Vec<String> = Vec::new();
+            for key in key_texts(keys).map(String::from) {
+                if !unique_keys.contains(&key) {
+                    unique_keys.push(key);
+                }
+            }
+            (action.clone(), unique_keys)
         };
         default_keys.iter().map(with_keys).collect()
     }

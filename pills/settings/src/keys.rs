@@ -181,13 +181,25 @@ fn other_key_node(other_key: &OtherKey, texts: &Texts) -> Node {
     let keys = small_wrapped_text(other_key.keys.clone(), "accent");
     line(2.0, vec![small_wrapped_text(description.clone(), "textSoft").grow(), keys])
         .spoken(format!("{}: {description}", other_key.keys))
-        .id(format!("other {}", other_key.keys))
 }
 
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+    use ostrobar_pill::{elements::view, load_texts};
+    use ostrobar_protocol::{check, look::CardWidth, message::Surroundings};
+
+    #[test]
+    fn the_compositor_can_have_two_shortcuts_with_the_same_key() {
+        let texts = load_texts(&Surroundings { language: "en".into(), ..Surroundings::default() });
+        let other_key =
+            |does: &str| json!({ "keys": "Super+D", "does": does, "label": "", "note": "", "digits": null });
+        let keys: Keys =
+            serde_json::from_value(json!({ "others": [other_key("start"), other_key("stop")] })).unwrap();
+        let view = view(keys.page(&texts, false, None), "Keys".into(), CardWidth::M);
+        assert_eq!(check::check_view(&view), check::Report::default());
+    }
 
     #[test]
     fn keys_are_added_and_removed() {

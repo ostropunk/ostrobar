@@ -22,9 +22,12 @@ expect "its file is there" "$(grep -c 'launcher toggle' "$SHORTCUTS_FILE")" 1; e
 expect "nor is that a mistake" "$(ostrobar config problems)" none
 ostrobar settings section keys; sleep 1; screenshot Virtual-1 keys; tab_to "button: Copy"; press_key $SPACE; sleep 0.6; INCLUDE_LINE=$(timeout 5 wl-paste -n)
 expect "the line it needs, copied" "$(grep -c '^pcall(dofile, .*/ostrobar/keys/hyprland.lua")$' <<<"$INCLUDE_LINE")" 1
+# One key with two shortcuts, one for when it is pressed and one for when it is released
+echo 'hl.bind("SUPER + F10", hl.dsp.exec_cmd("true start")); hl.bind("SUPER + F10", hl.dsp.exec_cmd("true stop"), { release = true })' >>"$HYPRLAND_CONFIG"
 press_key $ESC $ESC; echo "$INCLUDE_LINE" | tee -a "$TEST_DIR/config/hypr/hyprland.lua" >>"$HYPRLAND_CONFIG"; timeout 5 hyprctl reload >/dev/null
 
 echo "== now it does"
+expect "Hyprland has two shortcuts with the same key" "$(timeout 5 hyprctl binds -j | grep -c '"key": "F10"')" 2
 expect "the launcher's is there" "$(wait_until bar_shortcuts "space=launcher.toggle")" "space=launcher.toggle"
 press_key $SUPER+$SPACE; sleep 0.8; expect "and opens it" "$(card_state)" '"open":"full"'; press_key $ESC; sleep 0.5; expect "Esc closes the launcher that the shortcut opened" "$(card_state)" ""
 expect "one that Hyprland has for another is said" "$(ostrobar config problems | grep -c 'Super+b, for bar.toggleKeyboard, already runs qs ')" 1; expect "with a free one" "$(ostrobar config problems | grep -c 'is not in use, so you can use it for bar.toggleKeyboard')" 1

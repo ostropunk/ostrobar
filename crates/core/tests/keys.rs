@@ -107,6 +107,9 @@ fn user_keys_go_first_and_problems_are_reported() {
         ["a", "b", "Up", "Left"].map(|k| bar_action(&keys, k)),
         [Some(BarAction::Left), Some(BarAction::Right), Some(BarAction::Up), None]
     );
+    let bar_actions = keys.part_actions("bar");
+    let (_, left_keys) = bar_actions.iter().find(|(action, _)| action == "bar.left").unwrap();
+    assert_eq!(left_keys, &["a"], "a key that is written twice is only there once");
     let problem_lines: Vec<_> = keys.problems.iter().map(|p| (p.key, p.line.unwrap())).collect();
     assert_eq!(
         problem_lines,
