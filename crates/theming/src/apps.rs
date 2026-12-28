@@ -22,7 +22,7 @@ pub const ALL: [App; 28] = [
     App { name: "mpv", update_files: update_mpv, reload: needs_no_reload },
     App { name: "qutebrowser", update_files: update_qutebrowser, reload: reload_qutebrowser },
     App { name: "swayimg", update_files: update_swayimg, reload: needs_no_reload },
-    App { name: "snaps", update_files: update_snaps, reload: needs_no_reload },
+    App { name: "apertiph", update_files: update_apertiph, reload: needs_no_reload },
     App { name: "hyprtoolkit", update_files: update_hyprtoolkit, reload: needs_no_reload },
     App { name: "fastfetch", update_files: fastfetch::update_files, reload: needs_no_reload },
     App { name: "hyprlock", update_files: hyprlock::update_files, reload: needs_no_reload },
@@ -207,17 +207,23 @@ fn update_swayimg(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeRe
     update_single_file(desk, theme_request, "swayimg.lua")
 }
 
-/// Snaps uses GTK 4's colours, but only those of the current theme. It reads its file again whenever the file
-/// changes.
-fn update_snaps(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
-    let link = desk.config.join("snaps/style.css");
-    match theme_request {
-        Some(_) if !is_installed("snaps") => Ok(false),
-        Some(theme_request) => {
-            Ok(desk.make_file("snaps.css", "gtk4.css", theme_request)? | desk.link(&link, "snaps.css")?)
-        }
-        None => Ok(desk.unlink(&link, "snaps.css")? | desk.remove_files(&["snaps.css"])?),
+/// Apertiph uses GTK 4's colours, but only those of the current theme. It reads its file again whenever the file
+/// changes. It was called Snaps before, so what the bar made for Snaps is removed.
+fn update_apertiph(desk: &Desk, theme_request: Option<&ThemeRequest>) -> ChangeResult {
+    const STYLE_FILE: &str = "apertiph.css";
+    let link = desk.config.join("apertiph/style.css");
+    if theme_request.is_some() && !is_installed("apertiph") {
+        return Ok(false);
     }
+    let has_changed = match theme_request {
+        Some(theme_request) => {
+            desk.make_file(STYLE_FILE, "gtk4.css", theme_request)? | desk.link(&link, STYLE_FILE)?
+        }
+        None => desk.unlink(&link, STYLE_FILE)? | desk.remove_files(&[STYLE_FILE])?,
+    };
+    // Apertiph may have brought a link to the old file along, which has just been replaced.
+    let old_link = desk.config.join("snaps/style.css");
+    Ok(has_changed | desk.unlink(&old_link, "snaps.css")? | desk.remove_files(&["snaps.css"])?)
 }
 
 /// The colours of Hyprland's own windows. A window that is open watches the link and not the file, so the
@@ -250,9 +256,9 @@ mod tests {
         let desk = &home.desk;
         fs::create_dir_all(desk.config.join("yazi")).unwrap();
         let mut theme_request = sample_theme_request("nord/dark", false, "#ff8000");
-        // Some apps only get their files if they are installed or have been started. Snaps is left out
+        // Some apps only get their files if they are installed or have been started. Apertiph is left out
         // because the result would depend on the machine.
-        theme_request.apps.insert("snaps".into(), json!(false));
+        theme_request.apps.insert("apertiph".into(), json!(false));
         // The drawings for the mouse cursor aren't in the repository.
         theme_request.apps.insert("cursor".into(), json!(false));
         let changed_count = ALL.len() - 13;
@@ -335,5 +341,19 @@ mod tests {
         let first_inode = inode_with_color("#ff8000");
         assert_eq!(first_inode, inode_with_color("#ff8000"));
         assert_ne!(first_inode, inode_with_color("#0080ff"));
+    }
+    #[test]
+    fn what_was_made_for_snaps_is_removed() {
+        let home = TestHome::new("snaps");
+        let desk = &home.desk;
+        let link = desk.config.join("snaps/style.css");
+        fs::create_dir_all(link.parent().unwrap()).unwrap();
+        fs::create_dir_all(&desk.output).unwrap();
+        let file = desk.output.join("snaps.css");
+        fs::write(&file, "old").unwrap();
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        assert_eq!(update_apertiph(desk, None), Ok(true));
+        assert!(!file.exists() && link.symlink_metadata().is_err());
+        assert_eq!(update_apertiph(desk, None), Ok(false));
     }
 }

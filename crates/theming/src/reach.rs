@@ -177,7 +177,7 @@ const ALL: [AppRow; 28] = [
             r#"pcall(dofile, os.getenv("HOME") .. "{}/swayimg.lua")"#,
         ),
     ),
-    ("snaps", "Snaps", &["snaps"], &["snaps"], Automatic),
+    ("apertiph", "Apertiph", &["apertiph"], &["apertiph"], Automatic),
     ("firefox", "Firefox", &["firefox"], &["firefox"], Automatic),
     ("zen", "Zen", &["zen-browser", "zen"], &["zen-browser-bin"], Automatic),
     ("librewolf", "LibreWolf", &["librewolf"], &["librewolf-bin"], Automatic),

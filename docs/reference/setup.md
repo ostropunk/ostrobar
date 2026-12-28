@@ -116,7 +116,7 @@ extra screen can't be seen. It comes back when you choose **None**.
 - your screen reader's voice, if you record the computer's sound
 - notifications from another program than ostrobar, such as mako or dunst
 - your phone, if you show its screen on the computer
-- a program that shows your pictures or files, such as Snaps. Hide it as an app if they are private
+- a program that shows your pictures or files, such as Apertiph. Hide it as an app if they are private
 
 The bar writes what is hidden to a file that Hyprland loads together with [the shortcuts](keys.md#if-they-dont-work). `ostrobar setup` adds the line for it to your
 `hyprland.lua`. Without that line, what is hidden can show for a moment each time Hyprland reads its config. ⚙ says so if the line is missing.

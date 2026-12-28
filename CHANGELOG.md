@@ -74,6 +74,7 @@ What changed from one version to the next. The newest is first.
 - **For your own pills**: `visible` now also says whether the user is away, as `userAway`. `visible` alone means that the pill is shown, on a screen that is on.
 - **What others may see**: hide single pills and apps in screenshots, recordings and screen sharing, under ⚙ → Captures. An app can also be shown as a black box. ⚙ suggests what can show private things. If you hide a pill, others see the rest of the bar, if you have the capture plugin. On your own screen, the hidden pill then has a coloured border. If you hide an app, the whole bar is hidden. All notification popups are hidden in both cases.
 - **Recording an area** no longer shows what you have hidden. While something is hidden, you can only record a whole screen, and the card says why.
+- **Apertiph**: the picture viewer Snaps is now called Apertiph, and follows the theme under its new name. If you hid Snaps in captures, hide Apertiph too.
 - **New names**: many settings, commands and shortcuts have names that say more clearly what they are. The old names no longer work. The bar
   tells you which names it doesn't know, so replace them in your settings. If you have made a pill
   of your own, compare it with [the protocol](docs/reference/protocol.md) too, since many messages have new names.
@@ -86,6 +87,7 @@ What changed from one version to the next. The newest is first.
 | `config.json` | `loginScreen` | `loginScreenTexts` |
 | `config.json` | `captures`: `"noBar": true` | `"bar": "leftOut"` |
 | `config.json` | `captures`: `"noNotifications": true` | `"popups": "leftOut"` |
+| `config.json` | `themeApps.snaps` | `themeApps.apertiph` |
 | `config.json` | `lens.border` | `lens.borderWidth` |
 | Any pill | `optional` | `hideFirst` |
 | Any pill | `yields` | `hiddenByCards` |

@@ -26,7 +26,7 @@ Most apps change at once. Those in the second table change the next time you sta
 | cava | Needs [a line](#lines-to-add) |
 | Neovim | Needs [a line](#lines-to-add) |
 | qutebrowser | Needs a line, shown in ⚙ |
-| Snaps | |
+| Apertiph | |
 | Starship | Needs [a line](#lines-to-add). Changes at the next prompt |
 | hyprlock (the lock screen) | Needs [a line](#lines-to-add). Changes the next time you lock |
 | The login screen (SDDM) | Let the set-up do it, or run `sudo /usr/share/ostrobar/theming/apps/sddm/install.sh`. If you used the install script, it is under `/usr/local/share`. Changes the next time it is shown |
@@ -142,7 +142,7 @@ The apps are under `"themeApps"` in `config.json`. All of them follow the theme 
 { "themeApps": { "kitty": false, "cursor": true } }
 ```
 
-The names are `kitty`, `hyprland`, `hyprtoolkit` (Hyprland's own windows), `gtk`, `qt`, `starship`, `cava`, `nvim`, `yazi`, `mpv`, `qutebrowser`, `swayimg`, `snaps`,
+The names are `kitty`, `hyprland`, `hyprtoolkit` (Hyprland's own windows), `gtk`, `qt`, `starship`, `cava`, `nvim`, `yazi`, `mpv`, `qutebrowser`, `swayimg`, `apertiph`,
 `firefox`, `librewolf`, `floorp`, `waterfox`, `zen`, `thunderbird`, `chromium`, `chrome`, `brave`, `edge`, `fastfetch`, `hyprlock`, `cursor`, `wallpaper` and `sddm`.
 
 Apps use the fonts and icons that the theme chooses. `"fonts"` in your `config.json` goes before the theme's.
