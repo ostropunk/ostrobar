@@ -81,7 +81,7 @@ Run the ones for what you have changed. If they still fail after a fix, also run
 
 | Test | What it tries |
 |---|---|
-| `bars.sh` | Screens, edges, clicks, changed files, and starting and stopping a pill |
+| `bars.sh` | Screens, edges, clicks, changed files, starting and stopping a pill, and a bar that crashes |
 | `cards.sh` | Opening, pinning, using and closing cards and panels, on every edge and two screens |
 | `keys.sh` | Using the bar with the keyboard alone, and what a screen reader is told |
 | `screen-reader.sh` | That pills are told when a screen reader runs. That the screen reader is told which pills open a card, and where in a list you are |

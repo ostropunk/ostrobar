@@ -1,12 +1,18 @@
 //! Tests how soon a pill is restarted after crashes, and how much it may send.
 
-use ostrobar_core::limits::{Throttle, restart_delay};
+use ostrobar_core::limits::{Throttle, crashes_in_a_row, restart_delay};
 use std::time::{Duration, Instant};
 
 #[test]
 fn the_pauses_grow_and_then_it_stays_stopped() {
     let pauses: Vec<_> = (1..=6).map(|crashes| restart_delay(crashes).map(|pause| pause.as_secs())).collect();
     assert_eq!(pauses, [Some(1), Some(2), Some(4), Some(8), None, None]);
+}
+
+#[test]
+fn only_a_crash_soon_after_the_start_is_one_in_a_row() {
+    assert_eq!(crashes_in_a_row(3, Duration::from_secs(5)), 4);
+    assert_eq!(crashes_in_a_row(3, Duration::from_secs(61)), 1);
 }
 
 #[test]

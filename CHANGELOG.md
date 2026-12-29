@@ -15,6 +15,7 @@ What changed from one version to the next. The newest is first.
 - **Providers of your own**: the weather and the departures can come from a program that you write, if your service isn't among ours.
 - **Screen readers**: they now say what changes in an open card, such as search results, errors and "Saved". Names are shorter, with the rest after them, and clocks and timers aren't read again every second. A pill's button says whether its card is open, and items in a list say which one they are and how many there are.
 - **No more crashes when a pill changes**: the bar no longer stops when a text field goes away while you type in it, or when ⚙ is taken off the bar while you try a theme's colours.
+- **If the bar crashes**: it starts again by itself, so that you don't miss alarms and notifications. If it crashes five times in a row it stays closed, and `ostrobar log` says why.
 - **Modes and automations**: a mode that an automation has turned on can now be turned off by hand. If you change an automation while it is active, the change is used at once.
 - **Keyboard shortcuts**: the page in ⚙ is shown also when Hyprland has two shortcuts with the same key, such as one for when it is pressed and one for when it is released.
 - **The keyboard**: it is given back at once when you leave a notification that you were answering, and when a pill with an open field is taken off the bar.

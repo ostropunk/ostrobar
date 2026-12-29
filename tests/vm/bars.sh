@@ -72,5 +72,7 @@ echo "== the end"
 awk '/^Pss:/{printf "the bar: PSS %.0f MB, ", $2/1024}' /proc/$BAR_PID/smaps_rollup; awk '/^Pss:/{printf "the pill: %.1f MB\n", $2/1024}' /proc/$(example_pid)/smaps_rollup
 ticks_before=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); sleep 5; ticks_after=$(awk '{print $14+$15}' /proc/$BAR_PID/stat); expect "nothing to do, nothing done (CPU over 5 s)" "$((ticks_after - ticks_before))" 0
 kill $BAR_PID; sleep 1; expect "closed, its pill ends" "$(pgrep -xc ostrobar) $(example_count)" "0 0"
-start_bar; expect "the example pill runs once after the bar is started again" "$(example_count)" 1; kill -9 $BAR_PID; sleep 1; expect "crashed, its pill ends too" "$(example_count)" 0
-finish 'Your settings can.t be read'
+start_bar; expect "the example pill runs once after the bar is started again" "$(example_count)" 1; kill -ABRT $BAR_PID; sleep 0.5; expect "crashed, its pill ends too" "$(example_count)" 0
+expect_soon "and it starts again by itself, with its pill" 'echo "$(layer_count) $(example_count)"' "2 1"; expect "as a new process" "$([ "$(pgrep -x ostrobar)" != $BAR_PID ] && echo yes)" yes
+kill_restarter; expect_soon "it ends together with ostrobar-restarter" 'pgrep -xc ostrobar' 0
+finish 'Your settings can.t be read' 'the bar ended \(signal: 6'

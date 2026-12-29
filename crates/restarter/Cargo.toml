@@ -1,0 +1,13 @@
+[package]
+name = "ostrobar-restarter"
+description = "Starts the bar, and starts it again if it crashes."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+ostrobar-core.workspace = true
+
+[lints]
+workspace = true

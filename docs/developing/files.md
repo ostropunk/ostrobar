@@ -83,6 +83,7 @@ What the bar works out before anything is drawn. It doesn't use GTK.
 | `terminal` | Questions in the terminal |
 | `problem` | What is wrong with the user's files |
 | `programs`, `keep_running` | Running other programs, and keeping one running |
+| `restarter` | What the bar and `ostrobar-restarter` have agreed on |
 
 ### `crates/bar`
 
@@ -183,6 +184,10 @@ The bar's theme in other apps, and `ostrobar fetch`.
 | `window` | The box on the screen |
 | `reading` | How far the text has come, and when it moves |
 | `text`, `settings`, `style` | The text, `"prompter"` in config.json, and the theme |
+
+### `crates/restarter`
+
+`ostrobar-restarter` starts the bar, and starts it again if it crashes. It is one file, `main`.
 
 ### `crates/bus`
 

@@ -34,9 +34,12 @@ expect_soon() { expect "$1" "$(wait_until "$2" "$3" 50)" "$3"; }
 expect_output_soon() { for _ in $(seq 60); do eval "$2" 2>/dev/null | grep -q -- "$3" && { echo "ok   $1"; return; }; sleep 0.1; done; fail "$1: $(eval "$2" 2>&1 | tail -5)"; }
 write_config() { cat >"$CONFIG"; }
 # The previous test may have left the pointer on a tab, so move it away before the bar starts.
-start_bar() { pkill -x qs; pkill -x ostrobar; move_cursor 900 600; sleep 0.3; cat "$BAR_LOG" >>"$EARLIER_LOGS" 2>/dev/null; : >"$BAR_LOG"; "$BIN" >>"$BAR_LOG" 2>&1 & BAR_PID=$!; disown; wait_until "[ \$(layer_count) -gt 0 ] && echo up" up 20 >/dev/null; sleep 1.2; kill -0 $BAR_PID || { cat "$BAR_LOG"; exit 1; }; }
+# launch_bar LOG: starts the bar, and sets BAR_PID to the bar itself and not to the program that restarts it after a crash
+launch_bar() { "$BIN" >>"$1" 2>&1 & disown; BAR_PID=$(for _ in $(seq 40); do pgrep -P $! -x ostrobar && break; sleep 0.05; done); }
+kill_restarter() { pkill -x ostrobar-restar; }       # Linux cuts a process's name after 15 characters.
+start_bar() { pkill -x qs; kill_restarter; pkill -x ostrobar; move_cursor 900 600; sleep 0.3; cat "$BAR_LOG" >>"$EARLIER_LOGS" 2>/dev/null; : >"$BAR_LOG"; launch_bar "$BAR_LOG"; wait_until "[ \$(layer_count) -gt 0 ] && echo up" up 20 >/dev/null; sleep 1.2; kill -0 $BAR_PID || { cat "$BAR_LOG"; exit 1; }; }
 example_pid() { pgrep -x ostrobar-exampl || echo "(none)"; }
-stop_bar() { kill $BAR_PID 2>/dev/null; for _ in $(seq 40); do kill -0 $BAR_PID 2>/dev/null || return 0; sleep 0.1; done; echo "it didn't end"; kill -9 $BAR_PID; }
+stop_bar() { kill_restarter; kill $BAR_PID 2>/dev/null; for _ in $(seq 40); do kill -0 $BAR_PID 2>/dev/null || return 0; sleep 0.1; done; echo "it didn't end"; kill -9 $BAR_PID; }
 layer_count() { timeout 5 hyprctl layers | grep -c 'namespace: ostrobar'; }
 # The space that a side bar takes from the screen.
 side_bar_width() { timeout 5 hyprctl monitors -j | python3 -c 'import json, sys; print(max(monitor["reserved"][0] for monitor in json.load(sys.stdin)))'; }

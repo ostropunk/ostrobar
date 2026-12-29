@@ -24,6 +24,8 @@ used here are explained [there too](../developing.md#how-it-fits-together).
 - **Each pill runs in a systemd scope** (2026-12-16). Limits then apply to everything the pill starts, and all of it stops together with the pill. Without systemd, the
   pills run without limits.
 - **A pill that crashes is restarted, but not forever** (2026-12-16). After five crashes in a row it stays stopped, so that it doesn't blink all day. Its card has a button to start it.
+- **A bar that crashes is restarted in the same way** (2026-12-29). A small program, `ostrobar-restarter`, starts the bar and waits for it to end. Nothing restarts the bar if you stop it or log
+  out. We didn't use a systemd service. The bar must also work without systemd, and everyone would have had to change how their desktop starts it.
 - **The bar checks that a pill answers once a minute, and when you click it** (2026-12-16). That is when it matters. Asking more often would wake every pill for nothing. Pills in
   the simple form can't be asked.
 - **In the simple form, each entry in the settings is a program of its own** (2026-12-16). It gets its settings when it starts.

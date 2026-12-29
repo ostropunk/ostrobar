@@ -38,6 +38,7 @@ pub mod pills;
 pub mod problem;
 pub mod programs;
 pub mod providers;
+pub mod restarter;
 pub mod rows;
 pub mod share;
 pub mod side;

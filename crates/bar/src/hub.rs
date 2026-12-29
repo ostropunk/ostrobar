@@ -474,8 +474,7 @@ impl PillRunner {
             }
             None => status.to_string(),
         };
-        unit.crashes =
-            if program.started_at.elapsed() > limits::STABLE_RUN_TIME { 1 } else { unit.crashes + 1 };
+        unit.crashes = limits::crashes_in_a_row(unit.crashes, program.started_at.elapsed());
         let restart_delay = limits::restart_delay(unit.crashes);
         if restart_delay.is_some() {
             unit.state = UnitState::WaitingToRestart;

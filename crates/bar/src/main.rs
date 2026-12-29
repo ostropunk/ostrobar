@@ -41,7 +41,7 @@ mod window;
 
 use gtk::{gio, glib, prelude::*};
 use gtk4 as gtk;
-use ostrobar_core::folders::Folders;
+use ostrobar_core::{folders::Folders, restarter::RESTARTER_VARIABLE};
 use std::{os::unix::process::CommandExt, process::Command};
 
 const APP_ID: &str = "io.github.ostropunk.Ostrobar";
@@ -68,6 +68,18 @@ fn main() -> glib::ExitCode {
             return glib::ExitCode::FAILURE;
         }
     };
+    if !window::is_secondary_bar() && !follow_restarter() {
+        if app::updated::has_handover() {
+            // The bar before this one had no restarter. What it left can only be read by this process.
+            ::log::info!(
+                "the bar won't start again if it crashes, until `ostrobar restart` has been run once"
+            );
+        } else {
+            let program = folders.programs.join("ostrobar");
+            let error = Command::new(folders.programs.join("ostrobar-restarter")).arg(program).exec();
+            ::log::warn!("the bar won't start again if it crashes: {error}");
+        }
+    }
     // There is only one bar. If the bar is started a second time, the first one only logs that it is already
     // running.
     let app = gtk::Application::new(Some(APP_ID), gio::ApplicationFlags::default());
@@ -86,7 +98,9 @@ fn main() -> glib::ExitCode {
         let app = app.clone();
         glib_unix::unix_signal_add_local(signal, move || {
             app.quit();
-            glib::ControlFlow::Break
+            // Without this, a second signal would end the bar at once, before it has stopped its pills. There is
+            // often a second one, because the bar also gets a signal when ostrobar-restarter ends.
+            glib::ControlFlow::Continue
         });
     }
     let exit_code = app.run_with_args::<&str>(&[]);
@@ -95,6 +109,19 @@ fn main() -> glib::ExitCode {
         return glib::ExitCode::FAILURE;
     }
     exit_code
+}
+
+/// Makes this bar end when ostrobar-restarter does. Returns false if that program didn't start this bar.
+fn follow_restarter() -> bool {
+    // A program that the bar starts gets the variable too, but has another parent.
+    let parent = rustix::process::getppid().map(|parent| parent.to_string());
+    if parent.is_none() || parent != std::env::var(RESTARTER_VARIABLE).ok() {
+        return false;
+    }
+    if let Err(e) = rustix::process::set_parent_process_death_signal(Some(rustix::process::Signal::TERM)) {
+        ::log::warn!("the bar won't end together with ostrobar-restarter: {e}");
+    }
+    true
 }
 
 /// Replaces this program with another of the bar's programs, which doesn't need a desktop.

@@ -54,7 +54,7 @@ expect "a new entry is told of" "$(wait_until 'grep -c "ostrobar has been update
 "$BIN" restart; sleep 2; expect "after one more restart the update isn't told of again" "$(grep -c "ostrobar has been updated" "$TEST_DIR/notifications")" 1; cp "$TEST_DIR/changelog" CHANGELOG.md
 
 echo "== its log"
-stop_bar; write_config <<<'{ "bar": { "left": ["clock", "nosuch"] }, "services": ["notification"] }'; log_start=$(date +'%F %T'); "$BIN" >/dev/null 2>&1 & BAR_PID=$!; disown
+stop_bar; write_config <<<'{ "bar": { "left": ["clock", "nosuch"] }, "services": ["notification"] }'; log_start=$(date +'%F %T'); launch_bar /dev/null
 bar_journal() { "$BIN" log --since="$log_start" -o cat --no-pager "$@"; }
 wait_for_bar() { wait_until '"$BIN" bar pills >/dev/null 2>&1 && echo yes' yes >/dev/null; }; wait_for_bar
 expect "nobody reads its stderr: the journal does" "$(wait_until 'bar_journal | grep -c "^clock: started"' 1) $(bar_journal -p warning | grep -c '^clock: started') $(bar_journal -p warning | grep -c nosuch)" "1 0 1"

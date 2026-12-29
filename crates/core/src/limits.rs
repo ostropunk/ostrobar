@@ -1,14 +1,21 @@
-//! Limits for pills that misbehave: how often a pill is restarted after crashes, and how much it may send.
+//! Limits for programs that misbehave: how often the bar or a pill is restarted after crashes, and how much a pill
+//! may send.
 
 use std::time::{Duration, Instant};
 
-/// The number of crashes in a row after which a pill isn't restarted any more.
+/// The number of crashes in a row after which the bar or a pill isn't restarted any more.
 pub const MAX_CRASHES: u32 = 5;
-/// How long a pill has to run for its next crash not to count as one in a row with the earlier ones.
-pub const STABLE_RUN_TIME: Duration = Duration::from_secs(60);
+/// How long the bar or a pill has to run for its next crash not to count as one in a row with the earlier ones.
+const STABLE_RUN_TIME: Duration = Duration::from_secs(60);
 
-/// Returns how long to wait before a pill is restarted after this many crashes in a row, or None if it
-/// shouldn't be restarted.
+/// Returns how many times in a row the bar or a pill has crashed, now that it has done so again. `earlier_crashes` is
+/// the number before this one, and `ran_for` is how long it ran this time.
+pub fn crashes_in_a_row(earlier_crashes: u32, ran_for: Duration) -> u32 {
+    if ran_for > STABLE_RUN_TIME { 1 } else { earlier_crashes + 1 }
+}
+
+/// Returns how long to wait before the bar or a pill is restarted after this many crashes in a row, or None
+/// if it shouldn't be restarted.
 pub fn restart_delay(crashes: u32) -> Option<Duration> {
     (crashes < MAX_CRASHES).then(|| Duration::from_secs(1 << crashes.clamp(1, 6)) / 2)
 }

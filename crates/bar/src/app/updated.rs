@@ -236,10 +236,15 @@ fn handover_pipe(known_locations: &str) -> io::Result<io::PipeReader> {
     Ok(reader)
 }
 
+/// Whether the bar before this one has left what it knew for this process.
+pub fn has_handover() -> bool {
+    std::env::var(HANDOVER_VARIABLE).is_ok_and(|process_id| process_id == process::id().to_string())
+}
+
 /// Returns what the bar before this one knew. Afterwards stdin is empty, so the programs that the bar starts
 /// can't read it.
 pub(super) fn read_handover() -> Option<String> {
-    if std::env::var(HANDOVER_VARIABLE).ok()? != process::id().to_string() {
+    if !has_handover() {
         return None;
     }
     let mut known_locations = String::new();

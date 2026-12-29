@@ -1225,6 +1225,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ostrobar-restarter"
+version = "0.2.0"
+dependencies = [
+ "ostrobar-core",
+]
+
+[[package]]
 name = "ostrobar-settings"
 version = "0.2.0"
 dependencies = [
