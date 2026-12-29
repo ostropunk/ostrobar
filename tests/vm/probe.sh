@@ -49,6 +49,13 @@ example_count() { pgrep -xc ostrobar-exampl; }       # Linux cuts a process's na
 # When Hyprland moves the pointer by itself, it sends no wl_pointer.frame, so GTK doesn't notice. The last pixel is therefore a real movement.
 move_cursor() { timeout 5 hyprctl dispatch "hl.dsp.cursor.move({x = $(($1 - 1)), y = $2})" >/dev/null; timeout 5 ydotool mousemove -x 1 -y 0 >/dev/null; sleep 0.2; }
 click() { move_cursor $1 $2; timeout 5 ydotool click ${3:-0xC0} >/dev/null; sleep 0.4; }
+# use_example_providers: the weather and the departures can use the made-up examples. A request to a real service is refused, and written to
+# $TEST_DIR/requests
+use_example_providers() {
+    PROVIDERS_DIR=$TEST_DIR/config/ostrobar/providers; mkdir -p "$TEST_DIR/bin" "$PROVIDERS_DIR"; cp -r "$REPO"/examples/providers/* "$PROVIDERS_DIR/"; : >"$TEST_DIR/requests"
+    printf '#!/bin/sh\ncat >/dev/null; echo asked >>"%s/requests"; echo "curl: (6) no" >&2; exit 6\n' "$TEST_DIR" >"$TEST_DIR/bin/curl"
+    chmod +x "$TEST_DIR/bin/curl"; export PATH=$TEST_DIR/bin:$PATH
+}
 add_screen() { timeout 5 hyprctl output create headless $1 >/dev/null; sleep 0.5
     timeout 5 hyprctl eval "hl.monitor({output=\"$1\", mode=\"$2\", position=\"$3\", scale=${4:-1}})" >/dev/null; sleep 0.7; }
 remove_screen() { timeout 5 hyprctl output remove $1 >/dev/null; sleep 0.7; }

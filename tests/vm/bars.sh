@@ -2,9 +2,10 @@
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
 at_end 'remove_screen BIG'
+use_example_providers; printf '#!/bin/sh\nexit 2\n' >"$TEST_DIR/bin/checkupdates"; printf '#!/bin/sh\nexit 1\n' >"$TEST_DIR/bin/yay"; chmod +x "$TEST_DIR"/bin/*   # no updates
 bar_rows='"left": ["workspaces", "submap", { "music": ["musicClient", "cava", "music"] }, "windowTitle"],
  "center": ["launcher", "atlas", "capture", { "clock": ["example", "clock"], "anchor": true }, { "messages": ["signal", "phone", "mail", "notification"] }],
- "right": ["departures", "weather", "system", { "connections": ["sound", "bluetooth", "network"] }, "tray", { "session": ["settings", "updates", "power"] }]'
+ "right": [{ "departures": { "provider": "exampleDepartures" } }, { "weather": { "provider": "exampleWeather" } }, "system", { "connections": ["sound", "bluetooth", "network"] }, "tray", { "session": ["settings", "updates", "power"] }]'
 add_screen BIG 2560x1440@60 1280x0
 
 echo "== one pill, two screens"
@@ -40,7 +41,7 @@ rm "$CONFIG"
 echo "== every edge"
 for bar_width in compact wide; do
     write_config <<<"{ \"language\": \"sv\", \"barWidth\": \"$bar_width\", \"bar\": { \"bottom\": { $bar_rows }, \"side\": {
-      \"left\": { \"width\": \"$bar_width\", \"top\": [{ \"example\": { \"text\": \"21:34\" } }, \"workspaces\"], \"middle\": [{ \"example\": { \"text\": \"2026-12-16\" } }], \"bottom\": [{ \"a\": [\"weather\", \"mail\"] }] },
+      \"left\": { \"width\": \"$bar_width\", \"top\": [{ \"example\": { \"text\": \"21:34\" } }, \"workspaces\"], \"middle\": [{ \"example\": { \"text\": \"2026-12-16\" } }], \"bottom\": [{ \"a\": [{ \"weather\": { \"provider\": \"exampleWeather\" } }, \"mail\"] }] },
       \"right\": { \"width\": \"$bar_width\", \"top\": [{ \"example\": { \"text\": \"Hello\", \"sideText\": false } }], \"middle\": [{ \"b\": [\"clock\", \"example\"] }], \"bottom\": [\"power\"] } } },
       \"monitors\": { \"Virtual-1\": false } }"; sleep 1.8
     screenshot BIG "edges-$bar_width"; expect "three bars, and none on the other screen ($bar_width)" "$(layer_count)" 3
@@ -75,4 +76,5 @@ kill $BAR_PID; sleep 1; expect "closed, its pill ends" "$(pgrep -xc ostrobar) $(
 start_bar; expect "the example pill runs once after the bar is started again" "$(example_count)" 1; kill -ABRT $BAR_PID; sleep 0.5; expect "crashed, its pill ends too" "$(example_count)" 0
 expect_soon "and it starts again by itself, with its pill" 'echo "$(layer_count) $(example_count)"' "2 1"; expect "as a new process" "$([ "$(pgrep -x ostrobar)" != $BAR_PID ] && echo yes)" yes
 kill_restarter; expect_soon "it ends together with ostrobar-restarter" 'pgrep -xc ostrobar' 0
+expect "no real service was asked" "$(cat "$TEST_DIR/requests")" ""
 finish 'Your settings can.t be read' 'the bar ended \(signal: 6'

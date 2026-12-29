@@ -2,11 +2,9 @@
 # that fail, take too long or aren't there. No real service is asked: a request to one is written down and refused.
 (cd "$(dirname "$0")/../.." && cargo build --release 2>&1 | grep -E "^error" -A6; exit "${PIPESTATUS[0]}") || { echo "it doesn't build"; exit 1; }
 . "$(dirname "$0")/probe.sh"
-mkdir "$TEST_DIR/bin"; : >"$TEST_DIR/requests"; : >"$TEST_DIR/opened"
-printf '#!/bin/sh\ncat >/dev/null; echo asked >>"%s/requests"; echo "curl: (6) no" >&2; exit 6\n' "$TEST_DIR" >"$TEST_DIR/bin/curl"
+use_example_providers; : >"$TEST_DIR/opened"
 printf '#!/bin/sh\ncase "$*" in *xdg-open*) echo "$*" >>"%s/opened" ;; *) exec /usr/bin/systemd-run "$@" ;; esac\n' "$TEST_DIR" >"$TEST_DIR/bin/systemd-run"
-chmod +x "$TEST_DIR"/bin/*; export PATH=$TEST_DIR/bin:$PATH
-PROVIDERS_DIR=$TEST_DIR/config/ostrobar/providers; mkdir -p "$PROVIDERS_DIR"; cp -r "$REPO"/examples/providers/* "$PROVIDERS_DIR/"
+chmod +x "$TEST_DIR/bin/systemd-run"
 # add_provider ID PILL SCRIPT: writes one more provider, as a shell script
 add_provider() { mkdir -p "$PROVIDERS_DIR/$1"; echo "{ \"api\": 1, \"pill\": \"$2\", \"name\": \"The $1 one\" }" >"$PROVIDERS_DIR/$1/Provider.json"; printf '#!/bin/sh\n%s\n' "$3" >"$PROVIDERS_DIR/$1/provider"; chmod +x "$PROVIDERS_DIR/$1/provider"; }
 add_provider silent weather 'exit 3'; add_provider faraway weather 'echo "{\"error\": \"no\", \"outside\": true}"'
